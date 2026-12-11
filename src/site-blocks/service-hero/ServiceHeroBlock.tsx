@@ -13,7 +13,6 @@ export function ServiceHeroBlock({ content, primary }: BlockProps<ContentOf<type
       overview={content.overview}
       photo={{ src: content.photo.src, alt: content.photo.alt, width, height }}
       small={small}
-      drawing={content.drawing}
       headingLevel={primary ? "h1" : "h2"}
     />
   );

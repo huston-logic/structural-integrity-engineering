@@ -95,9 +95,9 @@ Each section below is one block you can place on a page. The list says what each
 - **Podcast episodes**: The newest episodes from your Podcast episodes collection, each with its date and summary. Add episodes in the collection; this block shows them. (You can choose a look: **list**, one row per episode with its player beside the text on wide screens, below it on phones; **compact**, one row per episode with its date and a link that opens the episode on Spotify or Apple Podcasts. No player.)
 - **Testimonials**: Quotes from named clients, taken from your Testimonials collection in the order you set there. Every quote shows who said it. (You can choose a look: **grid**, the quotes sit in cards, two across on tablets and three across on wide screens, one column on phones; **feature**, the first quote is large, in the accent serif. Any others sit in a row beneath it.)
 - **Team**: The people from your Team collection, in the order you set there, with a photo, name, role and short bio. (You can choose a look: **grid**, a card per person with a tall photo, a tinted panel with their initials when there is no photo, name, role and bio; **list**, names and roles in two columns, no photos.)
-- **Home hero**: The home page's first screen: a centered headline, a line under it and a button, in the sky of a dusk photo with an amber line drawing on the house.
-- **Photo hero**: A page top with the headline and a line on the left and a photo on the right that carries the page's amber line drawing.
-- **Service page hero**: The top of a service page: the headline and a line, the overview paragraph, and a hero photo that carries the page's amber line drawing.
+- **Home hero**: The home page's first screen: a centered headline, a line under it and a button, in the sky of a dusk photo.
+- **Photo hero**: A page top with the headline and a line on the left and a photo on the right.
+- **Service page hero**: The top of a service page: the headline and a line, the overview paragraph, and a hero photo.
 - **Page hero**: A plain page top on dusk: the headline and a line, with an amber line drawing beside them if the page has one.
 - **Contact page**: The whole contact page: the headline and a line with the direct email and phone, and the six-field form beside them. The form is wired to the site's own settings.
 - **Design conditions**: A deep band with a heading and a line, then up to six short items in columns, each under a rule with its own amber glyph.

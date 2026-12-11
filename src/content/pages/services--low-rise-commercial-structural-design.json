@@ -9,12 +9,11 @@
       "content": {
         "title": "Commercial design",
         "intro": "Permit-ready engineering for retail, office buildings and tenant improvements.",
-        "overview": "We engineer low-rise commercial projects that meet submittal requirements and install cleanly in the field. From new builds to tenant improvements, our plans put constructability, clear connection details and fast turnaround first, so schedules hold and budgets stay in control.",
+        "overview": "We engineer low-rise commercial projects that meet submittal requirements and install cleanly in the field. From new builds to tenant improvements, our plans are constructable, with clear connection details and fast turnaround, so schedules hold and budgets stay in control.",
         "photo": {
           "src": "/images/commercial-crane-900.jpg",
           "alt": "A multi-story wood-framed building under construction, wrapped in house wrap, with a yellow tower crane above it."
-        },
-        "drawing": "commercial"
+        }
       }
     },
     {

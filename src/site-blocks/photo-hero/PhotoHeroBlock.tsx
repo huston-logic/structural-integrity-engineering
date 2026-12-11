@@ -12,7 +12,6 @@ export function PhotoHeroBlock({ content, primary }: BlockProps<ContentOf<typeof
       intro={content.intro}
       photo={{ src: content.photo.src, alt: content.photo.alt, width, height }}
       small={small}
-      drawing={content.drawing}
       headingLevel={primary ? "h1" : "h2"}
     />
   );

@@ -1,14 +1,14 @@
 {
   "path": "/",
   "title": "Structural Integrity Engineering",
-  "description": "Structural engineering for homes, low-rise commercial buildings and glazing systems in Colorado.",
+  "description": "Structural engineering for homes, low-rise commercial buildings and glazing systems in Colorado and Alaska.",
   "status": "live",
   "blocks": [
     {
       "type": "home-hero",
       "content": {
         "title": "Strength you can build on.",
-        "intro": "Structural engineering for homes, low-rise commercial buildings and glazing systems in Colorado.",
+        "intro": "Structural engineering for homes, low-rise commercial buildings and glazing systems in Colorado and Alaska.",
         "action": {
           "label": "Request a quote",
           "href": "/contact-us"
@@ -16,11 +16,6 @@
         "photo": {
           "src": "/images/dusk-home.jpg",
           "alt": "A modern two-story house with a white upper floor, wood soffits and glass walls, lit from inside at dusk above a snowy slope."
-        },
-        "labels": {
-          "cantilever": "Cantilever",
-          "clearSpan": "Clear span",
-          "wind": "Wind"
         }
       }
     },
@@ -28,7 +23,7 @@
       "type": "conditions",
       "content": {
         "heading": "Built for every condition",
-        "intro": "In Colorado, our experience with cold climates, wind and seismic conditions means every project is built to last.",
+        "intro": "Our experience with cold climates, wind and seismic conditions means every project is built to last.",
         "items": [
           {
             "glyph": "snow",

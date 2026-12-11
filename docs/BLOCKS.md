@@ -995,13 +995,13 @@ The people from your Team collection, in the order you set there, with a photo, 
 
 ## Home hero (`home-hero`)
 
-The home page's first screen: a centered headline, a line under it and a button, in the sky of a dusk photo with an amber line drawing on the house.
+The home page's first screen: a centered headline, a line under it and a button, in the sky of a dusk photo.
 
 **Where it can go:** first on the page, once. This is one of this site's own blocks.
 
 **Variants** (set with `variant`; the first is used when it is left out):
 
-- `default` (default): Centered text over the photo's sky; the line drawing draws itself, then holds still.
+- `default` (default): Centered text over the photo's sky.
 
 **Fields** (inside `content`):
 
@@ -1010,11 +1010,7 @@ The home page's first screen: a centered headline, a line under it and a button,
 | `title` | Headline. The page's one main heading. | yes | up to 60 characters |
 | `intro` | Line under the headline | yes | up to 200 characters |
 | `action` | Button | yes | button words up to 30 characters, and a link |
-| `photo` | Photo. The dusk house photo. The line drawing is drawn for this picture, so keep it. | yes | a picture under /images/ with real alt text, shape 4:5 |
-| `labels` | Labels on the drawing | yes | a group of fields |
-| `labels.cantilever` | Cantilever | yes | up to 24 characters |
-| `labels.clearSpan` | Clear span | yes | up to 24 characters |
-| `labels.wind` | Wind | yes | up to 24 characters |
+| `photo` | Photo. The dusk house photo. The layout is cropped for this picture, so keep it. | yes | a picture under /images/ with real alt text, shape 4:5 |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1023,7 +1019,7 @@ The home page's first screen: a centered headline, a line under it and a button,
 ```json
 {
   "title": "Strength you can build on.",
-  "intro": "Structural engineering for homes, low-rise commercial buildings and glazing systems in Colorado.",
+  "intro": "Structural engineering for homes, low-rise commercial buildings and glazing systems in Colorado and Alaska.",
   "action": {
     "label": "Request a quote",
     "href": "/contact-us"
@@ -1031,18 +1027,13 @@ The home page's first screen: a centered headline, a line under it and a button,
   "photo": {
     "src": "/images/dusk-home.jpg",
     "alt": "A modern two-story house with a white upper floor, wood soffits and glass walls, lit from inside at dusk above a snowy slope."
-  },
-  "labels": {
-    "cantilever": "Cantilever",
-    "clearSpan": "Clear span",
-    "wind": "Wind"
   }
 }
 ```
 
 ## Photo hero (`photo-hero`)
 
-A page top with the headline and a line on the left and a photo on the right that carries the page's amber line drawing.
+A page top with the headline and a line on the left and a photo on the right.
 
 **Where it can go:** first on the page, once. This is one of this site's own blocks.
 
@@ -1057,7 +1048,6 @@ A page top with the headline and a line on the left and a photo on the right tha
 | `title` | Headline. The page's one main heading. | yes | up to 60 characters |
 | `intro` | Line under the headline | yes | up to 200 characters |
 | `photo` | Photo. A new photo needs a line in src/content/photos.ts. | yes | a picture under /images/ with real alt text, shape 3:2 |
-| `drawing` | Line drawing | yes | one of "services" |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1070,14 +1060,13 @@ A page top with the headline and a line on the left and a photo on the right tha
   "photo": {
     "src": "/images/engineer-plans.jpg",
     "alt": "An engineer in a hard hat points at a floor plan pinned to a concrete column inside an unfinished building."
-  },
-  "drawing": "services"
+  }
 }
 ```
 
 ## Service page hero (`service-hero`)
 
-The top of a service page: the headline and a line, the overview paragraph, and a hero photo that carries the page's amber line drawing.
+The top of a service page: the headline and a line, the overview paragraph, and a hero photo.
 
 **Where it can go:** first on the page, once. This is one of this site's own blocks.
 
@@ -1093,7 +1082,6 @@ The top of a service page: the headline and a line, the overview paragraph, and 
 | `intro` | Line under the headline | yes | up to 200 characters |
 | `overview` | Overview paragraph | yes | up to 500 characters |
 | `photo` | Hero photo. A 3:2 photo. A new photo needs a line in src/content/photos.ts. | yes | a picture under /images/ with real alt text, shape 3:2 |
-| `drawing` | Line drawing | yes | one of "residential", "commercial", "glazing" |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1107,8 +1095,7 @@ The top of a service page: the headline and a line, the overview paragraph, and 
   "photo": {
     "src": "/images/framing-wood-900.jpg",
     "alt": "Looking up at a wood roof frame of rafters and beams against a blue sky with clouds."
-  },
-  "drawing": "residential"
+  }
 }
 ```
 

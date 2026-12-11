@@ -2,7 +2,6 @@ import Image from "next/image";
 import { Text } from "@/components/ui/Text";
 import { Button } from "./Button";
 import { Container } from "./Container";
-import { HeroDrawing } from "./HeroDrawing";
 
 type Copy = { src: string; width: number; height: number };
 
@@ -15,8 +14,6 @@ type HomeHeroProps = {
   small?: Copy;
   /** The same photo at 800px, for phone screens under 2x density. */
   phone?: Copy;
-  /** The labels on the amber line drawing over the house. The drawing is decorative (aria-hidden). */
-  labels: { cantilever: string; clearSpan: string; wind: string };
   /** H1 on the home page itself; H2 where the block is shown as an example. */
   headingLevel?: "h1" | "h2";
   headingId: string;
@@ -24,9 +21,9 @@ type HomeHeroProps = {
 
 /**
  * The home first screen (docs/STYLE-GUIDE.md §5): the centered headline, the line under it and Request a quote in the
- * photo's sky, over the dusk home with the amber line drawing on the house. Layout and crop live in hl.css (`hl-hero*`).
+ * photo's sky, over the dusk home (no line drawing: line work never sits on a photo). Layout and crop live in hl.css (`hl-hero*`).
  */
-export function HomeHero({ title, intro, action, photo, small, phone, labels, headingLevel = "h1", headingId }: HomeHeroProps) {
+export function HomeHero({ title, intro, action, photo, small, phone, headingLevel = "h1", headingId }: HomeHeroProps) {
   const Heading = headingLevel;
   // Images are unoptimized (static export), so next/image makes no srcset. Phone screens under 2x density get the 800px
   // copy (the LCP image there: about 63 KB); sharper phone screens choose between the 1200px copy and the full 2000px
@@ -60,7 +57,6 @@ export function HomeHero({ title, intro, action, photo, small, phone, labels, he
               sizes={sizes}
             />
           </picture>
-          <HeroDrawing labels={labels} />
         </div>
         <div aria-hidden="true" className="hl-hero-fade-top" />
         <div aria-hidden="true" className="hl-hero-fade-bottom" />

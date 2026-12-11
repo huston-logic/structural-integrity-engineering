@@ -1609,12 +1609,12 @@
     {
       "type": "home-hero",
       "title": "Home hero",
-      "description": "The home page's first screen: a centered headline, a line under it and a button, in the sky of a dusk photo with an amber line drawing on the house.",
+      "description": "The home page's first screen: a centered headline, a line under it and a button, in the sky of a dusk photo.",
       "source": "site",
       "variants": [
         {
           "name": "default",
-          "description": "Centered text over the photo's sky; the line drawing draws itself, then holds still.",
+          "description": "Centered text over the photo's sky.",
           "default": true
         }
       ],
@@ -1658,43 +1658,14 @@
           "name": "photo",
           "kind": "image",
           "label": "Photo",
-          "help": "The dusk house photo. The line drawing is drawn for this picture, so keep it.",
+          "help": "The dusk house photo. The layout is cropped for this picture, so keep it.",
           "required": true,
           "shape": "4:5"
-        },
-        {
-          "name": "labels",
-          "kind": "object",
-          "label": "Labels on the drawing",
-          "required": true,
-          "fields": [
-            {
-              "name": "cantilever",
-              "kind": "text",
-              "label": "Cantilever",
-              "required": true,
-              "max": 24
-            },
-            {
-              "name": "clearSpan",
-              "kind": "text",
-              "label": "Clear span",
-              "required": true,
-              "max": 24
-            },
-            {
-              "name": "wind",
-              "kind": "text",
-              "label": "Wind",
-              "required": true,
-              "max": 24
-            }
-          ]
         }
       ],
       "example": {
         "title": "Strength you can build on.",
-        "intro": "Structural engineering for homes, low-rise commercial buildings and glazing systems in Colorado.",
+        "intro": "Structural engineering for homes, low-rise commercial buildings and glazing systems in Colorado and Alaska.",
         "action": {
           "label": "Request a quote",
           "href": "/contact-us"
@@ -1702,18 +1673,13 @@
         "photo": {
           "src": "/images/dusk-home.jpg",
           "alt": "A modern two-story house with a white upper floor, wood soffits and glass walls, lit from inside at dusk above a snowy slope."
-        },
-        "labels": {
-          "cantilever": "Cantilever",
-          "clearSpan": "Clear span",
-          "wind": "Wind"
         }
       }
     },
     {
       "type": "photo-hero",
       "title": "Photo hero",
-      "description": "A page top with the headline and a line on the left and a photo on the right that carries the page's amber line drawing.",
+      "description": "A page top with the headline and a line on the left and a photo on the right.",
       "source": "site",
       "variants": [
         {
@@ -1758,15 +1724,6 @@
           "help": "A new photo needs a line in src/content/photos.ts.",
           "required": true,
           "shape": "3:2"
-        },
-        {
-          "name": "drawing",
-          "kind": "choice",
-          "label": "Line drawing",
-          "required": true,
-          "options": [
-            "services"
-          ]
         }
       ],
       "example": {
@@ -1775,14 +1732,13 @@
         "photo": {
           "src": "/images/engineer-plans.jpg",
           "alt": "An engineer in a hard hat points at a floor plan pinned to a concrete column inside an unfinished building."
-        },
-        "drawing": "services"
+        }
       }
     },
     {
       "type": "service-hero",
       "title": "Service page hero",
-      "description": "The top of a service page: the headline and a line, the overview paragraph, and a hero photo that carries the page's amber line drawing.",
+      "description": "The top of a service page: the headline and a line, the overview paragraph, and a hero photo.",
       "source": "site",
       "variants": [
         {
@@ -1834,17 +1790,6 @@
           "help": "A 3:2 photo. A new photo needs a line in src/content/photos.ts.",
           "required": true,
           "shape": "3:2"
-        },
-        {
-          "name": "drawing",
-          "kind": "choice",
-          "label": "Line drawing",
-          "required": true,
-          "options": [
-            "residential",
-            "commercial",
-            "glazing"
-          ]
         }
       ],
       "example": {
@@ -1854,8 +1799,7 @@
         "photo": {
           "src": "/images/framing-wood-900.jpg",
           "alt": "Looking up at a wood roof frame of rafters and beams against a blue sky with clouds."
-        },
-        "drawing": "residential"
+        }
       }
     },
     {

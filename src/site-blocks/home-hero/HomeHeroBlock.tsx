@@ -14,7 +14,6 @@ export function HomeHeroBlock({ content, headingId, primary }: BlockProps<Conten
       photo={{ src: content.photo.src, alt: content.photo.alt, width, height }}
       small={small}
       phone={phone}
-      labels={content.labels}
       headingLevel={primary ? "h1" : "h2"}
       headingId={headingId}
     />
