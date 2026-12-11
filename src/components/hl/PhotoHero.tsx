@@ -1,7 +1,6 @@
 import Image from "next/image";
 import { Text } from "@/components/ui/Text";
 import { Container } from "./Container";
-import { PageDrawing, type PageDrawingName } from "./PageDrawing";
 
 type Copy = { src: string; width: number; height: number };
 
@@ -11,14 +10,12 @@ type PhotoHeroProps = {
   photo: Copy & { alt: string };
   /** The same photo at 800px, shown on phones (under 768px). */
   small?: Copy;
-  /** The page's one line drawing, laid over the photo. */
-  drawing: PageDrawingName;
   /** H1 on the page itself; H2 where the block is shown as an example. */
   headingLevel?: "h1" | "h2";
 };
 
-/** A page top with the text on the left and a photo on the right, carrying the page's one line drawing (docs/STYLE-GUIDE.md §5). */
-export function PhotoHero({ title, intro, photo, small, drawing, headingLevel = "h1" }: PhotoHeroProps) {
+/** A page top with the text on the left and a photo on the right (docs/STYLE-GUIDE.md §5). No drawing: line work never sits on a photo. */
+export function PhotoHero({ title, intro, photo, small, headingLevel = "h1" }: PhotoHeroProps) {
   const Heading = headingLevel;
   return (
     <section className="bg-dusk pb-20 pt-16 md:pb-26 md:pt-24">
@@ -31,7 +28,7 @@ export function PhotoHero({ title, intro, photo, small, drawing, headingLevel = 
             <Text>{intro}</Text>
           </p>
         </div>
-        <div className="relative">
+        <div>
           <picture>
             {small ? <source media="(max-width: 767px)" srcSet={small.src} width={small.width} height={small.height} /> : null}
             <Image
@@ -45,7 +42,6 @@ export function PhotoHero({ title, intro, photo, small, drawing, headingLevel = 
               className="h-auto w-full object-cover"
             />
           </picture>
-          <PageDrawing name={drawing} />
         </div>
       </Container>
     </section>

@@ -44,11 +44,11 @@ export const sheetHeaders: readonly string[] = ["Received (UTC)", ...contactFiel
 export const honeypot = { name: "company_fax", label: "Leave this empty" } as const;
 
 /**
- * The copy deck's "After sending" line: "Thanks. Your request is in, and Dylan will reply within 48 hours." It is the
+ * The copy deck's "After sending" line: "Thanks. Your request is in, and Dylan will reply soon." It is the
  * thanks page text and the whole body of the automatic reply. `subject` is the middle of that sentence, so no new words.
  */
 export const confirmation = {
   heading: "Thanks.",
-  body: "Your request is in, and Dylan will reply within 48 hours.",
+  body: "Your request is in, and Dylan will reply soon.",
   subject: "Your request is in",
 } as const;

@@ -10,10 +10,9 @@
         "title": "Structural engineering services",
         "intro": "Fast, accurate, permit-ready plans for homes, low-rise commercial buildings and glazing systems.",
         "photo": {
-          "src": "/images/engineer-plans.jpg",
-          "alt": "An engineer in a hard hat points at a floor plan pinned to a concrete column inside an unfinished building."
-        },
-        "drawing": "services"
+          "src": "/images/drawing-sheets.jpg",
+          "alt": "A pencil drawing of a building's second-level floor plan and column grid, with a mechanical pencil, an eraser and a scale ruler lying on the sheet."
+        }
       }
     },
     {
@@ -57,14 +56,8 @@
       }
     },
     {
-      "type": "split-text",
-      "content": {
-        "heading": "Tools and codes",
-        "body": "All work is produced in AutoCAD and Revit for clean coordination with architects and general contractors. We design to IBC and ASCE 7 loads, verify glass strength with ASTM E1300, size aluminum members per the Aluminum Design Manual, and design anchorage with AISC and ACI, as the project and jurisdiction require."
-      }
-    },
-    {
       "type": "how-we-work",
+      "variant": "deep",
       "content": {
         "heading": "How we work",
         "steps": [
@@ -73,8 +66,8 @@
             "body": "Send drawings, sketches or site photos. We review the scope, ask the right questions and outline what a permit-ready package needs."
           },
           {
-            "title": "Scope and quote in 48 hours",
-            "body": "Within two business days you get a clear proposal with deliverables, pricing and schedule."
+            "title": "Scope and quote",
+            "body": "You get a clear proposal with deliverables, pricing and schedule."
           },
           {
             "title": "Design and analysis",
@@ -95,36 +88,8 @@
         ],
         "where": {
           "heading": "Where we work",
-          "body": "Currently serving Colorado. Need help in another state? We'll get licensed quickly and handle local requirements so your schedule stays intact."
+          "body": "Currently serving Colorado and Alaska. Need help in another state? We can seek licensure and handle local requirements so your schedule stays intact."
         }
-      }
-    },
-    {
-      "type": "split-faq",
-      "content": {
-        "heading": "Glazing questions",
-        "items": [
-          {
-            "question": "What do you need to start?",
-            "answer": "System type, elevations and spans, project location or design pressures, substrate details, and any specified deflection or drift limits."
-          },
-          {
-            "question": "Can you establish design pressures?",
-            "answer": "Yes. If needed, we calculate pressures per ASCE 7 from the project geometry and exposure; otherwise we design to the values provided."
-          },
-          {
-            "question": "Do you check glass thickness and layups?",
-            "answer": "Yes, per ASTM E1300 and the project specifications, including special cases like guards and impact glazing."
-          },
-          {
-            "question": "Do you stamp drawings?",
-            "answer": "We stamp calculations and drawings in Colorado. For other states, we'll arrange licensure on request."
-          },
-          {
-            "question": "How fast is delivery?",
-            "answer": "We guarantee a 48-hour response and offer expedited schedules depending on scope."
-          }
-        ]
       }
     },
     {

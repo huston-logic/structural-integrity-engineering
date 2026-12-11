@@ -31,15 +31,18 @@ export const howWeWorkDefinition = defineBlock({
       },
     },
   },
-  variants: [{ name: "default", description: "Steps in two columns with fading dividers; the number is amber." }],
+  variants: [
+    { name: "dusk", description: "Steps in two columns with fading dividers; the number is amber. On the page's dusk color." },
+    { name: "deep", description: "The same on the deeper band color, for a page whose section before it is dusk." },
+  ],
   placement: { position: "any", maxPerPage: 1, rhythm: "none" },
   motion: ownReveals,
   example: {
     heading: "How we work",
     steps: [
       { title: "Share your plans", body: "Send drawings, sketches or site photos. We review the scope and ask the right questions." },
-      { title: "Scope and quote in 48 hours", body: "Within two business days you get a clear proposal with deliverables, pricing and schedule." },
+      { title: "Scope and quote", body: "You get a clear proposal with deliverables, pricing and schedule." },
     ],
-    where: { heading: "Where we work", body: "Currently serving Colorado. Need help in another state? We'll get licensed quickly and handle local requirements." },
+    where: { heading: "Where we work", body: "Currently serving Colorado and Alaska. Need help in another state? We can seek licensure and handle local requirements so your schedule stays intact." },
   },
 });

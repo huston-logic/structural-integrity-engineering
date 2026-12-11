@@ -995,13 +995,13 @@ The people from your Team collection, in the order you set there, with a photo, 
 
 ## Home hero (`home-hero`)
 
-The home page's first screen: a centered headline, a line under it and a button, in the sky of a dusk photo with an amber line drawing on the house.
+The home page's first screen: a centered headline, a line under it and a button, in the sky of a dusk photo.
 
 **Where it can go:** first on the page, once. This is one of this site's own blocks.
 
 **Variants** (set with `variant`; the first is used when it is left out):
 
-- `default` (default): Centered text over the photo's sky; the line drawing draws itself, then holds still.
+- `default` (default): Centered text over the photo's sky.
 
 **Fields** (inside `content`):
 
@@ -1010,11 +1010,7 @@ The home page's first screen: a centered headline, a line under it and a button,
 | `title` | Headline. The page's one main heading. | yes | up to 60 characters |
 | `intro` | Line under the headline | yes | up to 200 characters |
 | `action` | Button | yes | button words up to 30 characters, and a link |
-| `photo` | Photo. The dusk house photo. The line drawing is drawn for this picture, so keep it. | yes | a picture under /images/ with real alt text, shape 4:5 |
-| `labels` | Labels on the drawing | yes | a group of fields |
-| `labels.cantilever` | Cantilever | yes | up to 24 characters |
-| `labels.clearSpan` | Clear span | yes | up to 24 characters |
-| `labels.wind` | Wind | yes | up to 24 characters |
+| `photo` | Photo. The dusk house photo. The layout is cropped for this picture, so keep it. | yes | a picture under /images/ with real alt text, shape 4:5 |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1023,7 +1019,7 @@ The home page's first screen: a centered headline, a line under it and a button,
 ```json
 {
   "title": "Strength you can build on.",
-  "intro": "Structural engineering for homes, low-rise commercial buildings and glazing systems in Colorado.",
+  "intro": "Structural engineering for homes, low-rise commercial buildings and glazing systems in Colorado and Alaska.",
   "action": {
     "label": "Request a quote",
     "href": "/contact-us"
@@ -1031,18 +1027,13 @@ The home page's first screen: a centered headline, a line under it and a button,
   "photo": {
     "src": "/images/dusk-home.jpg",
     "alt": "A modern two-story house with a white upper floor, wood soffits and glass walls, lit from inside at dusk above a snowy slope."
-  },
-  "labels": {
-    "cantilever": "Cantilever",
-    "clearSpan": "Clear span",
-    "wind": "Wind"
   }
 }
 ```
 
 ## Photo hero (`photo-hero`)
 
-A page top with the headline and a line on the left and a photo on the right that carries the page's amber line drawing.
+A page top with the headline and a line on the left and a photo on the right.
 
 **Where it can go:** first on the page, once. This is one of this site's own blocks.
 
@@ -1057,7 +1048,6 @@ A page top with the headline and a line on the left and a photo on the right tha
 | `title` | Headline. The page's one main heading. | yes | up to 60 characters |
 | `intro` | Line under the headline | yes | up to 200 characters |
 | `photo` | Photo. A new photo needs a line in src/content/photos.ts. | yes | a picture under /images/ with real alt text, shape 3:2 |
-| `drawing` | Line drawing | yes | one of "services" |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1068,16 +1058,15 @@ A page top with the headline and a line on the left and a photo on the right tha
   "title": "Structural engineering services",
   "intro": "Fast, accurate, permit-ready plans for homes, low-rise commercial buildings and glazing systems.",
   "photo": {
-    "src": "/images/engineer-plans.jpg",
-    "alt": "An engineer in a hard hat points at a floor plan pinned to a concrete column inside an unfinished building."
-  },
-  "drawing": "services"
+    "src": "/images/drawing-sheets.jpg",
+    "alt": "A pencil drawing of a building's second-level floor plan and column grid, with a mechanical pencil, an eraser and a scale ruler lying on the sheet."
+  }
 }
 ```
 
 ## Service page hero (`service-hero`)
 
-The top of a service page: the headline and a line, the overview paragraph, and a hero photo that carries the page's amber line drawing.
+The top of a service page: the headline and a line, the overview paragraph, and a hero photo.
 
 **Where it can go:** first on the page, once. This is one of this site's own blocks.
 
@@ -1093,7 +1082,6 @@ The top of a service page: the headline and a line, the overview paragraph, and 
 | `intro` | Line under the headline | yes | up to 200 characters |
 | `overview` | Overview paragraph | yes | up to 500 characters |
 | `photo` | Hero photo. A 3:2 photo. A new photo needs a line in src/content/photos.ts. | yes | a picture under /images/ with real alt text, shape 3:2 |
-| `drawing` | Line drawing | yes | one of "residential", "commercial", "glazing" |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1107,8 +1095,7 @@ The top of a service page: the headline and a line, the overview paragraph, and 
   "photo": {
     "src": "/images/framing-wood-900.jpg",
     "alt": "Looking up at a wood roof frame of rafters and beams against a blue sky with clouds."
-  },
-  "drawing": "residential"
+  }
 }
 ```
 
@@ -1198,7 +1185,7 @@ A deep band with a heading and a line, then up to six short items in columns, ea
 ```json
 {
   "heading": "Built for every condition",
-  "intro": "In Colorado, our experience with cold climates, wind and seismic conditions means every project is built to last.",
+  "intro": "Our experience with cold climates, wind and seismic conditions means every project is built to last.",
   "items": [
     {
       "glyph": "snow",
@@ -1339,19 +1326,19 @@ A deep band with a heading and up to six linked cards, each a photo, a title and
 
 ## Figures and reasons (`figures-and-reasons`)
 
-One deep band: big amber figures that count up as they scroll into view, then a heading and a grid of short reasons.
+One deep band: a heading and a grid of short reasons, optionally under big amber figures that count up as they scroll into view.
 
 **Where it can go:** anywhere, once. This is one of this site's own blocks.
 
 **Variants** (set with `variant`; the first is used when it is left out):
 
-- `default` (default): Figures in columns from 900 px wide; reasons in two columns with fading dividers, no boxes.
+- `default` (default): Figures, if any, in columns from 900 px wide; reasons in two columns with fading dividers, no boxes.
 
 **Fields** (inside `content`):
 
 | Field | What it is | Required | Limits |
 | --- | --- | --- | --- |
-| `figures` | Figures | yes | 2 to 3 items |
+| `figures` | Figures. Optional. Leave the list empty for reasons only; every figure must be a fact the owner has confirmed. | yes | 0 to 3 items |
 | `figures[].value` | Number. Digits only, such as 48. It counts up from 0 on screen; the real number is always in the page. | yes | up to 4 characters |
 | `figures[].unit` | Word beside the number | yes | up to 20 characters |
 | `figures[].body` | Line under the number | yes | up to 120 characters |
@@ -1366,18 +1353,7 @@ One deep band: big amber figures that count up as they scroll into view, then a 
 
 ```json
 {
-  "figures": [
-    {
-      "value": "48",
-      "unit": "hours",
-      "body": "to a clear proposal with deliverables, pricing and schedule"
-    },
-    {
-      "value": "10",
-      "unit": "years",
-      "body": "of hands-on structural engineering"
-    }
-  ],
+  "figures": [],
   "heading": "Why builders call us back",
   "items": [
     {
@@ -1461,7 +1437,8 @@ A heading and a numbered list of steps in two columns, then a second heading wit
 
 **Variants** (set with `variant`; the first is used when it is left out):
 
-- `default` (default): Steps in two columns with fading dividers; the number is amber.
+- `dusk` (default): Steps in two columns with fading dividers; the number is amber. On the page's dusk color.
+- `deep`: The same on the deeper band color, for a page whose section before it is dusk.
 
 **Fields** (inside `content`):
 
@@ -1488,13 +1465,13 @@ A heading and a numbered list of steps in two columns, then a second heading wit
       "body": "Send drawings, sketches or site photos. We review the scope and ask the right questions."
     },
     {
-      "title": "Scope and quote in 48 hours",
-      "body": "Within two business days you get a clear proposal with deliverables, pricing and schedule."
+      "title": "Scope and quote",
+      "body": "You get a clear proposal with deliverables, pricing and schedule."
     }
   ],
   "where": {
     "heading": "Where we work",
-    "body": "Currently serving Colorado. Need help in another state? We'll get licensed quickly and handle local requirements."
+    "body": "Currently serving Colorado and Alaska. Need help in another state? We can seek licensure and handle local requirements so your schedule stays intact."
   }
 }
 ```
@@ -1528,11 +1505,7 @@ A heading in a narrow left column with questions that open to show their answers
   "items": [
     {
       "question": "What do you need to start?",
-      "answer": "System type, elevations and spans, project location or design pressures, and any specified deflection limits."
-    },
-    {
-      "question": "Do you stamp drawings?",
-      "answer": "We stamp calculations and drawings in Colorado. For other states, we'll arrange licensure on request."
+      "answer": "System type, elevations and spans, project location or design pressures, substrate details, and any specified deflection or drift limits."
     }
   ]
 }

@@ -14,7 +14,7 @@ export const photoFiles = {
     width: 2000,
     height: 2499,
     // 1200px copy for phones (the hero's srcset) and an 800px copy (about 63 KB) for phone screens under 2x density. Same
-    // aspect ratio as the full file, so the line drawing stays aligned.
+    // aspect ratio as the full file, so the hero's crop stays the same.
     small: { src: "/images/dusk-home-1200.jpg", width: 1200, height: 1499 },
     phone: { src: "/images/dusk-home-800.jpg", width: 800, height: 999 },
   },
@@ -23,7 +23,7 @@ export const photoFiles = {
   "/images/commercial-crane-card.jpg": { width: 1100, height: 1374, small: { src: "/images/commercial-crane-card-660.jpg", width: 660, height: 825 } },
   "/images/curtain-wall-card.jpg": { width: 1100, height: 1375, small: { src: "/images/curtain-wall-card-660.jpg", width: 660, height: 825 } },
   // The Services page: the hero (with an 800px copy for phones) and the three cards.
-  "/images/engineer-plans.jpg": { width: 1125, height: 750, small: { src: "/images/engineer-plans-800.jpg", width: 800, height: 533 } },
+  "/images/drawing-sheets.jpg": { width: 1125, height: 750, small: { src: "/images/drawing-sheets-800.jpg", width: 800, height: 533 } },
   "/images/chalet-snow-640.jpg": { width: 640, height: 960 },
   "/images/commercial-crane-640.jpg": { width: 640, height: 426 },
   "/images/curtain-wall-640.jpg": { width: 640, height: 426 },

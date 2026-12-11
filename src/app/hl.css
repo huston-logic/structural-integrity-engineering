@@ -116,8 +116,8 @@
   --container-em-34: 34em;
   --container-em-38: 38em;
   --container-em-40: 40em;
-  --container-art-sm: 260px;
-  --container-art: 440px;
+  --container-art-beam-sm: 130px;
+  --container-art-beam: 220px;
   --container-art-wide: 360px;
   --container-portrait: 420px;
   --container-step-number: 1.1em;
@@ -273,6 +273,28 @@
     rotate: 180deg;
   }
 
+  /* §7.26 the footer's Services pages (FooterSubmenu): closed by default once JavaScript runs (the layout sets the js
+     class before the first paint, so nothing jumps); without JavaScript the list shows and the toggle is hidden. */
+  .hl-foot-toggle {
+    display: none;
+  }
+
+  .js .hl-foot-toggle {
+    display: inline-flex;
+  }
+
+  .hl-foot-toggle svg {
+    transition: rotate var(--duration-feedback) var(--ease-site);
+  }
+
+  .hl-foot-toggle[aria-expanded="true"] svg {
+    rotate: 180deg;
+  }
+
+  .js .hl-foot-sub:not([data-open="true"]) {
+    display: none;
+  }
+
   /* The mobile menu icon: two bars that turn into a cross while the menu is open. */
   .hl-menu-icon line {
     transform-box: fill-box;
@@ -349,9 +371,8 @@
   }
 }
 
-/* §5 the home hero (HomeHero), from the option G reference. The photo and the line drawing share one box at the photo's
-   own aspect ratio (2000 x 2499; the SVG viewBox is the photo's pixel grid), so the drawing stays on the house at every
-   width; the stage only crops that box. From 900px the copy sits in the sky over the photo and the hero slides up under
+/* §5 the home hero (HomeHero), from the option G reference. The photo sits in one box at its own aspect ratio
+   (2000 x 2499); the stage only crops that box. From 900px the copy sits in the sky over the photo and the hero slides up under
    the solid header, which covers the faded top of the sky as the reference's transparent header row did. Below 900px
    the copy sits above a 380px stage cropped to the house. */
 @layer components {
@@ -380,8 +401,7 @@
     transform: translateY(-33%);
   }
 
-  .hl-hero-media img,
-  .hl-hero-media > svg {
+  .hl-hero-media img {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -408,31 +428,6 @@
     bottom: 0;
     height: 16%;
     background: linear-gradient(0deg, var(--hl-dusk-deep), transparent);
-  }
-
-  /* The drawing's strokes and labels, sized in photo pixels (thicker on phones, where the photo is shown smaller). */
-  .hl-ln {
-    stroke-width: 7px;
-  }
-
-  .hl-thin {
-    stroke-width: 4.5px;
-  }
-
-  .hl-lbl {
-    font-size: 46px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    fill: var(--hl-amber);
-    paint-order: stroke;
-    stroke: var(--hl-night);
-    stroke-width: 11px;
-    stroke-linejoin: round;
-  }
-
-  /* The wind arrows and their label sit right of the phone crop. */
-  .hl-hero-wide {
-    display: none;
   }
 
   @media (min-width: 900px) {
@@ -464,32 +459,14 @@
       top: var(--hl-header-h);
       height: 22%;
     }
-
-    .hl-ln {
-      stroke-width: 3.4px;
-    }
-
-    .hl-thin {
-      stroke-width: 2.2px;
-    }
-
-    .hl-lbl {
-      font-size: 25px;
-      stroke-width: 5px;
-    }
-
-    .hl-hero-wide {
-      display: inline;
-    }
   }
 }
 
-/* §9 the focal animation: the hero's line drawing draws itself, then the dimensions, wind arrows and labels arrive. Each
-   element's delay is its draw-at-N class (N in hundredths of a second, set by HeroDrawing and PageDrawing), read here as
-   --hl-at. The lines (`hl-draw`) start with their dash offset hidden (`@starting-style`) and a transition draws them, so
-   they begin as the page loads; browsers without `@starting-style` show the finished drawing. The dimension, arrow and label
-   groups run from a hidden `from` keyframe with `backwards` fill. The resting state is always the finished drawing: without
-   these rules, under reduced motion, or after the last animation ends, the full drawing shows. */
+/* §9 the focal animation of About and Contact: the page's line drawing draws itself. Each line's delay is its draw-at-N
+   class (N in hundredths of a second, set by PageDrawing), read here as --hl-at. The lines (`hl-draw`) start with their
+   dash offset hidden (`@starting-style`) and a transition draws them, so they begin as the page loads; browsers without
+   `@starting-style` show the finished drawing. The resting state is always the finished drawing: without these rules,
+   under reduced motion, or after the transition ends, the full drawing shows. */
 @media (prefers-reduced-motion: no-preference) {
   .hl-draw {
     stroke-dasharray: 1;
@@ -499,91 +476,29 @@
       stroke-dashoffset: 1;
     }
   }
-
-  .hl-draw-fade {
-    animation: hl-fade var(--duration-draw-fade) ease-out var(--hl-at, 0s) backwards;
-  }
-
-  .hl-draw-push {
-    animation: hl-push var(--duration-draw-push) var(--hl-ease) var(--hl-at, 0s) backwards;
-  }
 }
 
-/* The delay of a drawn element: draw-at-40 is 0.4s. The classes are built from numbers in HeroDrawing and PageDrawing, so
-   the whole range is listed here for Tailwind. */
-@source inline("draw-at-{0..300}");
+/* The delay of a drawn element: draw-at-40 is 0.4s. The classes are built from numbers in PageDrawing, so the whole range
+   is listed here for Tailwind. */
+@source inline("draw-at-{0..200}");
 
 @utility draw-at-* {
   --hl-at: calc(--value(integer) * 0.01s);
 }
 
-/* The drawing's line style (amber, round) and its dashed dimension lines. */
-.hl-lines {
-  fill: none;
-  stroke: var(--hl-amber);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.hl-dash-7 {
-  stroke-dasharray: 7 7;
-}
-
-.hl-dash-10 {
-  stroke-dasharray: 10 10;
-}
-
 /* §9 the inner pages' one drawing (PageDrawing): amber line work in the viewBox's own units, which the box shows at
-   about 1:1 on desktop (about 0.6:1 over a phone's photo), so the strokes read as 2px lines. It uses the hero's draw and
-   fade animations above, so it ends in the finished drawing and holds still. */
+   about 1:1 on desktop, so the strokes read as 2px lines. It uses the draw transition above, so it ends in the finished
+   drawing and holds still. */
 .hl-art {
   fill: none;
   stroke: var(--hl-amber);
-  stroke-width: var(--hl-art-w, 3);
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .hl-art .hl-art-thin {
-  stroke-width: calc(var(--hl-art-w, 3) * 0.66);
-}
-
-/* A group of the Services drawing drawn at a thicker stroke (the three small icons, scaled down in the photo's corner). */
-.hl-art-w-7 {
-  --hl-art-w: 7;
-}
-
-/* Over a photo (wood, steel, glass) amber has too little contrast, so the lines are snow with a dark under-stroke, which
-   reads on any photo; on plain dusk they stay amber and the under-stroke is not drawn. */
-.hl-art-photo {
-  stroke: var(--hl-snow);
-}
-
-.hl-art .hl-art-halo {
-  stroke: var(--hl-night);
-  stroke-width: calc(var(--hl-art-w, 3) + 4);
-  opacity: 0.8;
-}
-
-.hl-art .hl-art-halo.hl-art-thin {
-  stroke-width: calc(var(--hl-art-w, 3) * 0.66 + 4);
-}
-
-.hl-art:not(.hl-art-photo) .hl-art-halo {
-  display: none;
-}
-
-@keyframes hl-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes hl-push {
-  from {
-    opacity: 0;
-    transform: translateX(60px);
-  }
+  stroke-width: 2;
 }
 
 /* §9 reveals, from the option G reference: CSS scroll timelines, no JavaScript. `reveal` rises 44px and fades in as

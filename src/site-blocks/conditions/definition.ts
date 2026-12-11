@@ -30,7 +30,7 @@ export const conditionsDefinition = defineBlock({
   motion: ownReveals,
   example: {
     heading: "Built for every condition",
-    intro: "In Colorado, our experience with cold climates, wind and seismic conditions means every project is built to last.",
+    intro: "Our experience with cold climates, wind and seismic conditions means every project is built to last.",
     items: [
       { glyph: "snow", title: "Heavy snow", body: "Roof framing, beams and connections sized for heavy snow loads." },
       { glyph: "wind", title: "High wind", body: "Lateral systems and uplift connections checked against the wind at your site." },

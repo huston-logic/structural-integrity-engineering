@@ -24,5 +24,8 @@ export const footerLinks: readonly NavGroup[] = headerNav;
 
 export const privacyLink: NavItem = { label: "Privacy", href: "/privacy" };
 
+/** The name of the footer's button that opens the Services sub-pages; `aria-expanded` says whether they show. */
+export const footerSubPagesLabel = "Services pages";
+
 /** The mobile menu button's text; `aria-expanded` says whether it is open. */
 export const menuLabel = "Menu";

@@ -13,8 +13,7 @@
         "photo": {
           "src": "/images/framing-wood-900.jpg",
           "alt": "Looking up at a wood roof frame of rafters and beams against a blue sky with clouds."
-        },
-        "drawing": "residential"
+        }
       }
     },
     {
@@ -24,7 +23,7 @@
         "items": [
           {
             "title": "Custom and luxury homes",
-            "body": "Framing and lateral plans that work with the design; gravity, wind and seismic calculations."
+            "body": "Framing and lateral plans calculated to resolve creative architectural designs."
           },
           {
             "title": "Production homes",

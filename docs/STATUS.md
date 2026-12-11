@@ -3,7 +3,7 @@
 Business priorities live in the Google Doc "00 Huston Logic: Source of Truth"; this file is the repo's status.
 Rules for keeping it: CLAUDE.md, "Status and source of truth". How sites are built: `docs/PROCESS.md`. Older history:
 `docs/history/STATUS-history.md`. Deliberate differences from the template: `docs/SITE-DIFFERENCES.md`.
-Updated at the end of the Nov 25-26 run "Catch up to the template"; Needs Grant F and For the master corrected 2026-12-11.
+Updated at the end of the Dec 11 run "Dylan's feedback" (PR #35).
 
 ## Current state
 
@@ -15,31 +15,37 @@ Updated at the end of the Nov 25-26 run "Catch up to the template"; Needs Grant 
   editor, owner uploads, collections (posts, videos, episodes, testimonials, team), business details, the site notice,
   owner-built forms and download forms, and the Pipeline destination for the contact form are all in the code and all
   **off**. No account, secret, binding or DNS was created.
+- **Dylan's feedback (Dec 11, PR #35):** no line drawing on any photo (About and Contact keep theirs on plain dusk); no
+  48-hour, two-day or 10-year claim anywhere; Colorado and Alaska on Home, About and Services; new Services photo; the
+  footer's three service pages behind a toggle; Dylan's new light logo with no badge, and icons made from it.
 - **Kept as this site has it (docs/SITE-DIFFERENCES.md):** the `/contact-us` and two-level `/services/...` addresses; the
   menu (with its Services submenu) in `nav.ts`, so the editor refuses menu changes; the brand (Dusk colors, Manrope,
-  the SVG logo) is fixed and the editor refuses brand changes; the template's example items and `/blog` page are kept but
+  the light SVG mark) is fixed and the editor refuses brand changes; the template's example items and `/blog` page are kept but
   archived; the contact form keeps its six fields and its own design.
-- **Live:** nothing yet. Production is the workers.dev link from the first Cloudflare build.
+- **Live:** nothing yet (production is the workers.dev link from the first Cloudflare build).
 
 ## Needs Grant
 
 In order. Site names filled in; values that need an account stay with you.
 
-**A. Before launch (unchanged from the last run, still open)**
+**A. Before launch (still open)**
 1. Ask Dylan to read the privacy page (`src/content/pages/privacy.json`) and to approve the site-voice copy (form
    messages, the auto-reply's "Hello," and "Talk soon,", the 404, the page titles). Decide on Cloudflare Web Analytics.
-2. Update the Claude Doc copy deck with the Alaska changes. Dylan's phone is a (907) number: keep it or give a Colorado one
-   (it now lives in `src/content/business.json`).
+2. Copy the Dec 11 changes into the Claude Doc copy deck (the local export `incoming/sie-site-assets/copy-deck.md` has
+   them; PR #35 has the before and after table). Get Dylan's OK on the five lines under "For Dylan's OK" in PR #35.
+   Dylan's phone is a (907) number: keep it or give a Colorado one (`src/content/business.json`).
 3. Turnstile site key (`contact.turnstileSiteKey`) and secret; Resend account, domain and `RESEND_API_KEY`; the Google
    Sheet and Apps Script web app with `SHEET_WEBHOOK_URL` and `SHEET_WEBHOOK_SECRET` (`docs/SECRETS.md`); DNS.
 4. Two Manrope TTFs for the OG image (`src/assets/og`, `src/app/og.png/route.tsx`).
 5. `npx playwright install chromium` (approval) to run `npm run test:a11y` locally as CI does.
 6. Then `npm run check:placeholders`. The archived template examples hold 26 `[[placeholders]]`; delete those files or
    leave them archived (`docs/SITE-DIFFERENCES.md` D12).
-7. Still waiting on Dylan: the footer company name ("Structural Integrity Engineering, Inc."); the 48-hour and 10-year
-   claims and the four condition lines on the home page; the Residential and Commercial question sets; "we" although he
-   works alone; testimonials and project photos (a sharper portrait); the "Commercial design" H1; a privacy meta
-   description. Approve "Sending your note." (screen-reader text in the library form block).
+7. Still waiting on Dylan: the footer company name ("Structural Integrity Engineering, Inc."); the four condition lines
+   on the home page; "we" although he works alone; testimonials and project photos (a sharper portrait); the "Commercial
+   design" H1; a privacy meta description. Approve "Sending your note." (screen-reader text in the library form block)
+   and "Services pages" (screen-reader name of the footer toggle).
+8. The homepage JSON-LD `logo` is now the light mark on a transparent background, which can vanish on a white search
+   page. Decide whether it should point at a dark-background version (for example the 180 px apple icon).
 
 **B. Forms (from the forms port).** In Dylan's Sheet: update the Apps Script from `docs/apps-script/contact-sheet.gs`, add
 two tabs "Forms" and "Forms preview" with the header row `Received (UTC) | Form | Name | Email | Answers | Mode`, and
@@ -66,17 +72,9 @@ deploy a new version of the same web app. Set `TAB_FORMS` and `TAB_FORMS_PREVIEW
   until `live` and check `/site-version.json` names the merge commit; ask for a preview of one change; "undo that"; check
   `https://structural-integrity-engineering.com/blocks` is a 404. Note the yes-to-live time.
 
-**D. Turn uploads on (docs/EDITING.md steps h to l), after C**
-- h. `npx wrangler r2 bucket create structural-integrity-engineering-uploads` (private; no public access or domain).
-- i. `npx wrangler r2 bucket lifecycle add structural-integrity-engineering-uploads expire-inbox --expire-days 31`.
-- j. In the Cloudflare dashboard, check Images is available on the account (Free plan is enough).
-- k. In `site.config.ts` `editor.uploads`: `bucket: "structural-integrity-engineering-uploads"`, then `enabled: true`.
-  `npm run sync:config`, commit, PR, merge.
-- l. From a phone at `/owner`: upload a portrait iPhone HEIC (upright thumbnail), a PDF (downloads from the page that uses
-  it; check its `/files/...` headers say attachment on the live site), a video (refused, pointing to YouTube or Vimeo),
-  then ask for a gallery with the photos and check they are upright.
-- Known limit: Dylan's own sections find photos in `src/content/photos.ts`, so an uploaded photo can go only in the
-  template's photo blocks for now (D10). Making the site blocks take uploads is a Huston Logic build.
+**D. Turn uploads on (docs/EDITING.md steps h to l), after C.** Bucket `structural-integrity-engineering-uploads`, private,
+31-day inbox expiry; then `editor.uploads` in `site.config.ts`. The full steps with this site's names are in
+`docs/history/STATUS-history.md` ("Needs Grant D, moved 2026-12-11").
 
 **E. Content fast lane (`docs/proposals/content-fast-lane.md`, proposal, not in force)**
 1. Read the three proposed files (`docs/proposals/content-fast-lane-files/`, rebased onto this site) and the rule;
@@ -97,6 +95,10 @@ configurable contact path, two-level page addresses, a fixed brand), and its reg
 Earlier lines moved to `docs/history/STATUS-history.md` on 2026-12-11; the master has them.
 
 - The site template now has the four improvements Dylan's site needed; next is to port them to Dylan's site.
+- Alaska is back: Dylan's site says Colorado and Alaska on Home, About and Services.
+- The time claims are gone: no 48-hour reply, two-day quote or 10 years figure anywhere on Dylan's site.
+- Line drawings are off the photos on Dylan's site; only About and Contact keep one, on plain background.
+- Dylan's site uses his new light logo, with no badge behind it.
 
 ## Last run
 
@@ -128,3 +130,21 @@ Each step copied the template as it was when that feature merged, because the te
 | Commits | 27 (6, 4, 3, 3, 5, 5 on the six ports, 1 here) |
 | Time in checks | about 45 minutes, estimated: a cold build, a before and after screenshot gate and a full `npm run check` per port, plus review-fix reruns |
 | Time waiting on CI | about 52 minutes: 6 to 7 minutes per PR, 12 minutes on #26 (one `a11y` failure, fixed at its cause) and about 7 on #27 |
+## Last run
+
+**Dylan's feedback, 2026-12-11** (site change run, one branch `feat/dylan-feedback`, one PR #35, auto-merge queued).
+Plan: `docs/superpowers/plans/2026-12-11-dylan-feedback.md`. Built inline; Haiku mapped the code and wrote the docs.
+
+- Drawings off the photos (home, Services, three service pages), About and Contact trimmed and boxed to fit; home figures
+  removed (`figures-and-reasons` takes 0 to 3); every copy change of the brief; Glazing "What we need to start"; Services
+  photo (Lucas Kepner, Unsplash); footer toggle (`FooterSubmenu`, new test `tests/a11y/footer.spec.ts`); new logo and icons.
+- Checks pass (Lighthouse on 9 pages; the a11y suite in Google Chrome, A5). Reviews and critique: all findings fixed.
+- Judgment calls: a `deep` variant for How we work (Services alternates); Glazing's new section shares a deep band with
+  the teaser; the open-FAQ a11y scan moved to `/blocks` (every rule on); rebased on main before the first push.
+
+| Measure | Result |
+|---|---|
+| Wall-clock time | about 40 minutes to the PR (12:40 to 13:16 Pacific), plus the CI wait |
+| Commits | 9 (drawings, copy, photo, footer, logo, docs, review fixes, drawing boxes, this file) |
+| Time in checks | about 12 minutes: 8 `check:fast` runs (about 30 s each), 3 full checks, 3 builds, Lighthouse (about 4 minutes), the a11y suite twice, the change report (about 2 minutes) |
+| Time waiting on CI | not measured when this was written: PR #35's checks started at 13:15; auto-merge merges when all are green |

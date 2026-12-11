@@ -60,7 +60,7 @@ export function PageHero({ eyebrow, title, intro, children, drawing, headingLeve
       {drawing ? (
         <Container className="grid items-center gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
           {copy}
-          <PageDrawing name={drawing} className="max-w-art-sm md:max-w-art lg:justify-self-end" />
+          <PageDrawing name={drawing} className="max-w-art-beam-sm md:max-w-art-beam lg:justify-self-end" />
         </Container>
       ) : (
         <Container>{copy}</Container>

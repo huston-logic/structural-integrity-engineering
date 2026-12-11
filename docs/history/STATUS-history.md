@@ -14,6 +14,51 @@ only the current state, Needs Grant, For the master and the last run.
   path, two-level page addresses and a fixed-brand option.
 - This repo follows the site template's docs/PROCESS.md as of its main (8c49fcd).
 
+## Last run of the Nov 25-26 "Catch up to the template" run (moved here unchanged on 2026-12-11)
+
+**Catch up to the template, 2026-11-25 to 26** (process run, one PR per feature area, each merged before the next).
+Plan: `docs/superpowers/plans/2026-11-25-catch-up-to-template.md`. Opus planned and reviewed, Sonnet implemented, Haiku read.
+Each step copied the template as it was when that feature merged, because the template's main stacks all five features.
+
+- #21 Pages as blocks (template eb7f06c): 8 page files, 20 site blocks, the block library, content and design checks.
+- #22 Hosting docs and the Pipeline destination (#27, #28), moved ahead of the editor because the editor builds on it.
+- #23 Site editor (603643a), off. New runtime dependency `@cloudflare/workers-oauth-provider` 1.2.4 (exact, 35 days old).
+- #24 Uploads and photos (8bbc73b), off.
+- #25 Collections, business details and notice (0cb5018), with the brief's "Move content" step; brand stopped (fixed).
+- #26 Forms and downloads (8c49fcd) and #34; Dylan's contact form unchanged. CI's `a11y` failed once: a review fix had
+  taken the error description off the form block's choice buttons, which the template's test requires; reverted.
+- #27 This STATUS.md.
+- Gate on every step: pixel-identical screenshots of every page at 390 and 1440 against a build of main (the 404 shot
+  separately in step 1); no tolerance used. Reviews once per PR (code, security, accessibility), all findings fixed.
+- Judgment calls: steps run in the template's order (brief step 5 became the second PR; step 2 folded into the collections
+  PR); screenshots taken with the GPU off so a page compared with itself is identical; the line drawings draw by a
+  transition instead of a stroke keyframe (same timing) because `check:design` allows only opacity and transform; the
+  library blocks read Dusk through a token map, with dark cards and a dark form panel where the template's light ones
+  failed contrast; site blocks stay as they are, so an uploaded photo goes only in the template's photo blocks for now.
+- Off-brand on `/blocks` (preview only): the video placeholder fades dark to light; the template's example photos are cool
+  blue still lifes; native checkboxes in the form block are grey squares.
+
+| Measure | Result |
+|---|---|
+| Wall-clock time | about 3 hours 30 minutes (23:28 to about 03:00 Pacific) |
+| Commits | 27 (6, 4, 3, 3, 5, 5 on the six ports, 1 here) |
+| Time in checks | about 45 minutes, estimated: a cold build, a before and after screenshot gate and a full `npm run check` per port, plus review-fix reruns |
+| Time waiting on CI | about 52 minutes: 6 to 7 minutes per PR, 12 minutes on #26 (one `a11y` failure, fixed at its cause) and about 7 on #27 |
+
+## Needs Grant D, moved 2026-12-11 (unchanged; still open)
+
+**D. Turn uploads on (docs/EDITING.md steps h to l), after C**
+- h. `npx wrangler r2 bucket create structural-integrity-engineering-uploads` (private; no public access or domain).
+- i. `npx wrangler r2 bucket lifecycle add structural-integrity-engineering-uploads expire-inbox --expire-days 31`.
+- j. In the Cloudflare dashboard, check Images is available on the account (Free plan is enough).
+- k. In `site.config.ts` `editor.uploads`: `bucket: "structural-integrity-engineering-uploads"`, then `enabled: true`.
+  `npm run sync:config`, commit, PR, merge.
+- l. From a phone at `/owner`: upload a portrait iPhone HEIC (upright thumbnail), a PDF (downloads from the page that uses
+  it; check its `/files/...` headers say attachment on the live site), a video (refused, pointing to YouTube or Vimeo),
+  then ask for a gallery with the photos and check they are upright.
+- Known limit: Dylan's own sections find photos in `src/content/photos.ts`, so an uploaded photo can go only in the
+  template's photo blocks for now (D10). Making the site blocks take uploads is a Huston Logic build.
+
 ## Changelog
 
 - 2026-11-23: repo made from site-template; `docs/PLAN.md` and this file reset for the site build.
