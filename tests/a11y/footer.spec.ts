@@ -16,6 +16,15 @@ test("the footer's Services pages are closed by default and open with the toggle
   await expect(footer.getByRole("link", { name: "Services", exact: true })).toBeVisible();
   for (const href of servicePages) await expect(footer.locator(`a[href="${href}"]`)).toBeHidden();
 
+  // The button names the one list it opens.
+  const controls = await toggle.getAttribute("aria-controls");
+  await expect(page.locator(`[id="${controls}"]`)).toHaveCount(1);
+
+  // Closed, Tab goes from the button straight past the hidden links to About.
+  await toggle.focus();
+  await page.keyboard.press("Tab");
+  await expect(footer.getByRole("link", { name: "About", exact: true })).toBeFocused();
+
   const box = await toggle.boundingBox();
   expect(box?.width).toBeGreaterThanOrEqual(44);
   expect(box?.height).toBeGreaterThanOrEqual(44);
@@ -28,6 +37,13 @@ test("the footer's Services pages are closed by default and open with the toggle
   for (const href of servicePages) await expect(footer.locator(`a[href="${href}"]`)).toBeVisible();
   expect(await page.locator("footer").evaluate((el) => el.getBoundingClientRect().top + window.scrollY)).toBe(footerTop);
 
+  // Open, Tab goes from the button into the three links in order.
+  for (const href of servicePages) {
+    await page.keyboard.press("Tab");
+    await expect(footer.locator(`a[href="${href}"]`)).toBeFocused();
+  }
+
+  await toggle.focus();
   await page.keyboard.press("Space");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   for (const href of servicePages) await expect(footer.locator(`a[href="${href}"]`)).toBeHidden();

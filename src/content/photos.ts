@@ -14,7 +14,7 @@ export const photoFiles = {
     width: 2000,
     height: 2499,
     // 1200px copy for phones (the hero's srcset) and an 800px copy (about 63 KB) for phone screens under 2x density. Same
-    // aspect ratio as the full file, so the line drawing stays aligned.
+    // aspect ratio as the full file, so the hero's crop stays the same.
     small: { src: "/images/dusk-home-1200.jpg", width: 1200, height: 1499 },
     phone: { src: "/images/dusk-home-800.jpg", width: 800, height: 999 },
   },

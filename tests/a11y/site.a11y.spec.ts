@@ -97,17 +97,19 @@ for (const path of pages) {
   });
 }
 
-test("/services has no violations with every FAQ answer open", async ({ page }, testInfo) => {
-  await page.goto("/services", { waitUntil: "networkidle" });
+// No live page has a FAQ since Dylan's feedback (Dec 11, 2026: the glazing questions left /services), so the open-FAQ
+// scan runs on the block showcase, which shows both FAQ blocks. Every rule runs (the /services exception does not apply).
+test("/blocks has no violations with every FAQ answer open", async ({ page }, testInfo) => {
+  await page.goto("/blocks", { waitUntil: "networkidle" });
   const summaries = page.locator("details > summary");
   const count = await summaries.count();
-  expect(count, "Expected FAQ <details> on /services").toBeGreaterThan(0);
+  expect(count, "Expected FAQ <details> on /blocks").toBeGreaterThan(0);
   for (let i = 0; i < count; i++) await summaries.nth(i).click();
   await expect(page.locator("details[open]")).toHaveCount(count);
-  // Clicking the FAQs scrolled the page, so this is a scrolled pass: same single exception as above.
-  await expectNoViolations(page, "/services (all FAQs open)", {
+  // Clicking the FAQs scrolled the page, so this is a scrolled pass.
+  await expectNoViolations(page, "/blocks (all FAQs open)", {
     scrolled: true,
-    skipTargetSize: skipsTargetSizeWhenScrolled("/services", testInfo.project.name),
+    skipTargetSize: skipsTargetSizeWhenScrolled("/blocks", testInfo.project.name),
   });
 });
 
