@@ -273,6 +273,28 @@
     rotate: 180deg;
   }
 
+  /* §7.26 the footer's Services pages (FooterSubmenu): closed by default once JavaScript runs (the layout sets the js
+     class before the first paint, so nothing jumps); without JavaScript the list shows and the toggle is hidden. */
+  .hl-foot-toggle {
+    display: none;
+  }
+
+  .js .hl-foot-toggle {
+    display: inline-flex;
+  }
+
+  .hl-foot-toggle svg {
+    transition: rotate var(--duration-feedback) var(--ease-site);
+  }
+
+  .hl-foot-toggle[aria-expanded="true"] svg {
+    rotate: 180deg;
+  }
+
+  .js .hl-foot-sub:not([data-open="true"]) {
+    display: none;
+  }
+
   /* The mobile menu icon: two bars that turn into a cross while the menu is open. */
   .hl-menu-icon line {
     transform-box: fill-box;

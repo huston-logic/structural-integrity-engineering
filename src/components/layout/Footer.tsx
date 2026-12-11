@@ -1,17 +1,19 @@
 import { Container } from "@/components/hl/Container";
 import { TextLink } from "@/components/hl/TextLink";
 import { Text } from "@/components/ui/Text";
-import { footerLinks, privacyLink } from "@/content/nav";
+import { footerLinks, footerSubPagesLabel, privacyLink } from "@/content/nav";
 import { footer } from "@/content/shared";
 import { siteConfig } from "@/content/site";
 import { socialLinks } from "@/lib/chrome-view";
 import { directContact } from "@/lib/direct-contact";
 import { getBusiness } from "@/lib/settings";
+import { FooterSubmenu } from "./FooterSubmenu";
 import { Logo } from "./Logo";
 
 /**
  * Site footer (copy deck, "Footer"): the menu links, email, phone, "Build smarter. Build faster." and the copyright
- * line, on deep teal under the dusk contact band.
+ * line, on deep teal under the dusk contact band. The three service pages sit behind a small toggle beside Services
+ * (Dylan, Dec 11, 2026), so the menu column stays short.
  */
 export function Footer() {
   const { phone, tel, email } = directContact();
@@ -31,9 +33,12 @@ export function Footer() {
             <ul className="space-y-1">
               {footerLinks.map((item) => (
                 <li key={item.href}>
-                  <TextLink href={item.href}>{item.label}</TextLink>
                   {item.children ? (
-                    <ul className="mb-2 border-l border-rule pl-4">
+                    <FooterSubmenu
+                      id="footer-sub-pages"
+                      label={footerSubPagesLabel}
+                      link={<TextLink href={item.href}>{item.label}</TextLink>}
+                    >
                       {item.children.map((child) => (
                         <li key={child.href}>
                           <TextLink href={child.href} muted>
@@ -41,8 +46,10 @@ export function Footer() {
                           </TextLink>
                         </li>
                       ))}
-                    </ul>
-                  ) : null}
+                    </FooterSubmenu>
+                  ) : (
+                    <TextLink href={item.href}>{item.label}</TextLink>
+                  )}
                 </li>
               ))}
             </ul>
