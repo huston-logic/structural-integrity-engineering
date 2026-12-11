@@ -36,9 +36,11 @@ function Contact() {
   );
 }
 
+// Each viewBox fits its drawing with a small margin (the dimension lines that once filled the rest are gone). The
+// About box is half the old 480 width, so its sizes in PageHero are half the old ones and the strokes keep their scale.
 const drawings: Record<PageDrawingName, { viewBox: string; Art: () => ReactElement }> = {
-  about: { viewBox: "0 0 480 300", Art: About },
-  contact: { viewBox: "0 0 480 300", Art: Contact },
+  about: { viewBox: "120 45 240 210", Art: About },
+  contact: { viewBox: "0 75 480 140", Art: Contact },
 };
 
 /**
