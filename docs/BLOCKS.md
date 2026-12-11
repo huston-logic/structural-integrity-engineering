@@ -1185,7 +1185,7 @@ A deep band with a heading and a line, then up to six short items in columns, ea
 ```json
 {
   "heading": "Built for every condition",
-  "intro": "In Colorado, our experience with cold climates, wind and seismic conditions means every project is built to last.",
+  "intro": "Our experience with cold climates, wind and seismic conditions means every project is built to last.",
   "items": [
     {
       "glyph": "snow",
@@ -1326,19 +1326,19 @@ A deep band with a heading and up to six linked cards, each a photo, a title and
 
 ## Figures and reasons (`figures-and-reasons`)
 
-One deep band: big amber figures that count up as they scroll into view, then a heading and a grid of short reasons.
+One deep band: a heading and a grid of short reasons, optionally under big amber figures that count up as they scroll into view.
 
 **Where it can go:** anywhere, once. This is one of this site's own blocks.
 
 **Variants** (set with `variant`; the first is used when it is left out):
 
-- `default` (default): Figures in columns from 900 px wide; reasons in two columns with fading dividers, no boxes.
+- `default` (default): Figures, if any, in columns from 900 px wide; reasons in two columns with fading dividers, no boxes.
 
 **Fields** (inside `content`):
 
 | Field | What it is | Required | Limits |
 | --- | --- | --- | --- |
-| `figures` | Figures | yes | 2 to 3 items |
+| `figures` | Figures. Optional. Leave the list empty for reasons only; every figure must be a fact the owner has confirmed. | yes | 0 to 3 items |
 | `figures[].value` | Number. Digits only, such as 48. It counts up from 0 on screen; the real number is always in the page. | yes | up to 4 characters |
 | `figures[].unit` | Word beside the number | yes | up to 20 characters |
 | `figures[].body` | Line under the number | yes | up to 120 characters |
@@ -1353,18 +1353,7 @@ One deep band: big amber figures that count up as they scroll into view, then a 
 
 ```json
 {
-  "figures": [
-    {
-      "value": "48",
-      "unit": "hours",
-      "body": "to a clear proposal with deliverables, pricing and schedule"
-    },
-    {
-      "value": "10",
-      "unit": "years",
-      "body": "of hands-on structural engineering"
-    }
-  ],
+  "figures": [],
   "heading": "Why builders call us back",
   "items": [
     {
@@ -1448,7 +1437,8 @@ A heading and a numbered list of steps in two columns, then a second heading wit
 
 **Variants** (set with `variant`; the first is used when it is left out):
 
-- `default` (default): Steps in two columns with fading dividers; the number is amber.
+- `dusk` (default): Steps in two columns with fading dividers; the number is amber. On the page's dusk color.
+- `deep`: The same on the deeper band color, for a page whose section before it is dusk.
 
 **Fields** (inside `content`):
 
@@ -1475,13 +1465,13 @@ A heading and a numbered list of steps in two columns, then a second heading wit
       "body": "Send drawings, sketches or site photos. We review the scope and ask the right questions."
     },
     {
-      "title": "Scope and quote in 48 hours",
-      "body": "Within two business days you get a clear proposal with deliverables, pricing and schedule."
+      "title": "Scope and quote",
+      "body": "You get a clear proposal with deliverables, pricing and schedule."
     }
   ],
   "where": {
     "heading": "Where we work",
-    "body": "Currently serving Colorado. Need help in another state? We'll get licensed quickly and handle local requirements."
+    "body": "Currently serving Colorado and Alaska. Need help in another state? We can seek licensure and handle local requirements so your schedule stays intact."
   }
 }
 ```
@@ -1515,11 +1505,7 @@ A heading in a narrow left column with questions that open to show their answers
   "items": [
     {
       "question": "What do you need to start?",
-      "answer": "System type, elevations and spans, project location or design pressures, and any specified deflection limits."
-    },
-    {
-      "question": "Do you stamp drawings?",
-      "answer": "We stamp calculations and drawings in Colorado. For other states, we'll arrange licensure on request."
+      "answer": "System type, elevations and spans, project location or design pressures, substrate details, and any specified deflection or drift limits."
     }
   ]
 }

@@ -1994,7 +1994,7 @@
       ],
       "example": {
         "heading": "Built for every condition",
-        "intro": "In Colorado, our experience with cold climates, wind and seismic conditions means every project is built to last.",
+        "intro": "Our experience with cold climates, wind and seismic conditions means every project is built to last.",
         "items": [
           {
             "glyph": "snow",
@@ -2245,12 +2245,12 @@
     {
       "type": "figures-and-reasons",
       "title": "Figures and reasons",
-      "description": "One deep band: big amber figures that count up as they scroll into view, then a heading and a grid of short reasons.",
+      "description": "One deep band: a heading and a grid of short reasons, optionally under big amber figures that count up as they scroll into view.",
       "source": "site",
       "variants": [
         {
           "name": "default",
-          "description": "Figures in columns from 900 px wide; reasons in two columns with fading dividers, no boxes.",
+          "description": "Figures, if any, in columns from 900 px wide; reasons in two columns with fading dividers, no boxes.",
           "default": true
         }
       ],
@@ -2272,9 +2272,10 @@
           "name": "figures",
           "kind": "list",
           "label": "Figures",
+          "help": "Optional. Leave the list empty for reasons only; every figure must be a fact the owner has confirmed.",
           "required": true,
           "items": {
-            "min": 2,
+            "min": 0,
             "max": 3
           },
           "of": {
@@ -2347,18 +2348,7 @@
         }
       ],
       "example": {
-        "figures": [
-          {
-            "value": "48",
-            "unit": "hours",
-            "body": "to a clear proposal with deliverables, pricing and schedule"
-          },
-          {
-            "value": "10",
-            "unit": "years",
-            "body": "of hands-on structural engineering"
-          }
-        ],
+        "figures": [],
         "heading": "Why builders call us back",
         "items": [
           {
@@ -2489,9 +2479,14 @@
       "source": "site",
       "variants": [
         {
-          "name": "default",
-          "description": "Steps in two columns with fading dividers; the number is amber.",
+          "name": "dusk",
+          "description": "Steps in two columns with fading dividers; the number is amber. On the page's dusk color.",
           "default": true
+        },
+        {
+          "name": "deep",
+          "description": "The same on the deeper band color, for a page whose section before it is dusk.",
+          "default": false
         }
       ],
       "placement": {
@@ -2577,13 +2572,13 @@
             "body": "Send drawings, sketches or site photos. We review the scope and ask the right questions."
           },
           {
-            "title": "Scope and quote in 48 hours",
-            "body": "Within two business days you get a clear proposal with deliverables, pricing and schedule."
+            "title": "Scope and quote",
+            "body": "You get a clear proposal with deliverables, pricing and schedule."
           }
         ],
         "where": {
           "heading": "Where we work",
-          "body": "Currently serving Colorado. Need help in another state? We'll get licensed quickly and handle local requirements."
+          "body": "Currently serving Colorado and Alaska. Need help in another state? We can seek licensure and handle local requirements so your schedule stays intact."
         }
       }
     },
@@ -2657,11 +2652,7 @@
         "items": [
           {
             "question": "What do you need to start?",
-            "answer": "System type, elevations and spans, project location or design pressures, and any specified deflection limits."
-          },
-          {
-            "question": "Do you stamp drawings?",
-            "answer": "We stamp calculations and drawings in Colorado. For other states, we'll arrange licensure on request."
+            "answer": "System type, elevations and spans, project location or design pressures, substrate details, and any specified deflection or drift limits."
           }
         ]
       }

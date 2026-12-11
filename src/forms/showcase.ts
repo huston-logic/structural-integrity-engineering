@@ -19,5 +19,5 @@ export const showcaseForm: FormDefinition = {
     { id: "updates", type: "consent", label: "You can email me now and then with news.", required: false },
   ],
   button: "Send my enquiry",
-  thanks: "Thanks. I'll reply within two working days.",
+  thanks: "Thanks. I'll reply soon.",
 };

@@ -58,6 +58,13 @@
       }
     },
     {
+      "type": "split-text",
+      "content": {
+        "heading": "What we need to start",
+        "body": "System type, elevations and spans, project location or design pressures, substrate details, and any specified deflection or drift limits."
+      }
+    },
+    {
       "type": "how-we-work-teaser",
       "content": {
         "heading": "How we work",

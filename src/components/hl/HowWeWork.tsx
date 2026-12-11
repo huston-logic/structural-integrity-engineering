@@ -8,13 +8,14 @@ type HowWeWorkProps = {
   steps: readonly { title: string; body: string }[];
   where: { heading: string; body: string };
   headingId: string;
+  tone?: "dusk" | "deep";
 };
 
 /** The numbered steps (the one real sequence on the site), then "Where we work" under a divider in the same column grid as the sections around it. */
-export function HowWeWork({ heading, steps, where, headingId }: HowWeWorkProps) {
+export function HowWeWork({ heading, steps, where, headingId, tone = "dusk" }: HowWeWorkProps) {
   const whereId = `${headingId}-where`;
   return (
-    <Section tone="dusk" labelledBy={headingId}>
+    <Section tone={tone} labelledBy={headingId}>
       <h2 id={headingId} className="max-w-em-22 text-h2">
         <Text>{heading}</Text>
       </h2>

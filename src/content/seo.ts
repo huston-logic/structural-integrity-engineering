@@ -17,7 +17,7 @@ export type SeoEntry = {
 export const seo = {
   thanks: {
     title: withName("Thanks"),
-    description: "Your request is in, and Dylan will reply within 48 hours.",
+    description: "Your request is in, and Dylan will reply soon.",
   },
 } as const satisfies Record<string, SeoEntry>;
 

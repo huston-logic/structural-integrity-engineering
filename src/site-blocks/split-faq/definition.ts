@@ -29,8 +29,10 @@ export const splitFaqDefinition = defineBlock({
   example: {
     heading: "Glazing questions",
     items: [
-      { question: "What do you need to start?", answer: "System type, elevations and spans, project location or design pressures, and any specified deflection limits." },
-      { question: "Do you stamp drawings?", answer: "We stamp calculations and drawings in Colorado. For other states, we'll arrange licensure on request." },
+      {
+        question: "What do you need to start?",
+        answer: "System type, elevations and spans, project location or design pressures, substrate details, and any specified deflection or drift limits.",
+      },
     ],
   },
 });

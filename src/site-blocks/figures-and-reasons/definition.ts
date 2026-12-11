@@ -4,13 +4,14 @@ import { ownReveals } from "../motion.ts";
 export const figuresAndReasonsDefinition = defineBlock({
   type: "figures-and-reasons",
   title: "Figures and reasons",
-  description: "One deep band: big amber figures that count up as they scroll into view, then a heading and a grid of short reasons.",
+  description: "One deep band: a heading and a grid of short reasons, optionally under big amber figures that count up as they scroll into view.",
   source: "site",
   fields: {
     figures: {
       kind: "list",
       label: "Figures",
-      min: 2,
+      help: "Optional. Leave the list empty for reasons only; every figure must be a fact the owner has confirmed.",
+      min: 0,
       max: 3,
       of: {
         kind: "object",
@@ -38,14 +39,11 @@ export const figuresAndReasonsDefinition = defineBlock({
       },
     },
   },
-  variants: [{ name: "default", description: "Figures in columns from 900 px wide; reasons in two columns with fading dividers, no boxes." }],
+  variants: [{ name: "default", description: "Figures, if any, in columns from 900 px wide; reasons in two columns with fading dividers, no boxes." }],
   placement: { position: "any", maxPerPage: 1, rhythm: "none" },
   motion: ownReveals,
   example: {
-    figures: [
-      { value: "48", unit: "hours", body: "to a clear proposal with deliverables, pricing and schedule" },
-      { value: "10", unit: "years", body: "of hands-on structural engineering" },
-    ],
+    figures: [],
     heading: "Why builders call us back",
     items: [
       { title: "Fast and responsive", body: "Questions don't sit unanswered. We respond to RFIs quickly to keep the project moving." },
