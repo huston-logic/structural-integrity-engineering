@@ -65,19 +65,21 @@ Sentence case everywhere. Measure: keep paragraphs under about 34em (`max-w-[34e
 
 ## 5. Layout: the Home first screen
 Per the reference: header on the sky; centered H1 (`text-hero`), the line under it in mist (max 34em), one amber
-Request a quote button; the dusk photo below at its own 2000 x 2499 aspect ratio with the amber line drawing over it
-(SVG viewBox 0 0 2000 2499), fading into dusk at the top and dusk-deep at the bottom. Phone (under 900px): the copy
-sits above the photo, which is cropped to a 380px stage. Built in task 5 (`HomeHero`, `HeroDrawing`, `.hl-hero*` in
-`hl.css`). From 900px the hero slides up under the sticky header by `--hl-header-h`, so the photo sits exactly where the
-reference's transparent header row put it, and the sky's dusk fade starts at the header's bottom edge (no seam). The
-page then runs: Built for every condition (deep), What we design (dusk), the numbers and Why builders call us back in
-one deep band, and the dusk contact band.
+Request a quote button; the dusk photo below at its own 2000 x 2499 aspect ratio, with no line drawing on it (amber
+line work never sits on a photo), fading into dusk at the top and dusk-deep at the bottom. Phone (under 900px): the copy
+sits above the photo, which is cropped to a 380px stage. Built in task 5 (`HomeHero`, `.hl-hero*` in `hl.css`). From
+900px the hero slides up under the sticky header by `--hl-header-h`, so the photo sits exactly where the reference's
+transparent header row put it, and the sky's dusk fade starts at the header's bottom edge (no seam). The page then
+runs: Built for every condition (deep), What we design (dusk), Why builders call us back (deep, the heading and the two
+reasons, no figures: the figures block takes 0 to 3 figures and the home page uses none), and the dusk contact band.
 
 ## 6. Signature elements
-- The logo mark (`public/brand/sie-logo.svg`, never redrawn) on a snow hexagon badge, 48px tall, so its dark navy and
-  steel stay readable on dusk and dusk-deep, then the business name as a text wordmark (Manrope 700, 17px). The favicon
-  and apple-touch icon are the same badge.
-- Amber line work: the hero overlay and the four design-condition glyphs (2px amber strokes, round caps).
+- The logo mark (`public/brand/sie-mark-light.svg`, Dylan's light version, never redrawn) sits directly on dusk and
+  dusk-deep with no badge, 48px tall. Its lowest contrast is 4.2:1 on dusk and 5.3:1 on dusk-deep. The mark holds no
+  name, so the business name follows it as a text wordmark (Manrope 700, 17px). The favicon (`src/app/icon.svg`) and the
+  apple-touch icon (`src/app/apple-icon.png`, 180px) are the mark on a dusk square. The OG image does not show the logo.
+- Amber line work: the About and Contact drawings (`PageDrawing`) and the four design-condition glyphs (2px amber
+  strokes, round caps). Line work never sits on a photo.
 - "Build smarter. Build faster." closes every page in the footer.
 
 ## 7. Components
@@ -100,8 +102,11 @@ Ends every page. Centered on dusk: "Ready to get started?" (`text-band`), the li
 the phone number and the email. Optional photo (`contactBand.photo` in `src/content/shared.ts`) behind an 88% dusk wash.
 
 ### 7.26 Footer (`Footer`)
-Dusk-deep. Wordmark with "Build smarter. Build faster." (`text-h3`), the menu links (service pages indented, mist),
-email and phone; under a rule line, the copyright with the legal name and the Privacy link.
+Dusk-deep. Wordmark with "Build smarter. Build faster." (`text-h3`), the menu links in the middle column (Services,
+About, Contact), email and phone; under a rule line, the copyright with the legal name and the Privacy link. The three
+service pages sit behind a small chevron button beside Services (`FooterSubmenu`, accessible name "Services pages"). The
+list is closed by default, the button shows `aria-expanded`, and its target is 44px. Without JavaScript the list shows
+and the button is hidden.
 
 ### 7.27 Placeholder chip
 `[[...]]` renders as a yellow chip (`.ph`); a development marker, never shipped.
@@ -110,25 +115,23 @@ email and phone; under a rule line, the copyright with the legal name and the Pr
 Native details/summary; mist ring that gains an amber dot when open.
 
 ## 8. Line art and icons
-2px strokes, round caps and joins, amber on dusk; 64 x 40 glyphs for the design conditions. Decorative SVG is
-`aria-hidden`. Small UI icons (chevron, menu bars) use `currentColor`.
+2px strokes, round caps and joins, amber on dusk; 64 x 40 glyphs for the design conditions. Line work never sits on a
+photo. Decorative SVG is `aria-hidden`. Small UI icons (chevron, menu bars) use `currentColor`.
 
 ## 9. Motion
 Tokens: `--ease-site`, `--duration-feedback` (150ms), `--duration-panel` (200ms) in `globals.css`.
-- The home hero's line drawing is the one focal animation (`HeroDrawing`, `.hl-draw`, `.hl-draw-fade`, `.hl-draw-push`):
-  the roof, floor and columns draw in from 0.4s, the dimension lines fade in at 2s, the wind arrows push in at 2.4s and
-  the labels appear at 2.7s. The lines start hidden through `@starting-style` and a transition draws them; the other
-  parts are keyframes that start hidden with `backwards` fill. The finished drawing is the resting state.
-- Inner pages get one drawing each (`PageDrawing`, added 2026-11-24 at Grant's request): a label-free line drawing that
-  draws itself when the page loads, in the home hero's own timing (`hl-draw`, `hl-draw-fade`), then holds still. The
-  three service pages and /services lay theirs over the hero photo (a house gable, a braced bay, a mullion with its
-  deflection, and the three services small); About has an I-beam section beside the hero text (under it, smaller, on phones) and Contact a loaded beam
-  under the email and phone (from 900px). Over a photo the lines are snow with a dark under-stroke, because amber has
-  too little contrast on wood, steel and glass; on plain dusk they are amber. Privacy, Thanks and the 404 stay still.
-  It is that page's only load animation; the scroll reveals below are unchanged.
-- The home numbers count up from 0 when they scroll into view (`CountUp`, `IntersectionObserver`, 1.4s ease-out),
-  held at their final width so the unit beside them stays still. The real value is in the HTML; without JavaScript,
-  under reduced motion or when already on screen at load, the final value shows.
+- One focal animation, and only About and Contact have one. Each has a single label-free line drawing (`PageDrawing`,
+  `.hl-draw` in `hl.css`) that draws itself when the page loads, then holds still. About is only the I-beam outline, with
+  no dimensions. Contact is the beam, two supports and the load arrows, with no dimension line. The home page, Services
+  and the three service pages have no focal animation: their hero photos carry no drawing. Privacy, Thanks and the 404
+  have none either. Each drawing is the page's only load animation; the scroll reveals below are unchanged.
+- The drawings are amber on plain dusk and never sit on a photo. The lines start hidden through `@starting-style` and a
+  `stroke-dashoffset` transition draws them over `--duration-draw` (1200ms, `--ease-draw`), each element delayed by a
+  `draw-at-N` class. There are no fade or push phases and no halo. The finished drawing is the resting state.
+- No page shows figures now. The figures block takes 0 to 3 figures, and the home page uses none. `CountUp` still counts
+  up from 0 when a figure scrolls into view (`IntersectionObserver`, 1.4s ease-out), held at its final width so the unit
+  beside it stays still. The real value is in the HTML; without JavaScript, under reduced motion or when already on
+  screen at load, the final value shows.
 - `.reveal`: rise 44px and fade in as an element enters the viewport (CSS scroll timeline, no JavaScript), for the home
   page's section headings and photo cards as in the reference, and the contact band's headline. Other pages keep their
   headings still, so the motion does not repeat on every section. `.reveal-zoom`: a photo eases from 110% to 100% across
@@ -147,7 +150,7 @@ labelled `nav` landmarks (Main, Mobile, Footer); the submenu stays in the tab or
 `aria-current` and an underline, not color alone; reduced motion per §9.2.
 
 ## 12. Performance budget (the `lighthouse` check: 90 or higher on mobile, all four categories)
-One self-hosted variable font; client JavaScript only in `HeaderNav`, `ContactForm` and `CountUp`; photos
+One self-hosted variable font; client JavaScript only in `HeaderNav`, `FooterSubmenu`, `ContactForm` and `CountUp`; photos
 pre-sized (task 4) and lazy below the fold.
 
 ## 13. Banned

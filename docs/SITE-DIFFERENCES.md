@@ -140,7 +140,8 @@ links. `src/lib/thanks-links.ts` is kept as the template has it, and the templat
   still writing the `:root` palette in `src/app/hl.css` and `src/lib/fonts.ts` from them. There is no `brand.json`, no
   `src/app/palette.css`, and no editor tool can change a color, a font or the logo.
 - **Why:** the template's brand settings need its 13 color names and its curated fonts (Manrope is allowed for headings only),
-  and its logo is an uploaded raster image. This site has the 8 Dusk colors, one typeface and an SVG mark, so moving them
+  and its logo is an uploaded raster image. This site has the 8 Dusk colors, one typeface and an SVG mark
+  (`public/brand/sie-mark-light.svg`, Dylan's light version, which sits on dusk with no badge), so moving them
   would change every page. The rule is "no visible change to any page".
 - **One switch:** `BRAND_FIXED` in `src/settings/names.ts` (import-free, so the build, the scripts and the Worker read it). It
   gives `SITE_SETTINGS_NAMES` (`business` and `notice`: the settings files this site has), the empty
@@ -157,7 +158,8 @@ links. `src/lib/thanks-links.ts` is kept as the template has it, and the templat
   on the template's own default brand in `src/brand/fixtures/template-brand.json` (used by tests only, never by the site);
   the generators in `scripts/config-rules.mjs` (`brandFiles`, `driftedFiles`).
 - **The OG image route and the layout's `themeColor` keep this site's versions** (they read `theme.colors`). `Logo.tsx` keeps
-  the drawn mark and takes only the business name from `business.json`.
+  the mark image (`brand.logo`, now `/brand/sie-mark-light.svg`, shown with no badge) and takes only the business name from
+  `business.json`.
 - **Re-apply on a port:** `BRAND_FIXED` and what reads it (the files named above); `scripts/sync-config.mjs` is this site's own
   (no `brandFiles`), `scripts/make-example-photos.mjs` reads `theme`, `scripts/check-placeholders.mjs` keeps the `theme` keys;
   do not take the template's `hl.css` palette removal, its `color-mix` shadows and glows, `Logo.tsx`, `og.png/route.tsx`
