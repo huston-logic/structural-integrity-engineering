@@ -3,7 +3,7 @@
 Business priorities live in the Google Doc "00 Huston Logic: Source of Truth"; this file is the repo's status.
 Rules for keeping it: CLAUDE.md, "Status and source of truth". How sites are built: `docs/PROCESS.md`. Older history:
 `docs/history/STATUS-history.md`. Deliberate differences from the template: `docs/SITE-DIFFERENCES.md`.
-Updated at the end of the Nov 25-26 run "Catch up to the template".
+Updated at the end of the Nov 25-26 run "Catch up to the template"; Needs Grant F and For the master corrected 2026-12-11.
 
 ## Current state
 
@@ -58,8 +58,8 @@ deploy a new version of the same web app. Set `TAB_FORMS` and `TAB_FORMS_PREVIEW
 - Before e: the "Protect main" ruleset with its four required checks, and **Allow auto-merge** on (step f).
 - e. In `site.config.ts` `editor`: `ownerEmails`, `access.teamDomain` and `access.aud`, `github.appId`,
   `github.installationId`, `github.botLogin` (`github.owner` "huston-logic" and `github.repo` are already set),
-  `workersSubdomain`, `kv.oauth` and `kv.editor`; `rateLimitId` is already "2203" (reserved in `docs/HOSTING.md`; add the
-  row to the template's register too); `enabled: true` last. Run `npm run sync:config`, commit, PR, merge.
+  `workersSubdomain`, `kv.oauth` and `kv.editor`; `rateLimitId` is already "2203" (reserved in `docs/HOSTING.md` and in
+  the template's register); `enabled: true` last. Run `npm run sync:config`, commit, PR, merge.
 - f. Repo settings: Allow auto-merge on; create the label `owner-request`; Watch, All activity.
 - g. Test on the live domain: sign in at `https://structural-integrity-engineering.com/owner`; connect Claude with the custom
   connector `https://structural-integrity-engineering.com/mcp`; ask for one heading change, say yes, ask "is it live yet?"
@@ -88,20 +88,15 @@ deploy a new version of the same web app. Set `TAB_FORMS` and `TAB_FORMS_PREVIEW
    your own terminal, and run the checks.
 4. Watch the first content-only PR: `a11y` and `lighthouse` should name only the touched pages.
 
-**F. For the template (template first, then port):** bring back the deterministic screenshot flags in
-`scripts/change-report.mjs`, a configurable contact path, two-level page paths, and a way to keep a site's brand fixed.
-Add this site's editor id 2203 to the template's rate-limit register.
+**F. Port the template's four improvements:** the template merged them on 2026-12-07 (deterministic screenshots, a
+configurable contact path, two-level page addresses, a fixed brand), and its register already lists this site's 2201 to
+2203. Port them here (site-template `docs/STATUS.md`, Needs Grant 0).
 
 ## For the master
 
-- Dylan's site now has the template's site editor, uploads, collections and forms in its code, all switched off.
-- Dylan's brand (Dusk colors, Manrope, his SVG logo) cannot be changed by chat; it stays a Huston Logic change.
-- Dylan's menu cannot be changed by chat; it stays a Huston Logic change.
-- The template's example blog, posts, testimonials and team are kept but archived on Dylan's site.
-- Owner chat editing for Dylan waits on launch and the GitHub App, Access and Cloudflare setup.
-- The site template needs four improvements that Dylan's site needed: deterministic screenshots, a configurable contact
-  path, two-level page addresses and a fixed-brand option.
-- This repo follows the site template's docs/PROCESS.md as of its main (8c49fcd).
+Earlier lines moved to `docs/history/STATUS-history.md` on 2026-12-11; the master has them.
+
+- The site template now has the four improvements Dylan's site needed; next is to port them to Dylan's site.
 
 ## Last run
 

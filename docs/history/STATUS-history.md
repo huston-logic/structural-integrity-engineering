@@ -3,6 +3,17 @@
 Older parts of `docs/STATUS.md`, moved here unchanged by the 2026-11-24 "Port the website process" run. The live file keeps
 only the current state, Needs Grant, For the master and the last run.
 
+## For the master, as of the Nov 25-26 "Catch up to the template" run (moved here unchanged on 2026-12-11)
+
+- Dylan's site now has the template's site editor, uploads, collections and forms in its code, all switched off.
+- Dylan's brand (Dusk colors, Manrope, his SVG logo) cannot be changed by chat; it stays a Huston Logic change.
+- Dylan's menu cannot be changed by chat; it stays a Huston Logic change.
+- The template's example blog, posts, testimonials and team are kept but archived on Dylan's site.
+- Owner chat editing for Dylan waits on launch and the GitHub App, Access and Cloudflare setup.
+- The site template needs four improvements that Dylan's site needed: deterministic screenshots, a configurable contact
+  path, two-level page addresses and a fixed-brand option.
+- This repo follows the site template's docs/PROCESS.md as of its main (8c49fcd).
+
 ## Changelog
 
 - 2026-11-23: repo made from site-template; `docs/PLAN.md` and this file reset for the site build.
