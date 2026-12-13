@@ -99,6 +99,11 @@ no storefront).
 1. Whether to keep `height="959"` on `/images/chalet-snow-640.jpg` (it was declared 960 but the file is 959; nothing on the page moves).
 2. Lead-source capture (the template's first-party `hl_src` cookie for ad clicks) is left out of this site's page layout and contact form;
    turning it on needs the privacy page words first (D15). Ad tags, payments, booking, the catalog and Edit mode stay off until Dylan asks.
+4. The template's Playwright specs for the catalog, booking, gift cards, Edit mode and try-it (`tests/a11y/`) fail on this site, so CI's
+   `a11y` job cannot be green yet. The new library blocks are drawn for a light page (text and panels read as `text-ink` on `bg-white`,
+   1.4 to 1.6:1 on Dusk) and `/blocks` is scanned; the Edit mode specs tap marked fields, and this site's own sections are not marked.
+   Two ways out: draw those blocks on Dusk, as the form block was (D14), and mark the site blocks (`src/site-blocks/README.md`); or
+   list the specs in `testIgnore` in `playwright.config.ts` until each feature is turned on. Either is a decision, so none was made.
 3. Six of the template's editor tests that are about a page's menu entry are skipped on this site (D7, D16); all other template tests pass.
 
 ## For the master
@@ -120,7 +125,8 @@ site, each of this site's differences resolved in `docs/SITE-DIFFERENCES.md` (D1
 - **Proof:** a production build of this branch against one of `main`: every page identical at 390 and 1440 wide with
   `npm run report:changes -- --all` and `npm run compare:screens` (9 pages, exact, no tolerance; the 404 is unchanged markup); the HTML
   differs only in script and chunk references and one `height` attribute (D10). Added CSS is only the template's inert rules.
-- **Checks:** `npm run check` and `npm run build:launch` (stops at the same 27 placeholders as `main`); the a11y suite in Google Chrome.
+- **Checks:** `npm run check` passes; `npm run build:launch` stops at the same 27 placeholders as `main`. **The a11y suite does not pass yet** (G.4):
+  every scan of a real page, the 404, the footer, the navigation and the owner page passes; the template's new specs for off features do not.
 - **Judgment calls:** `brand.json` is the template's default, not Dusk (its contrast rules would refuse Dusk); lead-source capture left
   out (D15); the template's example pages copied for the 30 sample asks (D16); `check:design` skips the 400 to 700 weight rule while
   `fixedBrand` is true (Manrope's weight 300); `seo.ts` reads the business name from `business.json` and the 404 copy moved to
