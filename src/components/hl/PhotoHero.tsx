@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Text } from "@/components/ui/Text";
+import { field } from "@/edit-mode/markers";
 import { Container } from "./Container";
 
 type Copy = { src: string; width: number; height: number };
@@ -21,14 +22,14 @@ export function PhotoHero({ title, intro, photo, small, headingLevel = "h1" }: P
     <section className="bg-dusk pb-20 pt-16 md:pb-26 md:pt-24">
       <Container className="grid items-center gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
         <div>
-          <Heading className="max-w-em-12 text-title">
+          <Heading className="max-w-em-12 text-title" {...field("/title")}>
             <Text>{title}</Text>
           </Heading>
-          <p className="mt-6 max-w-em-34 text-mist">
+          <p className="mt-6 max-w-em-34 text-mist" {...field("/intro")}>
             <Text>{intro}</Text>
           </p>
         </div>
-        <div>
+        <div {...field("/photo")}>
           <picture>
             {small ? <source media="(max-width: 767px)" srcSet={small.src} width={small.width} height={small.height} /> : null}
             <Image

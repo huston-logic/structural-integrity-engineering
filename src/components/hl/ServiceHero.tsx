@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Text } from "@/components/ui/Text";
+import { field } from "@/edit-mode/markers";
 import { Container } from "./Container";
 import { FadingDivider } from "./FadingDivider";
 
@@ -27,14 +28,14 @@ export function ServiceHero({ title, intro, overview, photo, small, headingLevel
     <section className="bg-dusk pb-20 pt-12 md:pb-26 md:pt-24">
       <Container className="grid items-start gap-y-10 lg:grid-cols-[1fr_1fr] lg:gap-x-20 lg:gap-y-0">
         <div className="lg:col-start-1 lg:row-start-1">
-          <Heading className="max-w-em-12 text-title">
+          <Heading className="max-w-em-12 text-title" {...field("/title")}>
             <Text>{title}</Text>
           </Heading>
-          <p className="mt-6 max-w-em-34 text-mist">
+          <p className="mt-6 max-w-em-34 text-mist" {...field("/intro")}>
             <Text>{intro}</Text>
           </p>
         </div>
-        <div className="lg:col-start-2 lg:row-photo lg:mt-3">
+        <div className="lg:col-start-2 lg:row-photo lg:mt-3" {...field("/photo")}>
           <picture>
             {small ? <source media="(max-width: 767px)" srcSet={small.src} width={small.width} height={small.height} /> : null}
             <Image
@@ -51,7 +52,7 @@ export function ServiceHero({ title, intro, overview, photo, small, headingLevel
         </div>
         <div className="lg:col-start-1 lg:row-start-2">
           <FadingDivider className="mb-10 mt-10 hidden max-w-em-34 lg:block" />
-          <p className="max-w-em-34 text-body">
+          <p className="max-w-em-34 text-body" {...field("/overview")}>
             <Text>{overview}</Text>
           </p>
         </div>

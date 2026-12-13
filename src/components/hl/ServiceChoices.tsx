@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Text } from "@/components/ui/Text";
+import { field } from "@/edit-mode/markers";
 import { Section } from "./Section";
 
 type ServiceChoicesProps = {
@@ -14,11 +15,11 @@ type ServiceChoicesProps = {
 export function ServiceChoices({ heading, items, headingId }: ServiceChoicesProps) {
   return (
     <Section tone="deep" labelledBy={headingId}>
-      <h2 id={headingId} className="max-w-em-22 text-h2">
+      <h2 id={headingId} className="max-w-em-22 text-h2" {...field("/heading")}>
         <Text>{heading}</Text>
       </h2>
       <ul className="mt-12 grid gap-x-12 gap-y-14 md:grid-cols-3">
-        {items.map((item) => (
+        {items.map((item, index) => (
           <li key={item.href}>
             <Link href={item.href} className="group block">
               <div className="reveal-zoom overflow-hidden">
@@ -32,10 +33,10 @@ export function ServiceChoices({ heading, items, headingId }: ServiceChoicesProp
                   className="aspect-4/3 w-full object-cover"
                 />
               </div>
-              <h3 className="mt-6 text-h3 underline decoration-transparent decoration-2 underline-offset-8 transition-colors group-hover:decoration-amber">
+              <h3 className="mt-6 text-h3 underline decoration-transparent decoration-2 underline-offset-8 transition-colors group-hover:decoration-amber" {...field(`/items/${index}/title`)}>
                 <Text>{item.title}</Text>
               </h3>
-              <p className="mt-3 text-small text-mist">
+              <p className="mt-3 text-small text-mist" {...field(`/items/${index}/body`)}>
                 <Text>{item.body}</Text>
               </p>
             </Link>

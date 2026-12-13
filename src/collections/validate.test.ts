@@ -120,7 +120,7 @@ describe("definitions", () => {
     assert.equal((f("testimonials", "order") as { max: number }).max, 999);
     assert.equal((f("team", "bio") as { max: number }).max, 400);
     assert.equal((f("team", "photo") as { shape: string }).shape, "4:5");
-    assert.deepEqual(collections.map((c) => c.sort), ["date", "date", "date", "order", "order", "order"]);
+    assert.deepEqual(collections.map((c) => c.sort), ["date", "date", "date", "order", "order", "order", "start"]);
   });
 
   it("carries three live example items per kind that pass the item check", () => {

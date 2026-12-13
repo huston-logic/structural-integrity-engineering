@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Text } from "@/components/ui/Text";
+import { field } from "@/edit-mode/markers";
 import { Section } from "./Section";
 
 type ProfileProps = {
@@ -13,7 +14,7 @@ type ProfileProps = {
 export function Profile({ heading, body, photo, headingId }: ProfileProps) {
   return (
     <Section tone="dusk" labelledBy={headingId} className="grid items-center gap-12 lg:grid-cols-[minmax(0,420px)_1fr] lg:gap-20">
-      <div className="reveal-zoom overflow-hidden">
+      <div className="reveal-zoom overflow-hidden" {...field("/photo")}>
         <Image
           src={photo.src}
           alt={photo.alt}
@@ -25,10 +26,10 @@ export function Profile({ heading, body, photo, headingId }: ProfileProps) {
         />
       </div>
       <div>
-        <h2 id={headingId} className="max-w-em-16 text-h2">
+        <h2 id={headingId} className="max-w-em-16 text-h2" {...field("/heading")}>
           <Text>{heading}</Text>
         </h2>
-        <p className="mt-8 max-w-em-38 text-body text-mist">
+        <p className="mt-8 max-w-em-38 text-body text-mist" {...field("/body")}>
           <Text>{body}</Text>
         </p>
       </div>

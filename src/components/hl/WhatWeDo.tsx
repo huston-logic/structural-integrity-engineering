@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Text } from "@/components/ui/Text";
+import { field } from "@/edit-mode/markers";
 import { Section } from "./Section";
 
 type WhatWeDoProps = {
@@ -17,18 +18,18 @@ export function WhatWeDo({ heading, items, photos, headingId }: WhatWeDoProps) {
   return (
     <Section tone="deep" labelledBy={headingId} className="grid gap-14 lg:grid-cols-[1fr_0.8fr] lg:gap-20">
       <div>
-        <h2 id={headingId} className="max-w-em-22 text-h2">
+        <h2 id={headingId} className="max-w-em-22 text-h2" {...field("/heading")}>
           <Text>{heading}</Text>
         </h2>
         <ul className="mt-10 max-w-em-40 divide-y divide-rule/60 border-y border-rule/60">
-          {items.map((item) => (
+          {items.map((item, index) => (
             <li key={item.title} className={titlesOnly ? "py-5" : "py-6"}>
               {/* A list of names alone reads as an index, so it gets the larger card-title size. */}
-              <h3 className={titlesOnly ? "text-h3 font-medium" : "text-h4"}>
+              <h3 className={titlesOnly ? "text-h3 font-medium" : "text-h4"} {...field(`/items/${index}/title`)}>
                 <Text>{item.title}</Text>
               </h3>
               {item.body ? (
-                <p className="mt-2 text-small text-mist">
+                <p className="mt-2 text-small text-mist" {...field(`/items/${index}/body`)}>
                   <Text>{item.body}</Text>
                 </p>
               ) : null}
@@ -41,7 +42,7 @@ export function WhatWeDo({ heading, items, photos, headingId }: WhatWeDoProps) {
         className={`lg:sticky lg:top-below-header lg:self-start ${pair ? "grid grid-cols-2 items-start gap-4 md:gap-6" : ""}`}
       >
         {photos.map((photo, index) => (
-          <div key={photo.src} className={`reveal-zoom overflow-hidden ${pair && index === 1 ? "mt-12 md:mt-20" : ""}`}>
+          <div key={photo.src} className={`reveal-zoom overflow-hidden ${pair && index === 1 ? "mt-12 md:mt-20" : ""}`} {...field(`/photos/${index}/image`)}>
             <Image
               src={photo.src}
               alt={photo.alt}

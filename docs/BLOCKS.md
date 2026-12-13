@@ -18,12 +18,26 @@ may want to change must be content fields in the block's definition, so they can
 Words that are only decoration (never read as content) stay in the design. The same report lists the words drawn inside
 a section's picture that no field marks.
 
+**Edit mode marks.** A field's mark (`field(pointer)`) goes on the element that holds exactly that field's words or
+picture and nothing else. Never put a mark on a card, on a link that wraps a card, or on any element that also holds other
+text or another mark: the editor picks the innermost marked thing under a tap, so a mark on a wrapper makes the words inside
+it unreachable, or makes a heading in a card read as the button around it. A link around a card carries no mark; its address
+is the link field. A button's label is marked on the label's own span (`Button` and `TextLink` do this), and a block draws its
+action through `ActionLink`, which reads the owner's choice of button look (the action's optional `style`). `npm run report:marks`
+lists marks that wrap another mark or words that are not their own field, and text fields no element in the `/blocks`
+showcase marks.
+
+Repeated items are a list. Any items a block repeats (steps, cards, bullets, questions, logos, paragraphs) are one list field
+of objects, never numbered fields (`step1`, `step2`) and never a list of plain words. The owner can then add to the list, take
+from it, move an item up or down and hide an item or the whole section, all by tapping, with no AI. A hidden section or item
+stays in the file with `hidden: true` and visitors do not get it. `npm run report:lists` lists every block that breaks this.
+
 ## Page rules
 
 - **Page file.** One file per page in src/content/pages/. home.json is the home page (/); every other file is named after its path (services.json is /services; services--residential.json is /services/residential, a page under another). Paths are lowercase words joined by hyphens, one or two levels deep, and each is used once. A two-level path cannot start with /blog, the catalog page or another address the site keeps, and the catalog block stays on a one-level page.
 - **Page keys.** `path`: "/", a one-level path like "/services" or a two-level path like "/services/residential". Must match the file name. `title`: The page's search-result title, 1 to 70 characters. `description`: The page's search-result description, 1 to 170 characters. `status`: "live" or "archived". `menu` (optional): Where the page appears in the menu: { label, order, places }. `blocks`: The page's sections, in order: at most 20.
 - **Menu.** `label`: The words in the menu, 1 to 24 characters. `order`: A number; lower numbers come first. `places`: Any of "header", "footer", "legal". A page appears in the menu only if it has a menu entry. At most 6 live pages may be in the header.
-- **Block keys.** `type`: The name of a block in this catalog. `variant` (optional): One of the block's variants; the first is used when it is left out. `anchor` (optional): A lowercase name (letters, digits, hyphens; starts with a letter; at most 40 characters) that links can point to as /page#name. Unique on the page. `content`: The block's fields, as listed in its entry.
+- **Block keys.** `type`: The name of a block in this catalog. `variant` (optional): One of the block's variants; the first is used when it is left out. `anchor` (optional): A lowercase name (letters, digits, hyphens; starts with a letter; at most 40 characters) that links can point to as /page#name. Unique on the page. `hidden` (optional): true hides the section: it stays in the file but visitors do not get it. Leave it out to show the section. Set it with a set on /blocks/<index>/hidden (null shows it again). The editor never hides the page's first section or the contact form. `content`: The block's fields, as listed in its entry. Any entry of a list of objects may also have "hidden": true, which keeps it in the file but not on the page (a list still needs its minimum of entries that are not hidden).
 - **Status.** `live`: the page is built, listed in the menu places it asks for, and in the sitemap. `archived`: the page leaves the build, the menu and the sitemap. The file and its content stay, and setting it back to live restores it. A link to an archived page fails the check.
 - **Required pages.** `/` and `/contact-us` must exist and stay live. Reserved paths no page may take: `/blocks`, `/api`, `/contact-us/thanks`, `/gift-cards/thanks`, `/booking/thanks`, `/og.png`, `/icon.svg`, `/sitemap.xml`, `/robots.txt`, `/404`, `/index`, `/_not-found`, `/_next`, `/mcp`, `/owner`, `/oauth`.
 - **The first block.** The first block must be a block whose position is "first" (the hero). It carries the page's one H1, so a page has exactly one.
@@ -290,6 +304,36 @@ The pieces in the catalog, in the order you choose. Each is a page under the cat
 }
 ```
 
+### Events (`events`)
+
+Events with a day, a time and a place. The list shows the upcoming ones, soonest first, and leaves out events that have passed (at the next publish: the site is static).
+
+- **File.** `src/content/collections/events/<slug>.json`. Lowercase words and digits joined by hyphens, 1 to 60 characters. It is the file name and, for a post, the address (/blog/<slug>).
+- **Status.** Every item has a status: draft (built only outside production), live, or archived (never shown, never deleted).
+- **Sort.** Soonest start first.
+
+| Field | What it is | Required | Limits |
+| --- | --- | --- | --- |
+| `name` | Name | yes | up to 90 characters |
+| `start` | Starts. The day and time it begins, in your business's time zone, like 2026-03-27T18:30. | yes | a date and a time, YYYY-MM-DDTHH:MM, in the site's time zone |
+| `end` | Ends | no | a date and a time, YYYY-MM-DDTHH:MM, in the site's time zone |
+| `place` | Place | yes | up to 120 characters |
+| `description` | Description | yes | up to 300 characters |
+| `link` | Link. A page with more about the event, like tickets or a sign-up. | no | a link (see Page rules) |
+
+**Example:**
+
+```json
+{
+  "status": "live",
+  "name": "Open evening",
+  "start": "2099-03-27T18:30",
+  "end": "2099-03-27T20:00",
+  "place": "At the shop",
+  "description": "Come in, look around and ask me anything."
+}
+```
+
 ## Settings
 
 Five files hold the site-wide settings. Each is one JSON object and is checked by `npm run check:content`.
@@ -363,7 +407,7 @@ The top of a page: a small line above, the page headline, a short introduction a
 | `eyebrow` | Small line above the headline | no | up to 60 characters |
 | `title` | Headline. The page's one main heading. | yes | up to 90 characters |
 | `intro` | Introduction | no | up to 320 characters |
-| `action` | Button | no | button words up to 40 characters, and a link |
+| `action` | Button | no | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. The first block is the first paint, so it shows at once and never waits on motion.
 
@@ -441,7 +485,8 @@ A heading with a few paragraphs under it. Good for a story, a background or a lo
 | Field | What it is | Required | Limits |
 | --- | --- | --- | --- |
 | `heading` | Heading | yes | up to 90 characters |
-| `paragraphs` | Paragraphs | yes | 1 to 8 items, each up to 900 characters |
+| `paragraphs` | Paragraphs | yes | 1 to 8 items |
+| `paragraphs[].text` | Paragraph | yes | up to 900 characters |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -451,8 +496,12 @@ A heading with a few paragraphs under it. Good for a story, a background or a lo
 {
   "heading": "A short heading that says what this section covers",
   "paragraphs": [
-    "A paragraph of plain text that describes itself.",
-    "A second paragraph, also plain text, that continues the thought."
+    {
+      "text": "A paragraph of plain text that describes itself."
+    },
+    {
+      "text": "A second paragraph, also plain text, that continues the thought."
+    }
   ]
 }
 ```
@@ -512,7 +561,7 @@ The last block on a page: a heading, a line of text and one button that says wha
 | --- | --- | --- | --- |
 | `heading` | Heading | yes | up to 90 characters |
 | `body` | Text | no | up to 280 characters |
-| `action` | Button | yes | button words up to 40 characters, and a link |
+| `action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 | `note` | Small note under the button | no | up to 160 characters |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
@@ -777,8 +826,9 @@ One photo beside a heading, a few paragraphs and an optional button. Good for an
 | --- | --- | --- | --- |
 | `image` | Photo. Cropped to a 4 by 3 shape. | yes | a picture under /images/ with real alt text, shape 4:3 |
 | `heading` | Heading | yes | up to 90 characters |
-| `paragraphs` | Paragraphs | yes | 1 to 4 items, each up to 600 characters |
-| `action` | Button | no | button words up to 40 characters, and a link |
+| `paragraphs` | Paragraphs | yes | 1 to 4 items |
+| `paragraphs[].text` | Paragraph | yes | up to 600 characters |
+| `action` | Button | no | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -792,8 +842,12 @@ One photo beside a heading, a few paragraphs and an optional button. Good for an
   },
   "heading": "A short heading that says what the photo is about",
   "paragraphs": [
-    "A few sentences that tell the story behind the photo in plain words.",
-    "A second paragraph for the detail a visitor would ask about next."
+    {
+      "text": "A few sentences that tell the story behind the photo in plain words."
+    },
+    {
+      "text": "A second paragraph for the detail a visitor would ask about next."
+    }
   ],
   "action": {
     "label": "A short button label",
@@ -894,7 +948,7 @@ The newest blog posts, with a heading and an optional link to all of them. It up
 | `heading` | Heading | yes | up to 90 characters |
 | `intro` | Introduction | no | up to 200 characters |
 | `count` | How many posts. From 1 to 6. Three when left empty. | no | a whole number from 1 to 6 |
-| `action` | Link to all posts | no | button words up to 40 characters, and a link |
+| `action` | Link to all posts | no | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -1216,6 +1270,37 @@ Lets a visitor book a time: they choose one of your services, say how many peopl
 }
 ```
 
+## Events (`event-list`)
+
+The upcoming events from your Events collection, soonest first, each with its day, time, place and a short description. Events that have passed leave the list when the site is next published. Add events in the collection; this block shows them.
+
+**Where it can go:** anywhere, once.
+
+**Variants** (set with `variant`; the first is used when it is left out):
+
+- `list` (default): One row per event, divided by soft lines, with its day and time above its name, place and description.
+- `cards`: The events are cards in a grid, each with its day and time, name, place and description.
+
+**Fields** (inside `content`):
+
+| Field | What it is | Required | Limits |
+| --- | --- | --- | --- |
+| `heading` | Heading. Names the list of events for everyone, including screen reader users. | yes | up to 90 characters |
+| `intro` | Intro | no | up to 240 characters |
+| `emptyText` | Text while there are no events. Shown when no event is coming up. | yes | up to 160 characters |
+
+**Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
+
+**Example:**
+
+```json
+{
+  "heading": "A short heading that introduces the events",
+  "intro": "A sentence about what is coming up.",
+  "emptyText": "No events yet"
+}
+```
+
 ## Home hero (`home-hero`)
 
 The home page's first screen: a centered headline, a line under it and a button, in the sky of a dusk photo.
@@ -1232,7 +1317,7 @@ The home page's first screen: a centered headline, a line under it and a button,
 | --- | --- | --- | --- |
 | `title` | Headline. The page's one main heading. | yes | up to 60 characters |
 | `intro` | Line under the headline | yes | up to 200 characters |
-| `action` | Button | yes | button words up to 30 characters, and a link |
+| `action` | Button | yes | button words up to 30 characters, a link, and optionally its look (button or link) |
 | `photo` | Photo. The dusk house photo. The layout is cropped for this picture, so keep it. | yes | a picture under /images/ with real alt text, shape 4:5 |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
@@ -1607,7 +1692,8 @@ A heading in a narrow left column with a list of short points beside it, each wi
 | Field | What it is | Required | Limits |
 | --- | --- | --- | --- |
 | `heading` | Heading | yes | up to 40 characters |
-| `items` | Points | yes | 1 to 10 items, each up to 240 characters |
+| `items` | Points | yes | 1 to 10 items |
+| `items[].text` | Point | yes | up to 240 characters |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1617,9 +1703,15 @@ A heading in a narrow left column with a list of short points beside it, each wi
 {
   "heading": "Who we serve",
   "items": [
-    "Architects looking for coordinated structural sets that fit the design intent.",
-    "Homeowners who need reliable engineering for remodels, additions or new homes.",
-    "Builders and contractors who value quick responses, clear drawings and practical field solutions."
+    {
+      "text": "Architects looking for coordinated structural sets that fit the design intent."
+    },
+    {
+      "text": "Homeowners who need reliable engineering for remodels, additions or new homes."
+    },
+    {
+      "text": "Builders and contractors who value quick responses, clear drawings and practical field solutions."
+    }
   ]
 }
 ```
@@ -1752,7 +1844,8 @@ A deep band with a heading and a ruled list of the work, each with an optional l
 | `items` | Work | yes | 1 to 10 items |
 | `items[].title` | Title | yes | up to 70 characters |
 | `items[].body` | Detail. Leave out for a list of names alone; the titles then show larger. | no | up to 200 characters |
-| `photos` | Photos | yes | 1 to 2 items, each a picture under /images/ with real alt text, shape 4:5 |
+| `photos` | Photos | yes | 1 to 2 items |
+| `photos[].image` | Photo. Two photos are trimmed to 4:5 each; a single photo shows at 4:3.. | yes | a picture under /images/ with real alt text, shape 4:5 |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1773,12 +1866,16 @@ A deep band with a heading and a ruled list of the work, each with an optional l
   ],
   "photos": [
     {
-      "src": "/images/remodel-framing-640.jpg",
-      "alt": "Wood wall studs in an interior under construction, with sheathing and a window opening visible behind them."
+      "image": {
+        "src": "/images/remodel-framing-640.jpg",
+        "alt": "Wood wall studs in an interior under construction, with sheathing and a window opening visible behind them."
+      }
     },
     {
-      "src": "/images/rebar-800.jpg",
-      "alt": "Steel reinforcing bars bent into a cage, seen from below against a pale sky beside a concrete wall."
+      "image": {
+        "src": "/images/rebar-800.jpg",
+        "alt": "Steel reinforcing bars bent into a cage, seen from below against a pale sky beside a concrete wall."
+      }
     }
   ]
 }
@@ -1973,7 +2070,7 @@ The band that ends a page: a centered headline, a line, the Request a quote butt
 | --- | --- | --- | --- |
 | `heading` | Heading | yes | up to 60 characters |
 | `body` | Line under the heading | yes | up to 160 characters |
-| `action` | Button | yes | button words up to 30 characters, and a link |
+| `action` | Button | yes | button words up to 30 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 

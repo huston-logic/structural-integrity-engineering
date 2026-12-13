@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Text } from "@/components/ui/Text";
+import { field } from "@/edit-mode/markers";
 import { HlLink } from "./HlLink";
 
 type Copy = { src: string; width: number; height: number };
@@ -25,9 +26,9 @@ const sizes = "(min-width: 1320px) 392px, (min-width: 900px) calc((100vw - 152px
 export function ServiceCards({ items }: { items: readonly ServiceCard[] }) {
   return (
     <ul className="grid gap-10 split:grid-cols-3 split:gap-7">
-      {items.map((item) => (
+      {items.map((item, index) => (
         <li key={item.href} className="reveal relative flex flex-col gap-4.5">
-          <div className="reveal-zoom aspect-4/5 overflow-hidden bg-night">
+          <div className="reveal-zoom aspect-4/5 overflow-hidden bg-night" {...field(`/items/${index}/photo`)}>
             <picture>
               <source
                 srcSet={item.small ? `${item.small.src} ${item.small.width}w, ${item.photo.src} ${item.photo.width}w` : `${item.photo.src} ${item.photo.width}w`}
@@ -48,12 +49,12 @@ export function ServiceCards({ items }: { items: readonly ServiceCard[] }) {
               href={item.href}
               className="text-snow transition-colors after:absolute after:inset-0 hover:text-amber focus-visible:text-amber"
             >
-              <span className="hl-u">
+              <span className="hl-u" {...field(`/items/${index}/title`)}>
                 <Text>{item.title}</Text>
               </span>
             </HlLink>
           </h3>
-          <p className="text-small text-mist">
+          <p className="text-small text-mist" {...field(`/items/${index}/body`)}>
             <Text>{item.body}</Text>
           </p>
         </li>

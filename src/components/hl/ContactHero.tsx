@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Text } from "@/components/ui/Text";
+import { field } from "@/edit-mode/markers";
 import { directContact } from "@/lib/direct-contact";
 import { Container } from "./Container";
 import { FadingDivider } from "./FadingDivider";
@@ -26,10 +27,10 @@ export function ContactHero({ title, intro, children, headingLevel = "h1" }: Con
     <section className="bg-dusk pb-16 pt-12 md:pb-24 md:pt-24">
       <Container className="grid items-start gap-12 split:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] split:gap-16 lg:gap-24">
         <div className="split:sticky split:top-below-header">
-          <Heading className="max-w-em-10 text-title">
+          <Heading className="max-w-em-10 text-title" {...field("/title")}>
             <Text>{title}</Text>
           </Heading>
-          <p className="mt-6 max-w-em-30 text-mist">
+          <p className="mt-6 max-w-em-30 text-mist" {...field("/intro")}>
             <Text>{intro}</Text>
           </p>
           <FadingDivider className="my-8 max-w-em-30" />

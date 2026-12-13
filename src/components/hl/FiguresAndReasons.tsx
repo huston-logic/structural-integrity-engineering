@@ -1,4 +1,5 @@
 import { Text } from "@/components/ui/Text";
+import { field } from "@/edit-mode/markers";
 import { FigureList } from "./FigureList";
 import { ReasonGrid } from "./ReasonList";
 import { Section } from "./Section";
@@ -19,10 +20,10 @@ export function FiguresAndReasons({ figures, heading, items, headingId }: Figure
   return (
     <Section tone="deep" labelledBy={headingId}>
       {hasFigures ? <FigureList items={figures} /> : null}
-      <h2 id={headingId} className={`reveal max-w-em-22 text-h2${hasFigures ? " mt-24 md:mt-34" : ""}`}>
+      <h2 id={headingId} className={`reveal max-w-em-22 text-h2${hasFigures ? " mt-24 md:mt-34" : ""}`} {...field("/heading")}>
         <Text>{heading}</Text>
       </h2>
-      <ReasonGrid items={items} className="mt-12" />
+      <ReasonGrid items={items} list="items" className="mt-12" />
     </Section>
   );
 }

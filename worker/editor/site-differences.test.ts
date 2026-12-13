@@ -17,7 +17,7 @@ const twoLevelPage = JSON.stringify(
     status: "live",
     blocks: [
       { type: "hero", content: { title: "Residential structural design" } },
-      { type: "prose", content: { heading: "What we do", paragraphs: ["We design the frame.", "We stamp the drawings."] } },
+      { type: "prose", content: { heading: "What we do", paragraphs: [{ text: "We design the frame." }, { text: "We stamp the drawings." }] } },
     ],
   },
   null,
@@ -44,7 +44,7 @@ test("the editor lists and reads a two-level page by its path", async () => {
 test("a change to a two-level page is proposed, published and written to its own file", async () => {
   const t = withTwoLevelPage();
   const proposed = await t.editor.propose(
-    { summary: "Change the second line", operations: [{ op: "set", page: GLAZING, pointer: "/blocks/1/content/paragraphs/1", value: "We stamp and sign the drawings." }] },
+    { summary: "Change the second line", operations: [{ op: "set", page: GLAZING, pointer: "/blocks/1/content/paragraphs/1/text", value: "We stamp and sign the drawings." }] },
     OWNER,
   );
   assert.ok(!proposed.isError, proposed.text);

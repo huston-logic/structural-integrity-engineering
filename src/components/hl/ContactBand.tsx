@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Text } from "@/components/ui/Text";
+import { field } from "@/edit-mode/markers";
 import { contactBand } from "@/content/shared";
 import { directContact } from "@/lib/direct-contact";
 import { Button } from "./Button";
@@ -39,14 +40,14 @@ export function ContactBand({ heading, body, action }: ContactBandProps) {
         </>
       ) : null}
       <Container className="flex flex-col items-center py-24 text-center md:pb-28 md:pt-26">
-        <h2 id="contact-band-title" className="reveal max-w-em-14 text-band">
+        <h2 id="contact-band-title" className="reveal max-w-em-14 text-band" {...field("/heading")}>
           <Text>{heading}</Text>
         </h2>
-        <p className="mt-6 max-w-em-30 text-mist">
+        <p className="mt-6 max-w-em-30 text-mist" {...field("/body")}>
           <Text>{body}</Text>
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-2">
-          <Button href={action.href}>{action.label}</Button>
+          <Button href={action.href} mark={field("/action/label")}>{action.label}</Button>
           {tel ? <TextLink href={tel}>{phone}</TextLink> : null}
           {email ? (
             <TextLink href={`mailto:${email}`} className="wrap-anywhere">

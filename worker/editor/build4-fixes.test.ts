@@ -7,7 +7,7 @@ import { accessToken, makeOwnerRig, RIG_SITE, type OwnerRig } from "./edit-mode-
 import { movedFrom, type LayoutEntry } from "./edit-mode/layout.ts";
 import { TRY_IT_SCRIPT } from "./edit-mode/try-it/script.ts";
 import { EDIT_SCRIPT } from "./edit-mode/script.ts";
-import { seedFiles } from "./test-support.ts";
+import { SITE, seedFiles } from "./test-support.ts";
 import { MENU_LABEL_MAX } from "../../src/blocks/validate.ts";
 
 const DESCRIPTION = "When the shop is open over the holidays, and the days it stays closed.";
@@ -59,16 +59,18 @@ test("layout actions, page saves and page drops wait while a publish is not live
   assert.match(viaAsk.text, wait);
 });
 
-test("a name shown in the menu is refused over the menu limit, before anything is stored", { skip: "D7: the menu is src/content/nav.ts on this site, so a page file has no menu" }, async () => {
+test("a name shown in the menu is refused over the menu limit, before anything is stored", async () => {
   const r = await rig();
   const name = "A".repeat(MENU_LABEL_MAX + 1);
   const long = await post(r, "/owner/edit/page", { name, title: "A long named page", description: DESCRIPTION, menu: true });
   assert.equal(long.status, 400);
-  assert.equal(long.body.message, `A name shown in the menu can be at most ${MENU_LABEL_MAX} characters. Use a shorter name, or leave the page out of the menu.`);
+  // This site has no menu in its page files (SITE.menuInPages), so asking for one is refused with that site's own words, over the limit or not.
+  if (SITE.menuInPages) assert.equal(long.body.message, `A name shown in the menu can be at most ${MENU_LABEL_MAX} characters. Use a shorter name, or leave the page out of the menu.`);
+  else assert.match(long.body.message ?? "", /menu/);
   const fine = await post(r, "/owner/edit/page", { name, title: "A long named page", description: DESCRIPTION, menu: false });
   assert.equal(fine.status, 200, JSON.stringify(fine.body));
   const exact = await post(r, "/owner/edit/page", { name: "B".repeat(MENU_LABEL_MAX), title: "Another named page", description: `${DESCRIPTION} Exactly the limit.`, menu: true });
-  assert.equal(exact.status, 200, JSON.stringify(exact.body));
+  assert.equal(exact.status, SITE.menuInPages ? 200 : 400, JSON.stringify(exact.body));
 });
 
 test("a request path such as constructor or /__proto__ gets a normal answer", async () => {

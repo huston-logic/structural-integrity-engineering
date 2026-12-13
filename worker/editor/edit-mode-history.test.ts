@@ -9,7 +9,7 @@ import { ownerKey } from "./owner-id.ts";
 import { judgeSwatch } from "../../src/edit-mode/judge.ts";
 import { tryItBrand } from "../../src/edit-mode/try-it-site.ts";
 import { TRY_IT_SCRIPT } from "./edit-mode/try-it/script.ts";
-import { seedFiles, seedSite } from "./test-support.ts";
+import { SITE, seedFiles, seedSite } from "./test-support.ts";
 import { makeUploadsEditor, OWNER, type UploadsEditor } from "./uploads-test-support.ts";
 
 const owner = { email: OWNER };
@@ -292,12 +292,14 @@ test("a button only takes the step it showed: another step on top is refused wit
   ok(await t.editor.editHistory(owner, "redo", redoAt));
 });
 
-test("a step names the page by its menu name once the site was read, and by its path words otherwise", { skip: "D7: the menu is src/content/nav.ts on this site" }, async () => {
+test("a step names the page by its menu name once the site was read, and by its path words otherwise", async () => {
   const t = makeUploadsEditor({ github: seedSite({ "src/content/pages/help.json": help.replace('"label": "Help"', '"label": "Questions"') }), config: { uploads: { ...DEFAULT_UPLOADS, enabled: true } } });
+  // A page here has no menu name (SITE.menuInPages is false), so it is named by its path words whatever the fixture asked for.
+  const name = SITE.menuInPages ? "Questions" : "Help";
   ok(await save(t, TITLE, "Plain"));
-  assert.equal((await state(t)).history.undo, "headline on Questions");
+  assert.equal((await state(t)).history.undo, `headline on ${name}`);
   ok(await layout(t, { action: "add", after: "0", type: "prose" }));
-  assert.match((await state(t)).history.undo ?? "", /^added .+ on Questions$/);
+  assert.match((await state(t)).history.undo ?? "", new RegExp(`^added .+ on ${name}$`));
 });
 
 test("the change list: newest first, plain words, the page, and a take-back request per row that works", async () => {

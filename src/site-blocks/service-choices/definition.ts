@@ -20,7 +20,7 @@ export const serviceChoicesDefinition = defineBlock({
           title: { kind: "text", label: "Title", max: 50 },
           body: { kind: "text", label: "Text", max: 200 },
           href: { kind: "link", label: "Page the card opens" },
-          photo: { kind: "text", label: "Photo file", max: 120, help: "A path under /images/, such as /images/chalet-snow-640.jpg. Decoration beside the title, so it has no alt text.." },
+          photo: { kind: "text", label: "Photo file", max: 120, editInPlace: false, help: "A path under /images/, such as /images/chalet-snow-640.jpg. Decoration beside the title, so it has no alt text.." },
         },
       },
     },

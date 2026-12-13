@@ -5,11 +5,27 @@ import { DEFAULT_ASK_SETTINGS } from "./edit-mode/ask/contract.ts";
 import { registry as libraryRegistry } from "../../src/blocks/definitions.ts";
 import { CONTACT_PATH, fileForPath, type AnyBlockDefinition } from "../../src/blocks/schema.ts";
 import { COLLECTION_KINDS } from "../../src/collections/schema.ts";
+import { siteConfig as realSiteConfig } from "../../site.config.ts";
 import { FakeGitHub } from "./fake-github.ts";
 import { createEditor } from "./service.ts";
 import type { AssetsLike, Editor, EditorDeps } from "./types.ts";
 
 /** Fakes and a small realistic site for the editor's tests (service, MCP endpoint, owner page). Nothing touches the network. */
+
+/**
+ * The settings in this site's own site.config.ts that decide what the editor may change. A test of menu or brand changes reads
+ * them and checks what this site must do: the change when the setting is off, the one refusal when it is on. No test is skipped.
+ */
+export const SITE = {
+  fixedBrand: realSiteConfig.fixedBrand === true,
+  fixedMenu: realSiteConfig.fixedMenu === true,
+  /**
+   * False on this site: a page file may not carry a `menu` at all, whatever `fixedMenu` says (docs/SITE-DIFFERENCES.md, D7; the
+   * validator's MENU_REFUSED), so a page is never in a menu the editor could name or change. A test that needs a page in the
+   * menu checks the refusal instead.
+   */
+  menuInPages: false as boolean,
+};
 
 export const TEST_NOW = "2026-01-01T12:00:00.000Z";
 
@@ -29,6 +45,7 @@ export const testEditorConfig = (overrides: Partial<EditorConfig> = {}): EditorC
   productionBranch: "main",
   uploads: DEFAULT_UPLOADS,
   fixedBrand: false,
+  fixedMenu: false,
   editMode: true,
   ask: DEFAULT_ASK_SETTINGS,
   ...overrides,
@@ -176,7 +193,7 @@ const hours = (extra: string[] = []) => ({
   status: "live",
   blocks: [
     { type: "hero", content: { title: "Opening hours" } },
-    { type: "prose", content: { heading: "This week", paragraphs: ["Monday to Thursday: 9 to 5", "Friday: 9 to 5", ...extra] } },
+    { type: "prose", content: { heading: "This week", paragraphs: [{ text: "Monday to Thursday: 9 to 5" }, { text: "Friday: 9 to 5" }, ...extra.map((text) => ({ text }))] } },
   ],
 });
 
@@ -188,7 +205,7 @@ const pages = {
     status: "live",
     blocks: [
       { type: "hero", content: { eyebrow: "Welcome", title: "Things done well", intro: "A short line about the shop." } },
-      { type: "prose", content: { heading: "Who we are", paragraphs: ["We have been here a while."] } },
+      { type: "prose", content: { heading: "Who we are", paragraphs: [{ text: "We have been here a while." }] } },
       { type: "closing-cta", content: { heading: "Say hello", action: { label: "Get in touch", href: CONTACT_PATH } } },
     ],
   },
@@ -229,7 +246,7 @@ const pages = {
     status: "live",
     blocks: [
       { type: "hero", content: { title: "Join us" } },
-      { type: "prose", content: { heading: "Open roles", paragraphs: ["There are none right now."] } },
+      { type: "prose", content: { heading: "Open roles", paragraphs: [{ text: "There are none right now." }] } },
     ],
   },
   "hours.json": hours(),

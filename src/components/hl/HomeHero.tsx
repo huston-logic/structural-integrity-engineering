@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Text } from "@/components/ui/Text";
+import { field } from "@/edit-mode/markers";
 import { Button } from "./Button";
 import { Container } from "./Container";
 
@@ -33,17 +34,17 @@ export function HomeHero({ title, intro, action, photo, small, phone, headingLev
     <section aria-labelledby={headingId} className="hl-hero">
       <div className="hl-hero-copy">
         <Container className="flex flex-col items-center gap-5 pb-7 pt-2 text-center split:pt-5">
-          <Heading id={headingId} className="text-hero">
+          <Heading id={headingId} className="text-hero" {...field("/title")}>
             <Text>{title}</Text>
           </Heading>
-          <p className="max-w-em-34 text-mist">
+          <p className="max-w-em-34 text-mist" {...field("/intro")}>
             <Text>{intro}</Text>
           </p>
-          <Button href={action.href}>{action.label}</Button>
+          <Button href={action.href} mark={field("/action/label")}>{action.label}</Button>
         </Container>
       </div>
       <div className="hl-hero-stage">
-        <div className="hl-hero-media">
+        <div className="hl-hero-media" {...field("/photo")}>
           <picture>
             {phone ? <source media="(max-width: 899px) and (max-resolution: 1.99dppx)" srcSet={phone.src} /> : null}
             {small ? <source srcSet={`${small.src} ${small.width}w, ${photo.src} ${photo.width}w`} sizes={sizes} /> : null}

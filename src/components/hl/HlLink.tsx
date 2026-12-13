@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { FILE_LINK_RE } from "@/blocks/schema";
 import { fileLink } from "@/content/files";
+import type { LookMark } from "@/edit-mode/markers";
 
 type HlLinkProps = {
   href: string;
@@ -12,6 +13,8 @@ type HlLinkProps = {
   /** Marks the menu item whose section holds the current page (styling only). */
   "data-active"?: string;
   onClick?: () => void;
+  /** Edit mode's mark for a button's look (`lookMark`); nothing at all in a build without markers. */
+  look?: LookMark;
 };
 
 const WEB_LINK = /^(https?:)?\/\//;
@@ -27,7 +30,7 @@ function isPlainAnchor(href: string) {
  * Pages on this site use next/link. External http(s) links open in a new tab with noopener noreferrer (AGENTS.md);
  * mailto:, tel:, sms: and same-site files are plain anchors in the same tab.
  */
-export function HlLink({ href, className, children, "aria-current": ariaCurrent, "data-active": dataActive, onClick }: HlLinkProps) {
+export function HlLink({ href, className, children, "aria-current": ariaCurrent, "data-active": dataActive, onClick, look }: HlLinkProps) {
   if (isPlainAnchor(href)) {
     const opensNewTab = WEB_LINK.test(href);
     const isPdf = FILE_LINK_RE.test(href);
@@ -38,6 +41,7 @@ export function HlLink({ href, className, children, "aria-current": ariaCurrent,
         aria-current={ariaCurrent}
         data-active={dataActive}
         onClick={onClick}
+        {...look}
         {...(opensNewTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
         {...(isPdf ? { download: "" } : {})}
       >
@@ -47,7 +51,7 @@ export function HlLink({ href, className, children, "aria-current": ariaCurrent,
     );
   }
   return (
-    <Link href={href} className={className} aria-current={ariaCurrent} data-active={dataActive} onClick={onClick}>
+    <Link href={href} className={className} aria-current={ariaCurrent} data-active={dataActive} onClick={onClick} {...look}>
       {children}
     </Link>
   );

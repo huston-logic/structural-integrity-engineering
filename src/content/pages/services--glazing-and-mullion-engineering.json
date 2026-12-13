@@ -36,12 +36,16 @@
         ],
         "photos": [
           {
-            "src": "/images/storefront-dusk-800.jpg",
-            "alt": "A glass building facade at dusk, its metal framing lines catching the last purple and orange light."
+            "image": {
+              "src": "/images/storefront-dusk-800.jpg",
+              "alt": "A glass building facade at dusk, its metal framing lines catching the last purple and orange light."
+            }
           },
           {
-            "src": "/images/louvers-560.jpg",
-            "alt": "Close view of a glass facade with angled metal louvers running up the building."
+            "image": {
+              "src": "/images/louvers-560.jpg",
+              "alt": "Close view of a glass facade with angled metal louvers running up the building."
+            }
           }
         ]
       }
@@ -51,9 +55,15 @@
       "content": {
         "heading": "What you get",
         "items": [
-          "Concise redlines on your plans, with a stamped calculation package when your building department requires one.",
-          "Clear assumptions, schedules and early RFIs to keep the project moving.",
-          "Coordination during design, revisions for plan check comments, and answers to RFIs during construction."
+          {
+            "text": "Concise redlines on your plans, with a stamped calculation package when your building department requires one."
+          },
+          {
+            "text": "Clear assumptions, schedules and early RFIs to keep the project moving."
+          },
+          {
+            "text": "Coordination during design, revisions for plan check comments, and answers to RFIs during construction."
+          }
         ]
       }
     },

@@ -46,12 +46,24 @@
       "content": {
         "heading": "Who we serve",
         "items": [
-          "Architects looking for coordinated structural sets that fit the design intent.",
-          "Homeowners who need reliable engineering for remodels, additions or new homes.",
-          "Builders and contractors who value quick responses, clear drawings and practical field solutions.",
-          "Developers managing several projects who need efficient, repeatable design support.",
-          "Glazing and storefront contractors who need accurate, code-compliant calculations and anchor details.",
-          "Owners and facility managers looking for structural evaluations, letters or retrofit recommendations."
+          {
+            "text": "Architects looking for coordinated structural sets that fit the design intent."
+          },
+          {
+            "text": "Homeowners who need reliable engineering for remodels, additions or new homes."
+          },
+          {
+            "text": "Builders and contractors who value quick responses, clear drawings and practical field solutions."
+          },
+          {
+            "text": "Developers managing several projects who need efficient, repeatable design support."
+          },
+          {
+            "text": "Glazing and storefront contractors who need accurate, code-compliant calculations and anchor details."
+          },
+          {
+            "text": "Owners and facility managers looking for structural evaluations, letters or retrofit recommendations."
+          }
         ]
       }
     },

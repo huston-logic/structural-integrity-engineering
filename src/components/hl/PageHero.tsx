@@ -56,8 +56,8 @@ export function HeroContent(props: HeroTextProps) {
 }
 
 /** A plain text page top on dusk: H1, intro in mist and the action, left-aligned, with an optional line drawing. Photo heroes are their own component. */
-export function PageHero({ eyebrow, title, intro, children, drawing, headingLevel, headingId }: PageHeroProps & Pick<HeroTextProps, "headingLevel" | "headingId">) {
-  const copy = <HeroCopy eyebrow={eyebrow} title={title} intro={intro} headingLevel={headingLevel} headingId={headingId}>{children}</HeroCopy>;
+export function PageHero({ eyebrow, title, intro, children, drawing, headingLevel, headingId, marks }: PageHeroProps & Pick<HeroTextProps, "headingLevel" | "headingId">) {
+  const copy = <HeroCopy eyebrow={eyebrow} title={title} intro={intro} headingLevel={headingLevel} headingId={headingId} marks={marks}>{children}</HeroCopy>;
   return (
     <section className="bg-dusk pb-16 pt-16 md:pb-24 md:pt-24">
       {drawing ? (
