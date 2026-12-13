@@ -13,7 +13,7 @@ export const profileDefinition = defineBlock({
       kind: "image",
       shape: "4:5",
       label: "Portrait",
-      help: "Shown whole, not trimmed: a portrait close to 4:5 (the current one is 3:4) keeps the layout. A new photo needs a line in src/content/photos.ts.",
+      help: "Shown whole, not trimmed: a portrait close to 4:5 (the current one is 3:4) keeps the layout..",
     },
   },
   variants: [{ name: "default", description: "Photo on the left from 1024 px wide, above the text on phones." }],

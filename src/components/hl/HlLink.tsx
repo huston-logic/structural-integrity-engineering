@@ -7,7 +7,8 @@ type HlLinkProps = {
   href: string;
   className?: string;
   children: ReactNode;
-  "aria-current"?: "page";
+  /** "page" for the page itself; "true" for the section a page sits under (a post under /blog). */
+  "aria-current"?: "page" | "true";
   /** Marks the menu item whose section holds the current page (styling only). */
   "data-active"?: string;
   onClick?: () => void;

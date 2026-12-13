@@ -1,3 +1,4 @@
+import type { FieldMark } from "@/edit-mode/markers";
 import { Text } from "@/components/ui/Text";
 import { HlLink } from "./HlLink";
 
@@ -33,13 +34,15 @@ type ButtonProps = ButtonStyle & {
   children: string;
   className?: string;
   onClick?: () => void;
+  /** Edit mode mark for the label text (a library block passes it; a site section does not). */
+  mark?: FieldMark;
 };
 
 /** A link that looks like a button: primary (amber) or secondary (outlined). */
-export function Button({ href, children, variant, size, fullWidthOnMobile, className = "", onClick }: ButtonProps) {
+export function Button({ href, children, variant, size, fullWidthOnMobile, className = "", onClick, mark }: ButtonProps) {
   return (
     <HlLink href={href} onClick={onClick} className={`${buttonClass({ variant, size, fullWidthOnMobile })} ${className}`}>
-      <Text>{children}</Text>
+      {mark === undefined ? <Text>{children}</Text> : <span {...mark}><Text>{children}</Text></span>}
     </HlLink>
   );
 }

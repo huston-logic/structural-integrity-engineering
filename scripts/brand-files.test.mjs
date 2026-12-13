@@ -1,40 +1,34 @@
-// Tests for the files generated from a brand.json (src/app/palette.css and src/lib/fonts.ts): the generators and the drift
-// report in scripts/config-rules.mjs (brandFiles, driftedFiles). Brand is fixed on this site (docs/SITE-DIFFERENCES.md,
-// D11): there is no src/content/brand.json and nothing is generated from one, so the generators are tested on the
-// template's own default brand (src/brand/fixtures/template-brand.json) and the site's own files are tested to be what
-// they have always been.
+// Tests for the files generated from src/content/brand.json: `npm run check:config` fails when src/app/palette.css or
+// src/lib/fonts.ts differ from it (scripts/config-rules.mjs: brandFiles, driftedFiles).
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { GENERATED_BRAND_FILES, FONTS_PATH, PALETTE_PATH } from "../src/brand/generated.ts";
-import { BRAND_FIXED, SITE_SETTINGS_NAMES } from "../src/settings/names.ts";
+import { siteConfig } from "../site.config.ts";
+import { GENERATED_BRAND_FILES } from "../src/brand/generated.ts";
 import { brandFiles, driftedFiles } from "./config-rules.mjs";
 import { rules } from "./change-scope-rules.mjs";
 
-const brand = JSON.parse(readFileSync(new URL("../src/brand/fixtures/template-brand.json", import.meta.url), "utf8"));
+const brand = JSON.parse(readFileSync(new URL("../src/content/brand.json", import.meta.url), "utf8"));
 const read = (files) => (path) => files[path] ?? null;
 
-describe("brand is fixed on this site", () => {
-  test("no brand.json, no generated palette file, and the scope rules name no generated files", () => {
-    assert.equal(BRAND_FIXED, true);
-    assert.deepEqual([...SITE_SETTINGS_NAMES], ["business", "notice"]);
-    assert.equal(existsSync(new URL("../src/content/brand.json", import.meta.url)), false);
-    assert.equal(existsSync(new URL("../src/app/palette.css", import.meta.url)), false);
-    assert.deepEqual([...GENERATED_BRAND_FILES], []);
-    assert.deepEqual([...rules.generatedFiles], []);
-    assert.ok(!rules.settingsFiles.includes(rules.brandFile));
+describe("generated brand files", () => {
+  test("the generator, the scope rules and the Worker name the same two files", () => {
+    assert.deepEqual(Object.keys(brandFiles(brand)).sort(), [...GENERATED_BRAND_FILES].sort());
+    assert.deepEqual([...rules.generatedFiles].sort(), [...GENERATED_BRAND_FILES].sort());
   });
 
-  test("fonts.ts is the one sync:config writes from site.config.ts theme.fonts, not from a brand.json", () => {
-    const text = readFileSync(new URL("../src/lib/fonts.ts", import.meta.url), "utf8");
-    assert.match(text, /generated from site\.config\.ts theme\.fonts/);
-    assert.doesNotMatch(text, /brand\.json/);
-  });
-});
+  // A fixed-brand site's palette.css and fonts.ts are its own hand-written code (docs/TEMPLATE.md, "A fixed brand"), so the
+  // three tests about the committed files do not apply to it; check:config checks it differently (config-rules-fixed-brand.test.mjs).
+  const own = { skip: siteConfig.fixedBrand === true && "fixedBrand: the site's own palette and fonts" };
 
-describe("the brand generators (kept as the template has them, tested on the template's default brand)", () => {
-  test("the generator names the two files", () => {
-    assert.deepEqual(Object.keys(brandFiles(brand)).sort(), [FONTS_PATH, PALETTE_PATH].sort());
+  test("fonts.ts says it is generated", own, () => {
+    assert.match(readFileSync(new URL("../src/lib/fonts.ts", import.meta.url), "utf8"), /^\/\/ Generated from src\/content\/brand\.json by `npm run sync:config`; do not edit by hand\.\n/);
+  });
+
+  test("the committed palette.css and fonts.ts match brand.json", own, () => {
+    const generated = brandFiles(brand);
+    const committed = Object.fromEntries(Object.keys(generated).map((path) => [path, readFileSync(new URL(`../${path}`, import.meta.url), "utf8")]));
+    assert.deepEqual(driftedFiles(generated, read(committed)), []);
   });
 
   test("a palette.css that differs from brand.json is reported with the differing line", () => {

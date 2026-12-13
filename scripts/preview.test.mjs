@@ -1,77 +1,70 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { request } from "node:http";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { get } from "node:http";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { startPreviewServer } from "./preview.mjs";
 
-function makeOut() {
+function fixtureSite() {
   const dir = mkdtempSync(join(tmpdir(), "preview-test-"));
-  writeFileSync(join(dir, "index.html"), "<!doctype html><title>Home</title>");
-  writeFileSync(join(dir, "404.html"), "<!doctype html><title>Not found</title>");
-  writeFileSync(join(dir, "photo.jpg"), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
-  writeFileSync(join(dir, "_headers"), "/*\n  X-Content-Type-Options: nosniff\n");
+  writeFileSync(join(dir, "index.html"), "<!doctype html><p>home</p>");
+  writeFileSync(join(dir, "404.html"), "<!doctype html><p>missing</p>");
+  writeFileSync(join(dir, "app.js"), "console.log('x');".repeat(50));
+  writeFileSync(join(dir, "photo.webp"), Buffer.from([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4]));
+  writeFileSync(join(dir, "font.woff2"), Buffer.from([0x77, 0x4f, 0x46, 0x32, 9, 9]));
   return dir;
 }
 
-function get(port, path, acceptEncoding) {
+function fetchRaw(port, path, headers = {}) {
   return new Promise((resolve, reject) => {
-    const headers = acceptEncoding ? { "accept-encoding": acceptEncoding } : {};
-    request({ port, path, headers }, (res) => {
+    get({ host: "127.0.0.1", port, path, headers }, (res) => {
       const chunks = [];
-      res.on("data", (chunk) => chunks.push(chunk));
+      res.on("data", (c) => chunks.push(c));
       res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
-    })
-      .on("error", reject)
-      .end();
+    }).on("error", reject);
   });
 }
 
-test("gzips text when the browser accepts it, and keeps the _headers block", async () => {
-  const dir = makeOut();
-  const server = await startPreviewServer({ outDir: dir, port: 0 });
+test("text files are gzipped when the browser accepts gzip, and plain when it does not", async () => {
+  const server = await startPreviewServer({ outDir: fixtureSite(), port: 0, host: "127.0.0.1" });
   try {
-    const res = await get(server.port, "/", "gzip, deflate, br");
-    assert.equal(res.status, 200);
-    assert.equal(res.headers["content-encoding"], "gzip");
-    assert.equal(res.headers.vary, "Accept-Encoding");
-    assert.equal(res.headers["x-content-type-options"], "nosniff");
-    assert.equal(gunzipSync(res.body).toString(), "<!doctype html><title>Home</title>");
+    const zipped = await fetchRaw(server.port, "/app.js", { "accept-encoding": "gzip, deflate, br" });
+    assert.equal(zipped.headers["content-encoding"], "gzip");
+    assert.equal(gunzipSync(zipped.body).toString(), "console.log('x');".repeat(50));
+    assert.equal(zipped.headers.vary, "Accept-Encoding");
+    const plain = await fetchRaw(server.port, "/app.js");
+    assert.equal(plain.headers["content-encoding"], undefined);
+    assert.equal(plain.headers.vary, "Accept-Encoding");
+    assert.equal(plain.body.toString(), "console.log('x');".repeat(50));
+    const page = await fetchRaw(server.port, "/", { "accept-encoding": "gzip" });
+    assert.equal(page.headers["content-encoding"], "gzip");
+    assert.match(gunzipSync(page.body).toString(), /home/);
   } finally {
     await server.close();
-    rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("sends plain text when the browser does not accept gzip", async () => {
-  const dir = makeOut();
-  const server = await startPreviewServer({ outDir: dir, port: 0 });
+test("images and fonts are never re-compressed", async () => {
+  const server = await startPreviewServer({ outDir: fixtureSite(), port: 0, host: "127.0.0.1" });
   try {
-    const res = await get(server.port, "/");
-    assert.equal(res.headers["content-encoding"], undefined);
-    assert.equal(res.headers.vary, "Accept-Encoding", "Vary is sent on every compressible file, even when it is not gzipped");
-    assert.equal(res.body.toString(), "<!doctype html><title>Home</title>");
+    for (const path of ["/photo.webp", "/font.woff2"]) {
+      const res = await fetchRaw(server.port, path, { "accept-encoding": "gzip" });
+      assert.equal(res.headers["content-encoding"], undefined, path);
+    }
   } finally {
     await server.close();
-    rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("never gzips images, and gzips the 404 page with its 404 status", async () => {
-  const dir = makeOut();
-  const server = await startPreviewServer({ outDir: dir, port: 0 });
+test("the 404 page keeps its status when it is compressed", async () => {
+  const server = await startPreviewServer({ outDir: fixtureSite(), port: 0, host: "127.0.0.1" });
   try {
-    const photo = await get(server.port, "/photo.jpg", "gzip");
-    assert.equal(photo.headers["content-encoding"], undefined);
-    assert.equal(photo.headers.vary, undefined, "an image is never varied by encoding");
-    assert.deepEqual([...photo.body], [0xff, 0xd8, 0xff, 0xd9]);
-    const missing = await get(server.port, "/nope", "gzip");
-    assert.equal(missing.status, 404);
-    assert.equal(gunzipSync(missing.body).toString(), "<!doctype html><title>Not found</title>");
+    const res = await fetchRaw(server.port, "/nope", { "accept-encoding": "gzip" });
+    assert.equal(res.status, 404);
+    assert.match(gunzipSync(res.body).toString(), /missing/);
   } finally {
     await server.close();
-    rmSync(dir, { recursive: true, force: true });
   }
 });

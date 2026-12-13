@@ -23,10 +23,10 @@ const items = readItemFiles(root);
 const forms = readFormFiles(root);
 const settings = readSettingsFiles(root);
 const settingsErrors = Object.fromEntries(Object.entries(settings).flatMap(([name, { error }]) => (error === undefined ? [] : [[name, error]])));
-const site = { pages: files, items, forms, business: settings.business.data, brand: settings.brand.data, notice: settings.notice.data, settingsErrors };
+const site = { pages: files, items, forms, business: settings.business.data, brand: settings.brand.data, notice: settings.notice.data, catalog: settings.catalog.data, pricing: settings.pricing.data, "gift-cards": settings["gift-cards"].data, booking: settings.booking.data, voice: settings.voice.data, settingsErrors };
 const { catalogProblem } = await import("./blocks-catalog.mjs");
 // No thanks-page links are passed here (docs/SITE-DIFFERENCES.md D5).
-const problems = [...validateRegistry(registry, repo), ...validateSite(site, registry, repo, { formSettings: siteConfig.forms, registryIds: formFiles.map((file) => file.id) })];
+const problems = [...validateRegistry(registry, repo), ...validateSite(site, registry, repo, { formSettings: siteConfig.forms, paymentsOn: siteConfig.payments !== null, calendarOn: siteConfig.booking !== null, fixedBrand: siteConfig.fixedBrand === true, registryIds: formFiles.map((file) => file.id) })];
 const stale = catalogProblem(registry, root);
 if (stale) problems.push(stale);
 

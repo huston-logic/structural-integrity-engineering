@@ -9,14 +9,23 @@ either file is out of date.
 A page is one file in `src/content/pages/` with an ordered list of blocks. Each block is a designed section: pick a
 type, optionally a variant, and fill in its content.
 
+An image the owner can change in Edit mode must be an `image` field in the block's definition, rendered through the
+field marker. An image written into a component is part of the design and the owner cannot change it;
+`npm run report:fixed-images` lists those after a build.
+
+Some sections draw a made-up screen or card as part of their design, with example names and words in it. Words an owner
+may want to change must be content fields in the block's definition, so they can be tapped in Edit mode and asked about.
+Words that are only decoration (never read as content) stay in the design. The same report lists the words drawn inside
+a section's picture that no field marks.
+
 ## Page rules
 
-- **Page file.** One file per page in src/content/pages/. home.json is the home page (/); every other file is named after its path (about-us.json is /about-us); for a path with two levels the / is written as -- (services--glazing.json is /services/glazing). Paths are lowercase words joined by hyphens, one or two levels deep, and each is used once.
-- **Page keys.** `path`: "/" or a one-segment path like "/services". Must match the file name. `title`: The page's search-result title, 1 to 70 characters. `description`: The page's search-result description, 1 to 170 characters. `status`: "live" or "archived". `menu` (optional): Where the page appears in the menu: { label, order, places }. `blocks`: The page's sections, in order: at most 20.
+- **Page file.** One file per page in src/content/pages/. home.json is the home page (/); every other file is named after its path (services.json is /services; services--residential.json is /services/residential, a page under another). Paths are lowercase words joined by hyphens, one or two levels deep, and each is used once. A two-level path cannot start with /blog, the catalog page or another address the site keeps, and the catalog block stays on a one-level page.
+- **Page keys.** `path`: "/", a one-level path like "/services" or a two-level path like "/services/residential". Must match the file name. `title`: The page's search-result title, 1 to 70 characters. `description`: The page's search-result description, 1 to 170 characters. `status`: "live" or "archived". `menu` (optional): Where the page appears in the menu: { label, order, places }. `blocks`: The page's sections, in order: at most 20.
 - **Menu.** `label`: The words in the menu, 1 to 24 characters. `order`: A number; lower numbers come first. `places`: Any of "header", "footer", "legal". A page appears in the menu only if it has a menu entry. At most 6 live pages may be in the header.
 - **Block keys.** `type`: The name of a block in this catalog. `variant` (optional): One of the block's variants; the first is used when it is left out. `anchor` (optional): A lowercase name (letters, digits, hyphens; starts with a letter; at most 40 characters) that links can point to as /page#name. Unique on the page. `content`: The block's fields, as listed in its entry.
 - **Status.** `live`: the page is built, listed in the menu places it asks for, and in the sitemap. `archived`: the page leaves the build, the menu and the sitemap. The file and its content stay, and setting it back to live restores it. A link to an archived page fails the check.
-- **Required pages.** `/` and `/contact-us` must exist and stay live. Reserved paths no page may take: `/blocks`, `/api`, `/contact-us/thanks`, `/og.png`, `/icon.svg`, `/sitemap.xml`, `/robots.txt`, `/404`, `/index`, `/_not-found`, `/_next`.
+- **Required pages.** `/` and `/contact-us` must exist and stay live. Reserved paths no page may take: `/blocks`, `/api`, `/contact-us/thanks`, `/gift-cards/thanks`, `/booking/thanks`, `/og.png`, `/icon.svg`, `/sitemap.xml`, `/robots.txt`, `/404`, `/index`, `/_not-found`, `/_next`, `/mcp`, `/owner`, `/oauth`.
 - **The first block.** The first block must be a block whose position is "first" (the hero). It carries the page's one H1, so a page has exactly one.
 - **Focal animation.** At most one block per page may carry a signature (focal) animation.
 - **Length.** At most 20 blocks on a page.
@@ -217,9 +226,73 @@ The people on the team, in the order you choose.
 }
 ```
 
+### Catalog (`catalog`)
+
+The pieces in the catalog, in the order you choose. Each is a page under the catalog page, with a price estimate and a quote request.
+
+- **File.** `src/content/collections/catalog/<slug>.json`. Lowercase words and digits joined by hyphens, 1 to 60 characters. It is the file name and, for a post, the address (/blog/<slug>).
+- **Status.** Every item has a status: draft (built only outside production), live, or archived (never shown, never deleted).
+- **Sort.** By the item's order number (lower first), then by its name.
+
+| Field | What it is | Required | Limits |
+| --- | --- | --- | --- |
+| `name` | Name | yes | up to 80 characters |
+| `photos` | Photos. The first photo is the cover. Each needs a few words of alt text that say what it shows. | yes | 1 to 6 items, each a picture under /images/ with real alt text, shape 4:5 |
+| `description` | Description | yes | up to 600 characters |
+| `filters` | Filters. For each filter, the values that fit this piece. Leave a filter out when it does not apply. | no | filter ids from src/content/catalog.json, each with 1 to 6 of that filter's value ids |
+| `price` | Price. A low and a high in whole currency units, or "ask" to show "Price on request". | yes | a low and a high in whole currency units (0 to 10,000,000, low not above high), or "ask" for price on request |
+| `options` | Options. Up to 4 option groups from the pricing table that change this piece's estimate. | no | up to 4 option group ids from src/content/pricing.json |
+| `perPerson` | Per-person fee. The pricing table's per-person fee applies to this piece. | no | yes or no |
+| `order` | Order. Lower numbers come first. | yes | a whole number from 0 to 9999 |
+
+**Example:**
+
+```json
+{
+  "status": "live",
+  "name": "Tall jug, ash glaze",
+  "photos": [
+    {
+      "src": "/images/examples/vase-and-pears.jpg",
+      "alt": "A pale blue vase beside a blue pear and a rust-red pear on a table"
+    }
+  ],
+  "description": "A thrown jug with a comfortable handle. Finished in ash glaze.",
+  "filters": {
+    "type": [
+      "jug"
+    ],
+    "glaze": [
+      "ash"
+    ],
+    "size": [
+      "small"
+    ],
+    "finish": [
+      "glossy"
+    ],
+    "collection": [
+      "everyday"
+    ],
+    "made": [
+      "to-order"
+    ]
+  },
+  "price": {
+    "low": 60,
+    "high": 75
+  },
+  "options": [
+    "glaze-colour",
+    "size"
+  ],
+  "order": 1
+}
+```
+
 ## Settings
 
-Two files hold the site-wide settings. Each is one JSON object and is checked by `npm run check:content`. The brand is not a setting on this site.
+Five files hold the site-wide settings. Each is one JSON object and is checked by `npm run check:content`.
 
 ### Business (`src/content/business.json`)
 
@@ -248,6 +321,30 @@ A one-line notice above the header, with an optional link and last day.
 | `text` | yes | The notice, up to 120 characters. "" for no notice. |
 | `link` | no | { label, href }: the link words (up to 40 characters) and a link (see Page rules). It needs notice text. |
 | `endsOn` | yes | The last day it shows, YYYY-MM-DD, or null for no end date. |
+
+### Catalog (`src/content/catalog.json`)
+
+The word for a catalog item and the filters visitors narrow the catalog by. Renaming a label never changes its id, so links from ads keep working.
+
+| Field | Required | Rule |
+| --- | --- | --- |
+| `itemWord` | yes | { "singular", "plural" }: what one item and many items are called, for example "piece" and "pieces". Each 1 to 24 characters. |
+| `filters` | yes | 0 to 7 filters, each { "id", "name", "values" }: the id is a slug (lowercase words and digits joined by hyphens, 1 to 40 characters, unique), the name is 1 to 30 characters, and "values" is 1 to 24 of { "id", "label" } (a slug id, a label of 1 to 40 characters). A value or filter a live item uses cannot be removed. [] for none. |
+
+### Pricing (`src/content/pricing.json`)
+
+The pricing table every catalog estimate comes from: currency, rounding, option groups, an optional per-person fee, exact prices and added amounts. Owners enter numbers only, never formulas.
+
+| Field | Required | Rule |
+| --- | --- | --- |
+| `currency` | yes | One of USD, CAD, GBP, EUR, AUD, NZD. |
+| `rounding` | yes | The step shown prices round to: 1, 5, 10, 25, 50, 100, 500, 1000. |
+| `spread` | yes | A whole percent from 0 to 50 that widens every range. |
+| `note` | yes | The sentence shown beside every estimate, 1 to 160 characters. |
+| `groups` | yes | 0 to 6 option groups, each { "id", "name" (1 to 30 characters), "choices" }. A group has 2 to 12 choices, each { "id", "label" (1 to 40 characters) } and exactly one of "add" (a whole number from -100000 to 1000000) or "multiply" (0.1 to 10, at most 4 decimals). The first choice is the default. |
+| `perPerson` | yes | null, or { "label" (1 to 24 characters), "amount" (a whole number from 0 to 10000), "min", "max" (1 to 1000, min not above max) }. |
+| `exact` | yes | Item slug, then option group id, then choice id, then a whole amount from 0 to 10000000: an exact price that replaces the item's base price when that choice is picked. Only one group per item may have exact prices, and the item must use that group. |
+| `amounts` | no | Optional (no key means none). Item slug, then option group id, then choice id, then a whole amount from 0 to 10000000 that is added to the item's base price when that choice is picked; the group's own add or multiply is then not used for that item. A piece may have amounts for any number of its groups (an estimate is the base plus one amount per such group), must have an amount for every choice it sells and for the group's first choice (unless archived), and may not have both exact prices and amounts for one group. |
 
 ## Hero (`hero`)
 
@@ -483,7 +580,7 @@ One of the site's forms (a quote request, a download sign-up) in a panel, with a
 
 | Field | What it is | Required | Limits |
 | --- | --- | --- | --- |
-| `form` | Form. The id of a live form, other than the contact form. | yes | the id of a live form (never the contact form) |
+| `form` | Form. The id of a live form, other than the contact form. | yes | the id of a live form (never the contact form or the quote form) |
 | `heading` | Heading | no | up to 60 characters |
 | `intro` | Intro | no | up to 300 characters |
 
@@ -993,6 +1090,132 @@ The people from your Team collection, in the order you set there, with a photo, 
 }
 ```
 
+## Catalog (`catalog`)
+
+Every piece in your catalog as a card with its photo, name and price estimate, with filters, a count and a Show more button. A card with two or more photos shows its second photo when a mouse rests on it or the keyboard reaches it; that photo loads only then, and on a touch screen the card stays as it is. Each card opens the piece's own page, where the visitor swipes or steps through the photos, opens them larger, chooses options and asks for a quote. Without JavaScript every piece is listed. It is left out of the page while no piece is visible.
+
+**Where it can go:** anywhere, once.
+
+**Needs JavaScript:** The filter bar, the count, the empty state and Show more need JavaScript; they show and hide the cards the server already drew, so the whole catalog still lists without it.
+
+**Variants** (set with `variant`; the first is used when it is left out):
+
+- `grid` (default): Four cards across on wide screens and two on phones: a tall photo, the name and a price estimate.
+- `showcase`: Three larger cards across on wide screens and one on phones, with the name set larger and a quiet line of facts under it.
+
+**Fields** (inside `content`):
+
+| Field | What it is | Required | Limits |
+| --- | --- | --- | --- |
+| `heading` | Heading | yes | up to 90 characters |
+| `intro` | Introduction | no | up to 280 characters |
+
+**Motion:** No entrance motion. The filter bar reveals and hides cards itself, so the grid stays still and never moves under the visitor's pointer.
+
+**Example:**
+
+```json
+{
+  "heading": "A short heading for the catalog",
+  "intro": "A sentence that says what the pieces are and how to narrow them down."
+}
+```
+
+## Quote builder (`quote-builder`)
+
+A panel where the visitor picks a piece, chooses its options, sees the price estimate change and asks for a quote. Name a piece to preselect it; otherwise the visitor chooses from every visible piece. It is left out of the page while no piece is visible.
+
+**Where it can go:** anywhere, once.
+
+**Needs JavaScript:** The options, the changing estimate and the quote form need JavaScript. Without it the panel shows the contact route.
+
+**Variants** (set with `variant`; the first is used when it is left out):
+
+- `panel` (default): One centred panel with the heading and introduction above the builder.
+- `beside`: The heading and introduction on the left, the builder panel on the right (stacked on phones).
+
+**Fields** (inside `content`):
+
+| Field | What it is | Required | Limits |
+| --- | --- | --- | --- |
+| `heading` | Heading | yes | up to 90 characters |
+| `intro` | Introduction | no | up to 280 characters |
+| `item` | Piece. The piece to preselect. Leave empty to let the visitor choose. | no | the slug of a live catalog piece |
+
+**Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
+
+**Example:**
+
+```json
+{
+  "heading": "A short heading that invites a quote request",
+  "intro": "A sentence that says what the visitor can choose and what happens after they ask.",
+  "item": "everyday-dinner-set-ash-glaze"
+}
+```
+
+## Gift cards (`gift-card`)
+
+Sells gift cards: the visitor chooses one of the amounts you list (or an amount of their own, if you allow one), says who it is for and pays on the payment company's own page. The amounts, the redeem wording and the terms come from the gift card settings, not from this block. While selling is off it shows a plain note that gift cards are not on sale. It can only be on a live page once the site's payments are set up.
+
+**Where it can go:** anywhere, once.
+
+**Needs JavaScript:** Choosing an amount, the form checks and the payment all need JavaScript. Without it the panel says so and gives the contact route.
+
+**Variants** (set with `variant`; the first is used when it is left out):
+
+- `panel` (default): One centred column: the heading and introduction above the form panel, the redeem wording and terms below it.
+- `beside`: The heading, introduction, redeem wording and terms on the left, the form panel on the right (stacked on phones).
+
+**Fields** (inside `content`):
+
+| Field | What it is | Required | Limits |
+| --- | --- | --- | --- |
+| `heading` | Heading | yes | up to 90 characters |
+| `intro` | Introduction | no | up to 280 characters |
+
+**Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
+
+**Example:**
+
+```json
+{
+  "heading": "A short heading that invites someone to give a gift card",
+  "intro": "A sentence that says what the card is for and what happens after the buyer pays."
+}
+```
+
+## Booking (`booking`)
+
+Lets a visitor book a time: they choose one of your services, say how many people are coming, pick a day and a time for each session, leave their details and, where you ask for it, pay a deposit or the whole price on the payment company's own page. The services, hours, prices and wording come from the booking settings, not from this block, and every booking goes on your calendar. You can name a service to start with selected. It can only be on a live page once booking is connected for the site, and a page can hold one.
+
+**Where it can go:** anywhere, once.
+
+**Needs JavaScript:** Choosing a service, the times and the booking itself all need JavaScript. Without it the block lists the services and says how to get in touch.
+
+**Variants** (set with `variant`; the first is used when it is left out):
+
+- `panel` (default): One centred column: the heading and introduction above the booking panel, with the policy and the way to get in touch inside it.
+
+**Fields** (inside `content`):
+
+| Field | What it is | Required | Limits |
+| --- | --- | --- | --- |
+| `heading` | Heading | yes | up to 90 characters |
+| `intro` | Introduction | no | up to 280 characters |
+| `service` | Service to start with (its id in the booking settings) | no | up to 60 characters |
+
+**Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
+
+**Example:**
+
+```json
+{
+  "heading": "A short heading that invites someone to book",
+  "intro": "A sentence that says what happens when they choose a time."
+}
+```
+
 ## Home hero (`home-hero`)
 
 The home page's first screen: a centered headline, a line under it and a button, in the sky of a dusk photo.
@@ -1047,7 +1270,7 @@ A page top with the headline and a line on the left and a photo on the right.
 | --- | --- | --- | --- |
 | `title` | Headline. The page's one main heading. | yes | up to 60 characters |
 | `intro` | Line under the headline | yes | up to 200 characters |
-| `photo` | Photo. A new photo needs a line in src/content/photos.ts. | yes | a picture under /images/ with real alt text, shape 3:2 |
+| `photo` | Photo. A 3:2 photo. | yes | a picture under /images/ with real alt text, shape 3:2 |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1081,7 +1304,7 @@ The top of a service page: the headline and a line, the overview paragraph, and 
 | `title` | Headline. The page's one main heading. | yes | up to 50 characters |
 | `intro` | Line under the headline | yes | up to 200 characters |
 | `overview` | Overview paragraph | yes | up to 500 characters |
-| `photo` | Hero photo. A 3:2 photo. A new photo needs a line in src/content/photos.ts. | yes | a picture under /images/ with real alt text, shape 3:2 |
+| `photo` | Hero photo. A 3:2 photo. | yes | a picture under /images/ with real alt text, shape 3:2 |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1231,7 +1454,7 @@ A heading with a line beside it, then up to six cards: a tall photo, a title tha
 | `items[].title` | Title | yes | up to 40 characters |
 | `items[].body` | Text | yes | up to 220 characters |
 | `items[].href` | Page the card opens | yes | a link (see Page rules) |
-| `items[].photo` | Photo. A 4:5 crop. A new photo needs a line in src/content/photos.ts. | yes | a picture under /images/ with real alt text, shape 4:5 |
+| `items[].photo` | Photo. A 4:5 crop.. | yes | a picture under /images/ with real alt text, shape 4:5 |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1292,7 +1515,7 @@ A deep band with a heading and up to six linked cards, each a photo, a title and
 | `items[].title` | Title | yes | up to 50 characters |
 | `items[].body` | Text | yes | up to 200 characters |
 | `items[].href` | Page the card opens | yes | a link (see Page rules) |
-| `items[].photo` | Photo file. A path under /images/, such as /images/chalet-snow-640.jpg. Decoration beside the title, so it has no alt text. A new photo needs a line in src/content/photos.ts. | yes | up to 120 characters |
+| `items[].photo` | Photo file. A path under /images/, such as /images/chalet-snow-640.jpg. Decoration beside the title, so it has no alt text.. | yes | up to 120 characters |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1635,7 +1858,7 @@ A portrait photo beside a heading and a paragraph about a person.
 | --- | --- | --- | --- |
 | `heading` | Heading | yes | up to 60 characters |
 | `body` | Paragraph | yes | up to 600 characters |
-| `photo` | Portrait. Shown whole, not trimmed: a portrait close to 4:5 (the current one is 3:4) keeps the layout. A new photo needs a line in src/content/photos.ts. | yes | a picture under /images/ with real alt text, shape 4:5 |
+| `photo` | Portrait. Shown whole, not trimmed: a portrait close to 4:5 (the current one is 3:4) keeps the layout.. | yes | a picture under /images/ with real alt text, shape 4:5 |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1669,7 +1892,7 @@ One deep band: a heading over a wide photo with a line of licensing under it, th
 | `standard` | Standard | yes | a group of fields |
 | `standard.heading` | Heading | yes | up to 40 characters |
 | `standard.line` | Line under the photo | yes | up to 100 characters |
-| `standard.photo` | Wide photo. A 3:2 photo. A new photo needs a line in src/content/photos.ts. | yes | a picture under /images/ with real alt text, shape 3:2 |
+| `standard.photo` | Wide photo. A 3:2 photo. | yes | a picture under /images/ with real alt text, shape 3:2 |
 | `mission` | Mission | yes | a group of fields |
 | `mission.heading` | Heading | yes | up to 40 characters |
 | `mission.body` | Paragraph | yes | up to 300 characters |

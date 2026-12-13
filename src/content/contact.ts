@@ -1,6 +1,5 @@
 import { confirmation, contactFields, type ContactKey } from "./contact-fields";
 import { seo } from "./seo";
-import { siteConfig } from "./site";
 
 /**
  * Contact form, thank-you page and 404 copy, from the copy deck (Contact). The contact page's own headline and line are
@@ -39,12 +38,5 @@ export const thanks = {
   description: seo.thanks.description,
   heading: confirmation.heading,
   body: confirmation.body,
-  homeLabel: "Back to home",
-};
-
-export const notFound = {
-  title: `Page not found | ${siteConfig.name}`,
-  heading: "Page not found",
-  body: "That page isn't here. The link may be old or mistyped. Head back home, or request a quote.",
   homeLabel: "Back to home",
 };

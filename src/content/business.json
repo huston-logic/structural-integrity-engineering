@@ -4,5 +4,7 @@
   "email": "dylan@structural-integrity-engineering.com",
   "address": [],
   "hours": null,
-  "social": []
+  "social": [],
+  "listings": [],
+  "staffedLocation": false
 }

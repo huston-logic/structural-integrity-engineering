@@ -31,7 +31,7 @@ export const whatWeDoDefinition = defineBlock({
         kind: "image",
         shape: "4:5",
         label: "Photo",
-        help: "Two photos are trimmed to 4:5 each; a single photo shows at 4:3. A new photo needs a line in src/content/photos.ts.",
+        help: "Two photos are trimmed to 4:5 each; a single photo shows at 4:3..",
       },
     },
   },

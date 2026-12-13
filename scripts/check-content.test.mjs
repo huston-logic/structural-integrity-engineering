@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { CONTACT_PATH, defineBlock, fileForPath, GENERIC_ALT_WORDS, IMAGE_FOCUS, THANKS_PATH } from "../src/blocks/schema.ts";
+import { CONTACT_PATH, defineBlock, fileForPath, GENERIC_ALT_WORDS, IMAGE_FOCUS, PAGE_PATH_RE, RESERVED_FIRST_SEGMENTS, THANKS_PATH } from "../src/blocks/schema.ts";
+import { BLOG_PATH } from "../src/lib/blog.ts";
 import { embedOrigins, embedUrl, parseVideoUrl, videoProviders, watchUrl } from "../src/blocks/embeds.ts";
 import { MENU_REFUSED, validateContent, validatePages, validateRegistry } from "../src/blocks/validate.ts";
 import { thanksPageLinks } from "../src/lib/thanks-links.ts";
@@ -116,7 +117,7 @@ const repo = { imageExists: (src) => src === "/images/a.jpg", fileExists: (href)
 
 const block = (type, content, extra = {}) => ({ type, content, ...extra });
 const heroBlock = () => block("hero", { title: "Welcome" });
-const page = (path, blocks, extra = {}) => ({ path, title: "A page", description: "What this page is about.", status: "live", blocks, ...extra });
+const page = (path, blocks, extra = {}) => ({ path, title: `Page ${path}`, description: `What ${path} is about.`, status: "live", blocks, ...extra });
 const home = (blocks = [heroBlock()]) => ({ file: "home.json", data: page("/", blocks) });
 const contact = () => ({ file: fileForPath(CONTACT_PATH), data: page(CONTACT_PATH, [heroBlock(), block("contact-form", { heading: "Hi" })]) });
 const check = (...pages) => validatePages([home(), contact(), ...pages], registry, repo);
@@ -200,42 +201,42 @@ test("HTML or markdown link in text", () => {
 
 test("javascript:, vbscript: and data: links", () => {
   for (const [href, word] of [["javascript:alert(1)", "javascript:"], ["JavaScript:alert(1)", "javascript:"], [" javascript:x", "javascript:"], ["vbscript:msgbox(1)", "vbscript:"], ["VBScript:x", "vbscript:"], ["data:text/html,hi", "data:"]]) {
-    const problems = checkHome([block("hero", { title: "Hi", action: { label: "Go", href } })]);
+    const problems = checkHome([block("hero", { title: "Hi", action: { label: "See our work", href } })]);
     assert.equal(problems.length, 1, href);
     assert.ok(problems[0].includes(word), `${href}: ${problems[0]}`);
   }
 });
 
 test("http: link", () => {
-  const problems = checkHome([block("hero", { title: "Hi", action: { label: "Go", href: "http://example.com" } })]);
+  const problems = checkHome([block("hero", { title: "Hi", action: { label: "See our work", href: "http://example.com" } })]);
   assert.match(problems[0], /is an http: link; use https/);
-  const relative = checkHome([block("hero", { title: "Hi", action: { label: "Go", href: "//evil.example/x" } })]);
+  const relative = checkHome([block("hero", { title: "Hi", action: { label: "See our work", href: "//evil.example/x" } })]);
   assert.match(relative[0], /starts with \/\//);
 });
 
 test("other link forms", () => {
   const ok = ["https://example.com/a?b=1", "mailto:hi@example.com", "tel:+1-555-0100", CONTACT_PATH, "/", THANKS_PATH, "@booking"];
-  for (const href of ok) assert.deepEqual(checkHome([block("hero", { title: "Hi", action: { label: "Go", href } })]), [], href);
+  for (const href of ok) assert.deepEqual(checkHome([block("hero", { title: "Hi", action: { label: "See our work", href } })]), [], href);
   const bad = ["https://", "https://user:pw@example.com", "mailto:", "mailto:a b@example.com", "tel:abc", "tel:12", "about", "#top", "ftp://x.com", "/About", "/a/b", "https://exa mple.com"];
-  for (const href of bad) assert.equal(checkHome([block("hero", { title: "Hi", action: { label: "Go", href } })]).length, 1, href);
+  for (const href of bad) assert.equal(checkHome([block("hero", { title: "Hi", action: { label: "See our work", href } })]).length, 1, href);
 });
 
 test("internal link to missing page", () => {
-  const problems = checkHome([block("hero", { title: "Hi", action: { label: "Go", href: "/nowhere" } })]);
+  const problems = checkHome([block("hero", { title: "Hi", action: { label: "See our work", href: "/nowhere" } })]);
   assert.match(problems[0], /"\/nowhere" points to \/nowhere, which is not a page on this site/);
 });
 
 test("archived target", () => {
   const about = aboutWith([heroBlock()], {});
   about.data.status = "archived";
-  const problems = validatePages([home([block("hero", { title: "Hi", action: { label: "Go", href: "/about" } })]), contact(), about], registry, repo);
+  const problems = validatePages([home([block("hero", { title: "Hi", action: { label: "See our work", href: "/about" } })]), contact(), about], registry, repo);
   assert.equal(problems.length, 1);
   assert.match(problems[0], /points to \/about, which is archived/);
 });
 
 test("missing anchor", () => {
   const about = aboutWith([heroBlock(), block("faq", { heading: "Q", items: [{ question: "Q", answer: "A" }] }, { anchor: "faq" })]);
-  const link = (href) => home([block("hero", { title: "Hi", action: { label: "Go", href } })]);
+  const link = (href) => home([block("hero", { title: "Hi", action: { label: "See our work", href } })]);
   assert.deepEqual(validatePages([link("/about#faq"), contact(), about], registry, repo), []);
   assert.deepEqual(validatePages([link(`${CONTACT_PATH}#book`), contact(), about], registry, repo), []);
   const problems = validatePages([link("/about#story"), contact(), about], registry, repo);
@@ -278,7 +279,7 @@ test("hero not first", () => {
 });
 
 test("closing not last", () => {
-  const problems = checkHome([heroBlock(), block("closing-cta", { heading: "Go", action: { label: "Go", href: "@booking" } }), block("picture", { image: { src: "/images/a.jpg", alt: "The shop front" } })]);
+  const problems = checkHome([heroBlock(), block("closing-cta", { heading: "Go", action: { label: "See our work", href: "@booking" } }), block("picture", { image: { src: "/images/a.jpg", alt: "The shop front" } })]);
   assert.equal(problems.length, 1);
   assert.match(problems[0], /block 2 \(closing-cta\): "closing-cta" closes a page, so it must be the last block; it is block 2 of 3/);
 });
@@ -322,36 +323,83 @@ test("file name must match path", () => {
   assert.equal(pathForFile("about.json"), "/about");
 });
 
-test("a -- in a file name is the / of a two-level path, in both directions", () => {
-  assert.equal(pathForFile("services--glazing.json"), "/services/glazing");
-  assert.equal(pathForFile("src/content/pages/services--glazing-and-mullion.json"), "/services/glazing-and-mullion");
-  assert.equal(fileForPath("/services/glazing"), "services--glazing.json");
-  assert.equal(fileForPath("/about-us"), "about-us.json");
-  for (const path of ["/", "/about-us", "/services/glazing", "/a/b-c"]) assert.equal(pathForFile(fileForPath(path)), path, path);
+test("two-level page files and paths", () => {
+  assert.equal(pathForFile("services--residential.json"), "/services/residential");
+  assert.equal(pathForFile("src/content/pages/services--residential.json"), "/services/residential");
+  assert.equal(fileForPath("/services/residential"), "services--residential.json");
+  for (const path of ["/", "/about", "/services/residential"]) assert.equal(pathForFile(fileForPath(path)), path);
+  assert.equal(PAGE_PATH_RE.test("/services/residential"), true);
+  // A segment never holds "--": that is what keeps a--b.json meaning /a/b and nothing else.
+  for (const bad of ["/a/b/c", "/Services/x", "/a//b", "/a-/b", "/a/b/", "/a--b", "/-a", "/a-", "/a/-b", "/a/b-", "/a/b--c"]) assert.equal(PAGE_PATH_RE.test(bad), false, bad);
+  for (const name of ["services--a--b.json", "Services--x.json", "a---b.json", "--a.json", "a--.json", "a--b---c.json"]) {
+    assert.equal(PAGE_PATH_RE.test(pathForFile(name)), false, name);
+    assert.equal(rules.pageFile.test(`src/content/pages/${name}`), false, name);
+  }
+  assert.equal(rules.pageFile.test("src/content/pages/services--residential.json"), true);
 });
 
-test("two-level page paths are accepted, and the file name must carry the --", () => {
-  const nested = { file: "services--glazing.json", data: page("/services/glazing", [heroBlock()]) };
-  assert.deepEqual(check(nested), []);
-  const wrongName = check({ file: "glazing.json", data: page("/services/glazing", [heroBlock()]) });
-  assert.deepEqual(wrongName, ['glazing.json: the file name must match the path. The path "/services/glazing" belongs in services--glazing.json.']);
-  const slashName = check({ file: "services-glazing.json", data: page("/services/glazing", [heroBlock()]) });
-  assert.deepEqual(slashName, ['services-glazing.json: the file name must match the path. The path "/services/glazing" belongs in services--glazing.json.']);
+test("a two-level page passes, and its parent need not exist", () => {
+  const child = { file: "services--residential.json", data: page("/services/residential", [heroBlock()]) };
+  assert.deepEqual(check(child), []);
+  const archivedParent = { file: "services.json", data: page("/services", [heroBlock()], { status: "archived" }) };
+  assert.deepEqual(check(archivedParent, child), []);
 });
 
-test("a path may be at most two levels deep and each part is lowercase words with hyphens", () => {
-  for (const path of ["/a/b/c", "/Services/glazing", "/services/", "/services//glazing", "/services/a--b", "//a", "/a_b/c"]) {
-    const problems = check({ file: fileForPath(path), data: page(path, [heroBlock()]) });
-    assert.ok(problems.some((p) => p.includes(`the path "${path}" must be /, one lowercase word like /about-us, or two like /services/glazing`)), `${path}: ${problems.join(" | ")}`);
+test("a two-level page needs the right file name", () => {
+  const problems = check({ file: "services.json", data: page("/services/residential", [heroBlock()]) });
+  assert.deepEqual(problems, ['services.json: the file name must match the path. The path "/services/residential" belongs in services--residential.json.']);
+});
+
+test("a path is never three levels deep", () => {
+  const problems = check({ file: "a--b--c.json", data: page("/a/b/c", [heroBlock()]) });
+  assert.match(problems[0], /"\/a\/b\/c".*never deeper/);
+});
+
+test("a first segment that already owns its addresses is refused", () => {
+  for (const [first, why] of [["blog", /posts/], ["blocks", /reserves/], ["api", /reserves/], ["mcp", /reserves/], ["owner", /reserves/], ["oauth", /reserves/], ["booking", /reserves/], ["gift-cards", /reserves/], ["files", /reserves/], ["images", /reserves/], ["brand", /reserves/]]) {
+    const problems = check({ file: `${first}--x.json`, data: page(`/${first}/x`, [heroBlock()]) });
+    assert.equal(problems.length, 1, `${first}: ${problems.join("\n")}`);
+    assert.match(problems[0], why);
+  }
+  const shop = { file: "shop.json", data: page("/shop", [heroBlock(), block("catalog", {})]) };
+  const piece = { file: "shop--x.json", data: page("/shop/x", [heroBlock()]) };
+  assert.ok(check(shop, piece).some((p) => p.includes("shop--x.json") && /catalog/.test(p)), "catalog page");
+  const thanks = check({ file: fileForPath(THANKS_PATH), data: page(THANKS_PATH, [heroBlock()]) });
+  assert.ok(thanks.some((p) => p.includes("reserved")), thanks.join("\n"));
+});
+
+test("an archived page under the catalog page waits without failing; live again, it is refused", () => {
+  const shop = { file: "shop.json", data: page("/shop", [heroBlock(), block("catalog", {})]) };
+  const archived = { file: "shop--x.json", data: page("/shop/x", [heroBlock()], { status: "archived" }) };
+  assert.ok(!check(shop, archived).some((p) => p.includes("shop--x.json")), check(shop, archived).join("\n"));
+  const live = { file: "shop--x.json", data: page("/shop/x", [heroBlock()]) };
+  assert.ok(check(shop, live).some((p) => p.includes("shop--x.json") && /catalog/.test(p)));
+});
+
+test("the editor's one-word addresses are reserved like their two-word ones", () => {
+  for (const word of ["mcp", "owner", "oauth"]) {
+    const problems = check({ file: `${word}.json`, data: page(`/${word}`, [heroBlock()]) });
+    assert.deepEqual(problems, [`${word}.json: the path "/${word}" is reserved by the site; choose another.`]);
   }
 });
 
-test("a link to a two-level page points at its path and its anchors", () => {
-  const nested = { file: "services--glazing.json", data: page("/services/glazing", [heroBlock(), block("faq", { heading: "Q", items: [{ question: "Q", answer: "A" }] }, { anchor: "faq" })]) };
-  const link = (href) => home([block("hero", { title: "Hi", action: { label: "Go", href } })]);
-  assert.deepEqual(validatePages([link("/services/glazing#faq"), contact(), nested], registry, repo), []);
-  assert.equal(validatePages([link("/services/other"), contact(), nested], registry, repo).length, 1);
-  assert.equal(validatePages([link("/services/glazing#nope"), contact(), nested], registry, repo).length, 1);
+test("every route folder of the site owns its first word, so no two-level page can land beside it", () => {
+  const folders = readdirSync(new URL("../src/app/(site)/", import.meta.url), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("["))
+    .map((entry) => entry.name);
+  assert.ok(folders.length > 0);
+  for (const folder of folders) {
+    assert.ok(RESERVED_FIRST_SEGMENTS.includes(folder) || `/${folder}` === BLOG_PATH, `src/app/(site)/${folder} is not in RESERVED_FIRST_SEGMENTS`);
+  }
+});
+
+test("a link to a live two-level page passes, to an archived or missing one does not", () => {
+  const child = { file: "services--residential.json", data: page("/services/residential", [heroBlock()]) };
+  const linker = (href) => aboutWith([heroBlock(), block("closing-cta", { heading: "Go", action: { label: "See", href } })]);
+  assert.deepEqual(check(child, linker("/services/residential")), []);
+  assert.match(check(linker("/services/residential")).join("\n"), /not a page on this site/);
+  const archived = { file: "services--residential.json", data: page("/services/residential", [heroBlock()], { status: "archived" }) };
+  assert.match(check(archived, linker("/services/residential")).join("\n"), /archived/);
 });
 
 test("required pages live", () => {
@@ -376,8 +424,8 @@ test("page rules: path, title, description, status, blocks", () => {
   assert.match(bad({ status: "draft" })[0], /"status" must be "live" or "archived"/);
   assert.match(bad({ blocks: [] })[0], /needs at least 1/);
   assert.match(bad({ blocks: Array.from({ length: 21 }, heroBlock) }).join("\n"), /takes at most 20/);
-  assert.match(bad({ path: "/About" }, "About.json")[0], /must be \/, one lowercase word like \/about-us, or two like \/services\/glazing/);
-  assert.match(bad({ path: "/a/b/c" }, "a--b--c.json", "/a/b/c")[0], /must be \/, one lowercase word like \/about-us, or two like \/services\/glazing/);
+  assert.match(bad({ path: "/About" }, "About.json")[0], /must be \/, one lowercase word/);
+  assert.match(bad({ path: "/a/b/c" }, "a--b--c.json", "/a/b/c")[0], /never deeper/);
   assert.match(bad({ title: "Hi <script>" })[0], /"title" contains an HTML tag/);
 });
 
@@ -390,6 +438,33 @@ test("menu rules", () => {
   assert.match(withMenu({ label: "A", order: 1, places: [] })[0], /at least one of/);
   assert.match(withMenu({ label: "A", order: 1, places: ["sidebar"] })[0], /not one of header, footer, legal/);
   assert.match(withMenu({ label: "A", order: 1, places: ["header"], colour: "red" })[0], /menu "colour" is not a menu field/);
+});
+
+test("two live pages may not share a title or a description; archived pages are ignored", () => {
+  const about = (extra) => ({ file: "about.json", data: page("/about", [heroBlock()], extra) });
+  const same = check(about({ title: "  page   / " }));
+  assert.deepEqual(same, ['about.json: the title "page   /" is the same as home.json\'s; every page needs its own title so search engines can tell the pages apart.']);
+  const description = check(about({ description: "WHAT / IS ABOUT." }));
+  assert.deepEqual(description, ['about.json: the description "WHAT / IS ABOUT." is the same as home.json\'s; every page needs its own description so search engines can tell the pages apart.']);
+  assert.deepEqual(check(about({ title: "Page /", status: "archived" })), []);
+});
+
+test("link text must say where the link goes", () => {
+  const vague = (text) => checkHome([block("hero", { title: "Hi", action: { label: text, href: CONTACT_PATH } })]);
+  for (const text of ["Click here", "Read more →", "  LEARN MORE. ", "here", "Go", "More info »", "→ Read more", "» Learn more ›"]) {
+    assert.match(vague(text).join("\n"), /the button text in "action" ".*" does not say where the link goes\. Name the page or action, such as "See our services"\./, text);
+  }
+  assert.deepEqual(vague("Read more about pricing"), []);
+
+  const article = defineBlock({ ...base, type: "article", title: "Article", description: "Text.", fields: { body: { kind: "body", label: "Body", maxParts: 200, maxChars: 40000 } }, placement: { position: "any", maxPerPage: 1, rhythm: "section" }, example: { body: [{ type: "paragraph", text: "Hi" }] } });
+  const body = (text) => validateContent(article, { body: [{ type: "paragraph", text: ["See ", { text, href: CONTACT_PATH }] }] }, "post.json", { repo, pages: null });
+  assert.match(body("click here")[0], /^post\.json: the link text in "body" part 1, "text" piece 2 "click here" does not say where the link goes\./);
+  assert.deepEqual(body("Read more about pricing"), []);
+
+  // A page file has no menu on this site (D7), so the one refusal is set aside to test the label rule itself.
+  const menu = (label) => check(aboutWith([heroBlock()], { title: "About us", description: "Who I am.", menu: { label, order: 1, places: ["header"] } })).filter((problem) => !problem.includes('"menu" cannot be used here'));
+  assert.match(menu("Here")[0], /^about\.json: the menu label "Here" does not say where the link goes\./);
+  assert.deepEqual(menu("About"), []);
 });
 
 test("at most six header pages; archived menu entries are ignored", () => {
@@ -528,7 +603,7 @@ test("registry problems: the real registry has none", async () => {
   assert.deepEqual(validateRegistry(registry), []);
   assert.deepEqual(
     libraryBlocks.map((def) => def.type),
-    ["hero", "highlights", "prose", "faq", "closing-cta", "contact-form", "form", "steps", "legal-sections", "video", "video-grid", "photo-text", "gallery", "latest-posts", "post-index", "business-details", "video-list", "episode-list", "testimonials", "team"],
+    ["hero", "highlights", "prose", "faq", "closing-cta", "contact-form", "form", "steps", "legal-sections", "video", "video-grid", "photo-text", "gallery", "latest-posts", "post-index", "business-details", "video-list", "episode-list", "testimonials", "team", "catalog", "quote-builder", "gift-card", "booking"],
   );
 });
 
@@ -613,6 +688,28 @@ test("alt text equal to the upload's name is refused", () => {
   const problems = run("  img 4411 SHOP front ");
   assert.equal(problems.length, 1);
   assert.match(problems[0], /"image" The description is the file's name; describe what the photo shows\./);
+});
+
+test("a site's own block with an image field accepts the owner's upload (/images/uploads/<id>.webp), and judges it like any photo", () => {
+  const gallery = defineBlock({
+    ...base,
+    source: "site",
+    type: "site-gallery",
+    title: "Site gallery",
+    description: "A photo this site draws at its own size.",
+    fields: { heading: { kind: "text", label: "Heading", max: 60 }, photo: { kind: "image", label: "Photo", shape: "3:2" } },
+    placement: { position: "any", maxPerPage: 2, rhythm: "section" },
+    example: { heading: "Our shop", photo: { src: "/images/a.jpg", alt: "The shop front on a sunny morning" } },
+  });
+  const siteRegistry = [...registry, gallery];
+  const uploadRepo = { imageExists: (src) => src === "/images/a.jpg" || src === "/images/uploads/k3x9q2mz.webp", fileExists: () => false };
+  const run = (src, alt = "The owner's new photo of the shop front") =>
+    validatePages([home([heroBlock(), block("site-gallery", { heading: "Our shop", photo: { src, alt } })]), contact()], siteRegistry, uploadRepo);
+  assert.deepEqual(validateRegistry(siteRegistry, uploadRepo), []);
+  assert.deepEqual(run("/images/uploads/k3x9q2mz.webp"), []);
+  assert.deepEqual(run("/images/a.jpg"), []);
+  assert.match(run("/images/uploads/zzzzzzzz.webp")[0], /is not a file in public\/images\/\. Add the picture first\./);
+  assert.match(run("/images/uploads/k3x9q2mz.webp", "photo")[0], /alt|says nothing/i);
 });
 
 test("check:content judges the whole site and reports the page, block and item counts", async () => {

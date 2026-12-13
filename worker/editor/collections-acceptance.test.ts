@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { fontsModule } from "../../src/brand/fonts.ts";
+import { paletteCss } from "../../src/brand/palette.ts";
+import { CONTRAST_PAIRS, type Palette } from "../../src/brand/contrast-pairs.ts";
 import { blogFiles, seedSite } from "./test-support.ts";
-import { aiApp, JPEG, makeUploadsEditor, type Called, type UploadsEditor } from "./uploads-test-support.ts";
+import { aiApp, JPEG, makeUploadsEditor, pdfBytes, type Called, type UploadsEditor } from "./uploads-test-support.ts";
 
 /**
- * The acceptance sayings of the collections and brand run (spec: huston-logic/site-template: docs/superpowers/specs/2026-11-25-collections-and-brand-design.md),
+ * The acceptance sayings of the collections and brand run (spec: docs/superpowers/specs/2026-11-25-collections-and-brand-design.md),
  * each played as the owner's AI app calling the MCP endpoint on the fake GitHub, with a real upload store on fake R2. A test
  * checks the change list's words, and the files a publish commits; a refusal checks the plain-words reason.
  */
@@ -98,7 +101,7 @@ test('1. "Write a blog post about our new inspection service, in my voice, and s
   assert.equal(committed.status, "draft");
   assert.deepEqual(committed.body, parts);
   assert.equal(Object.keys(committed)[0], "status");
-  assert.equal(files["src/content/brand.json"], undefined, "there is no brand file on this site, and none appears");
+  assert.equal(files["src/content/brand.json"], t.github.filesOn("main")["src/content/brand.json"], "no brand file changes");
 });
 
 test('1. "Publish it." (the draft goes live)', async () => {
@@ -329,66 +332,144 @@ test('5. "Add our Instagram link."', async () => {
   assert.match(wrong.text, /business\.json/);
 });
 
-// ---- 6. the logo, the brand color and the fonts: fixed on this site (docs/SITE-DIFFERENCES.md, D11) ----
+test('5. "Add our Google listing and say customers can visit."', async () => {
+  const t = site();
+  const ai = aiApp(t);
+  const listing = "https://www.google.com/maps/place/example-co";
+  const proposed = await propose(ai, "Add listing", [setOn("business", "/listings", [listing]), setOn("business", "/staffedLocation", true)]);
+  assert.match(proposed.text, /Listing links/);
+  assert.match(proposed.text, /Staffed location:\s+was: \(nothing\)\s+now: true/);
+  const files = await publishAndMerge(t, ai, proposalId(proposed));
+  const committed = JSON.parse(files["src/content/business.json"]) as { listings: string[]; staffedLocation: boolean };
+  assert.deepEqual(committed.listings, [listing]);
+  assert.equal(committed.staffedLocation, true);
+  const wrong = await ai("propose_change", { summary: "x", operations: [setOn("business", "/listings", ["http://example.com/a"])] });
+  assert.equal(wrong.isError, true);
+  assert.match(wrong.text, /https:\/\//);
+});
 
-const NO_BRAND = /On this site the colors, fonts and logo are set by Huston Logic, so they cannot be changed here\. Ask Huston Logic\./;
+// ---- 6. the logo and the brand color ----
 
-test('6. "Swap the logo for the one I just uploaded." is refused: the logo is Huston Logic\'s', async () => {
+test('6. "Swap the logo for the one I just uploaded." (needs a preview before the yes)', async () => {
   const t = site();
   const ai = aiApp(t);
   const logo = await upload(t, JPEG, "Example Co logo.jpg");
-  const refused = await ai("propose_change", { summary: "New logo", operations: [setOn("brand", "/logo", { src: `upload:${logo.id}`, alt: "The Example Co logo, a blue house outline" })] });
+  const proposed = await propose(ai, "New logo", [setOn("brand", "/logo", { src: `upload:${logo.id}`, alt: "The Example Co logo, a blue house outline", width: 10, height: 10 })]);
+  assert.match(proposed.text, /Brand settings:/);
+  assert.match(proposed.text, /Logo:\s+was: \(the business name as text\)/);
+  assert.ok(proposed.text.includes(`now: Photo: "Example Co logo" (upload ${logo.id}), description: "The Example Co logo, a blue house outline", 1600 x 1200 pixels`), proposed.text);
+  assert.match(proposed.text, /run preview_change for this proposal and give the owner the preview link/);
+
+  const early = await ai("publish_change", { proposal_id: proposalId(proposed), owner_confirmation: "Yes." });
+  assert.equal(early.isError, true);
+  assert.match(early.text, /Run preview_change for this proposal, give the owner the preview link/);
+  assert.equal(t.github.pulls.length, 0);
+
+  const previewed = await ai("preview_change", { proposal_id: proposalId(proposed) });
+  assert.equal(previewed.isError, false, previewed.text);
+  const files = await publishAndMerge(t, ai, proposalId(proposed));
+  const brand = JSON.parse(files["src/content/brand.json"]) as { logo: unknown; colors: Palette; fonts: Record<"display" | "body" | "accent", string> };
+  assert.deepEqual(brand.logo, { src: `/images/uploads/${logo.id}.webp`, alt: "The Example Co logo, a blue house outline", width: 1600, height: 1200 });
+  assert.equal(files["src/app/palette.css"], paletteCss(brand.colors));
+  assert.equal(files["src/lib/fonts.ts"], fontsModule(brand.fonts));
+  assert.ok(t.github.bytesOn("main", `public/images/uploads/${logo.id}.webp`));
+});
+
+test("a logo that is too small, too tall or a PDF is refused in plain words", async () => {
+  const small = site({ images: { info: { format: "image/jpeg", width: 150, height: 70 } } });
+  const aiSmall = aiApp(small);
+  const tiny = await upload(small, JPEG, "Tiny.jpg");
+  const tooSmall = await aiSmall("propose_change", { summary: "x", operations: [setOn("brand", "/logo", { src: `upload:${tiny.id}`, alt: "A small logo of a house" })] });
+  assert.equal(tooSmall.isError, true);
+  assert.match(tooSmall.text, /The logo is 150 by 70 pixels; it has to be at least 160 wide and 80 tall to stay sharp in the header\./);
+
+  const tall = site({ images: { info: { format: "image/jpeg", width: 400, height: 900 } } });
+  const tallUpload = await upload(tall, JPEG, "Tall.jpg");
+  const tooTall = await aiApp(tall)("propose_change", { summary: "x", operations: [setOn("brand", "/logo", { src: `upload:${tallUpload.id}`, alt: "A tall logo of a tower" })] });
+  assert.match(tooTall.text, /its shape has to be between square and 6 times wider than tall/);
+
+  const wide = site({ images: { info: { format: "image/jpeg", width: 2000, height: 200 } } });
+  const wideUpload = await upload(wide, JPEG, "Wide.jpg");
+  const tooWide = await aiApp(wide)("propose_change", { summary: "x", operations: [setOn("brand", "/logo", { src: `upload:${wideUpload.id}`, alt: "A wide logo of a banner" })] });
+  assert.match(tooWide.text, /its shape has to be between square and 6 times wider than tall/);
+
+  const pdf = site();
+  const doc = await upload(pdf, pdfBytes(), "Logo.pdf");
+  const asPdf = await aiApp(pdf)("propose_change", { summary: "x", operations: [setOn("brand", "/logo", { src: `upload:${doc.id}`, alt: "A logo in a PDF file" })] });
+  assert.equal(asPdf.isError, true);
+  assert.match(asPdf.text, /is a PDF/);
+  assert.equal(pdf.github.pulls.length, 0);
+});
+
+test('6. "Change our brand color to a darker green."', async () => {
+  const t = site();
+  const ai = aiApp(t);
+  const proposed = await propose(ai, "Darker green brand color", [{ op: "set_brand_color", role: "brand", value: "#1f6b3a" }]);
+  assert.match(proposed.text, /Brand settings:/);
+  assert.ok(proposed.text.includes("Brand color (green): #1e4fa3 → #1f6b3a"), proposed.text);
+  for (const token of ["greenDeep", "greenEdge", "tint", "glow", "mint"]) assert.ok(proposed.text.includes(`(${token}): `), `${token} is listed`);
+  assert.match(proposed.text, new RegExp(`All ${CONTRAST_PAIRS.length} color pairs keep AA contrast\\.`));
+  assert.doesNotMatch(proposed.text, /Accent color/);
+
+  const early = await ai("publish_change", { proposal_id: proposalId(proposed), owner_confirmation: "Yes." });
+  assert.equal(early.isError, true, "no yes counts before a preview");
+  assert.match(early.text, /brand settings/);
+
+  await ai("preview_change", { proposal_id: proposalId(proposed) });
+  const files = await publishAndMerge(t, ai, proposalId(proposed));
+  const brand = JSON.parse(files["src/content/brand.json"]) as { colors: Palette; fonts: Record<"display" | "body" | "accent", string> };
+  assert.equal(brand.colors.green, "#1f6b3a");
+  assert.notEqual(brand.colors.tint, "#e8eefa", "the companions follow the new hue");
+  assert.equal(brand.colors.silver, "#f5f5f4", "neutrals are not changed");
+  assert.equal(files["src/app/palette.css"], paletteCss(brand.colors));
+  assert.match(files["src/app/palette.css"], /--hl-green: #1f6b3a;/);
+  assert.equal(files["src/lib/fonts.ts"], fontsModule(brand.fonts));
+});
+
+test("a brand color that makes text hard to read is refused with the failing pair and a nearest shade that passes", async () => {
+  const t = site();
+  const ai = aiApp(t);
+  const refused = await ai("propose_change", { summary: "Light blue", operations: [{ op: "set_brand_color", role: "brand", value: "#9fc5ff" }] });
   assert.equal(refused.isError, true);
-  assert.match(refused.text, NO_BRAND);
+  assert.match(refused.text, /the brand color #9fc5ff is not strong enough/);
+  assert.match(refused.text, /eyebrow text, text links and step numbers on the page background: it reaches \d\.\d to 1 and needs 4\.5 to 1/);
+  const suggestion = /Try (#[0-9a-f]{6}), the nearest shade that keeps every pair readable\./.exec(refused.text);
+  assert.ok(suggestion, refused.text);
   assert.equal(t.github.pulls.length, 0);
+
+  const retry = await ai("propose_change", { summary: "Nearest shade", operations: [{ op: "set_brand_color", role: "brand", value: suggestion[1] }] });
+  assert.equal(retry.isError, false, retry.text);
+  assert.match(retry.text, new RegExp(`All ${CONTRAST_PAIRS.length} color pairs keep AA contrast\\.`));
 });
 
-test('6. "Change our brand color to a darker green." is refused with the same plain message, for either role', async () => {
+test("an accent color is judged the same way, and only the accent changes", async () => {
   const t = site();
   const ai = aiApp(t);
-  for (const role of ["brand", "accent"]) {
-    const refused = await ai("propose_change", { summary: "Darker green", operations: [{ op: "set_brand_color", role, value: "#1f6b3a" }] });
-    assert.equal(refused.isError, true);
-    assert.match(refused.text, NO_BRAND);
-  }
-  assert.equal(t.github.pulls.length, 0);
+  const refused = await ai("propose_change", { summary: "x", operations: [{ op: "set_brand_color", role: "accent", value: "#ffcc99" }] });
+  assert.match(refused.text, /the accent color #ffcc99 is not strong enough/);
+  const ok = await propose(ai, "Deeper accent", [{ op: "set_brand_color", role: "accent", value: "#8a2c0d" }]);
+  assert.ok(ok.text.includes("Accent color (rust): #9a3412 → #8a2c0d"), ok.text);
+  assert.doesNotMatch(ok.text, /Brand color/);
 });
 
-test("a font change is refused, whatever font is asked for", async () => {
+test("a font outside the curated list is refused with the options, and a curated one is changed", async () => {
   const t = site();
   const ai = aiApp(t);
-  for (const font of ["manrope", "comic-sans"]) {
-    const refused = await ai("propose_change", { summary: "x", operations: [{ op: "set_font", role: "display", font }] });
-    assert.equal(refused.isError, true);
-    assert.match(refused.text, NO_BRAND);
-  }
-  assert.equal(t.github.pulls.length, 0);
-});
-
-test("a set, insert_item or remove_item on the brand settings is refused, by any pointer", async () => {
-  const t = site();
-  const ai = aiApp(t);
-  const operations = [
-    setOn("brand", "/colors/green", "#000000"),
-    setOn("brand", "/logo", null),
-    { op: "insert_item", settings: "brand", pointer: "/logo", at: 1, value: "x" },
-    { op: "remove_item", settings: "brand", pointer: "/logo", at: 1 },
-  ];
-  for (const operation of operations) {
-    const refused = await ai("propose_change", { summary: "x", operations: [operation] });
-    assert.equal(refused.isError, true);
-    assert.match(refused.text, NO_BRAND);
-  }
-  assert.equal(t.github.pulls.length, 0);
-});
-
-test("a brand change inside a larger proposal stops the whole proposal, and nothing is changed", async () => {
-  const t = site();
-  const ai = aiApp(t);
-  const refused = await ai("propose_change", { summary: "Phone and color", operations: [setOn("business", "/phone", "555 0142"), { op: "set_brand_color", role: "brand", value: "#1f6b3a" }] });
+  const refused = await ai("propose_change", { summary: "x", operations: [{ op: "set_font", role: "display", font: "comic-sans" }] });
   assert.equal(refused.isError, true);
-  assert.match(refused.text, /Nothing was changed\./);
-  assert.match(refused.text, NO_BRAND);
+  assert.match(refused.text, /"comic-sans" is not a display font this site offers\. Choose one of: outfit, manrope, sora, dm-sans, plus-jakarta-sans, fraunces\./);
+  const ok = await propose(ai, "Different headings", [{ op: "set_font", role: "display", font: "manrope" }]);
+  assert.match(ok.text, /Display font: Outfit → Manrope/);
+  await ai("preview_change", { proposal_id: proposalId(ok) });
+  const files = await publishAndMerge(t, ai, proposalId(ok));
+  assert.match(files["src/lib/fonts.ts"], /Manrope/);
+});
+
+test("the brand settings take only the logo by pointer, and a missing logo falls back to the business name", async () => {
+  const t = site();
+  const ai = aiApp(t);
+  const refused = await ai("propose_change", { summary: "x", operations: [setOn("brand", "/colors/green", "#000000")] });
+  assert.match(refused.text, /only \/logo is set this way\. Colors go through set_brand_color and fonts through set_font\./);
 });
 
 // ---- 7. the notice ----
@@ -542,10 +623,8 @@ test("list_collections, get_collection, get_item and get_settings tell the AI wh
   assert.equal((await ai("get_item", { collection: "posts", slug: "missing" })).isError, true);
 
   const settings = await ai("get_settings", { name: "brand" });
-  assert.equal(settings.isError, false);
-  assert.match(settings.text, NO_BRAND);
-  assert.doesNotMatch(settings.text, /Contrast|Options:|#[0-9a-f]{6}/);
-  assert.match(listed.text, /brand: On this site the colors, fonts and logo are set by Huston Logic/);
+  assert.match(settings.text, new RegExp(`Contrast: all ${CONTRAST_PAIRS.length} color pairs keep their minimum`));
+  assert.match(settings.text, /display font: outfit\. Options: outfit, manrope, sora, dm-sans, plus-jakarta-sans, fraunces\./);
   assert.match((await ai("get_settings", { name: "notice" })).text, /"endsOn": null/);
 
   const overview = await ai("get_site");

@@ -28,6 +28,9 @@ export const contactFields: readonly ContactFieldSpec[] = [
   { key: "scope", label: "Project scope", kind: "textarea", autoComplete: "off", maxLength: 5000, required: true },
 ];
 
+/** The limits the template's gift card form shares with the contact form (a name and an email address); the contact form's own limits are above. */
+export const fieldLimits = { name: 100, email: 254 } as const;
+
 export const contactKeys: readonly ContactKey[] = contactFields.map((field) => field.key);
 
 export function fieldLabel(key: ContactKey): string {

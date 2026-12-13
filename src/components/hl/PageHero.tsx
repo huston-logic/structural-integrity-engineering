@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Text } from "@/components/ui/Text";
+import type { FieldMark } from "@/edit-mode/markers";
 import { Container } from "./Container";
 import { Eyebrow } from "./Eyebrow";
 import { PageDrawing, type PageDrawingName } from "./PageDrawing";
@@ -15,6 +16,8 @@ type HeroTextProps = {
   /** H1 for a page's own hero; the block showcase shows further heroes as H2. */
   headingLevel?: "h1" | "h2";
   headingId?: string;
+  /** Edit mode marks for the text of the eyebrow, title and intro (a block passes `field("/title")` and so on). */
+  marks?: { eyebrow?: FieldMark; title?: FieldMark; intro?: FieldMark };
 };
 
 type PageHeroProps = Omit<HeroTextProps, "headingLevel" | "headingId"> & {
@@ -25,19 +28,19 @@ type PageHeroProps = Omit<HeroTextProps, "headingLevel" | "headingId"> & {
 const asText = (node: ReactNode) => (typeof node === "string" ? <Text>{node}</Text> : node);
 
 /** The words of a page's top: eyebrow, heading, intro in mist and the action, left-aligned. No section, spacing or drawing: the caller adds those. */
-export function HeroCopy({ eyebrow, title, intro, children, headingLevel = "h1", headingId }: HeroTextProps) {
+export function HeroCopy({ eyebrow, title, intro, children, headingLevel = "h1", headingId, marks }: HeroTextProps) {
   const Heading = headingLevel;
   return (
     <div>
       {eyebrow ? (
-        <Eyebrow>
+        <Eyebrow mark={marks?.eyebrow}>
           {asText(eyebrow)}
         </Eyebrow>
       ) : null}
-      <Heading id={headingId} className={`${eyebrow ? "mt-4 " : ""}max-w-em-16 text-title`}>
+      <Heading id={headingId} {...marks?.title} className={`${eyebrow ? "mt-4 " : ""}max-w-em-16 text-title`}>
         {asText(title)}
       </Heading>
-      {intro ? <p className="mt-6 max-w-em-38 text-mist">{asText(intro)}</p> : null}
+      {intro ? <p className="mt-6 max-w-em-38 text-mist" {...marks?.intro}>{asText(intro)}</p> : null}
       {children ? <div className="mt-10">{children}</div> : null}
     </div>
   );

@@ -5,12 +5,12 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { siteConfig } from "../site.config.ts";
 import { CONTACT_PATH, fileForPath } from "../src/blocks/schema.ts";
-import { rules } from "./change-scope-rules.mjs";
+import { rules, rulesFor } from "./change-scope-rules.mjs";
 import { brandFiles } from "./config-rules.mjs";
 import { ITEM_DIR } from "../src/collections/schema.ts";
-import { GENERATED_BRAND_FILES } from "../src/brand/generated.ts";
-import { SETTINGS_NAMES, SITE_SETTINGS_NAMES } from "../src/collections/site-validate.ts";
+import { SETTINGS_NAMES } from "../src/collections/site-validate.ts";
 import { FORM_DIR } from "../src/forms/schema.ts";
 import { REGISTRY_PATH, registrySource } from "../src/forms/registry.ts";
 import { SECRET, app1Exif, jpeg as makeJpeg, png as makePng, pngText, webp as makeWebp } from "./image-fixtures.mjs";
@@ -53,6 +53,7 @@ test("a change to page files, content modules, images and nav is tier 1", () => 
     file("src/content/pages/our-team.json", "A"),
     file("src/content/pages/services--glazing.json", "A"),
     file("src/content/pages/home.json"),
+    file("src/content/pages/services--residential.json", "A"),
     file("src/content/video.ts"),
     file("src/content/nav.ts"),
     image("public/images/team/photo.jpg", jpg),
@@ -83,9 +84,8 @@ const tier3 = [
   ["src/content/pages/about.draft.json", "not a page file"],
   ["src/content/pages/About.json", "not a page file"],
   ["src/content/pages/services--a--b.json", "not a page file"],
-  ["src/content/pages/services---glazing.json", "not a page file"],
-  ["src/content/pages/--glazing.json", "not a page file"],
-  ["src/content/pages/services--.json", "not a page file"],
+  ["src/content/pages/Services--x.json", "not a page file"],
+  ["src/content/pages/a---b.json", "not a page file"],
   ["src/content/pages/about.ts", "not a page file"],
   ["src/app/layout.tsx", "allow-list"],
   ["src/app/(site)/layout.tsx", "allow-list"],
@@ -505,8 +505,8 @@ test("crafted file names and lines cannot forge output lines or break a code fen
 /** A small page that passes the content check: a hero first, a closing call to action last. */
 const pageData = (path, extra = {}) => ({
   path,
-  title: "A page title",
-  description: "A short description of the page for search results.",
+  title: `A page title for ${path}`,
+  description: `A short description of ${path} for search results.`,
   status: "live",
   blocks: [
     { type: "hero", content: { title: "A headline for the page", intro: "One sentence that says what the page is about." } },
@@ -530,7 +530,7 @@ function makeRepo(setup) {
   write("src/content/pages/home.json", pageText("/"));
   write(`src/content/pages/${fileForPath(CONTACT_PATH)}`, pageText(CONTACT_PATH));
   write("src/content/pages/about.json", pageText("/about"));
-  for (const name of ["business", "notice"]) write(`src/content/${name}.json`, readFileSync(new URL(`../src/content/${name}.json`, import.meta.url)));
+  for (const name of ["business", "brand", "notice", "catalog", "pricing", "gift-cards", "booking", "voice"]) write(`src/content/${name}.json`, readFileSync(new URL(`../src/content/${name}.json`, import.meta.url)));
   git(["add", "-A"]);
   commit("base");
   git(["checkout", "-q", "-b", "change/test"]);
@@ -768,12 +768,12 @@ test("gatherChange reads every page file and the image list at the head commit w
     "ls-tree -r --name-only -z HEAD -- public/images/": "public/images/a.jpg\0public/images/team/b.png\0",
     "ls-tree -r --name-only -z HEAD -- public/files/": "public/files/menu.pdf\0",
     "ls-tree -r --name-only -z HEAD -- src/content/collections/": "",
-    "ls-tree --name-only -z HEAD -- src/content/business.json src/content/notice.json": "",
+    "ls-tree --name-only -z HEAD -- src/content/business.json src/content/brand.json src/content/notice.json src/content/catalog.json src/content/pricing.json src/content/gift-cards.json src/content/booking.json src/content/voice.json": "",
     "ls-tree --name-only -z HEAD -- src/content/forms/": "src/content/forms/contact.json\0",
     "show HEAD:src/content/forms/contact.json": "{}",
     "ls-tree --name-only -z HEAD -- src/forms/registry.generated.ts": "",
   };
-  const change = gatherChange({ base: "origin/main", head: "HEAD", git: fakeGit(table) });
+  const change = gatherChange({ base: "origin/main", head: "HEAD", git: fakeGit(table), rules });
   assert.deepEqual(change.site.forms, [{ id: "contact", data: {} }]);
   assert.deepEqual(change.headFiles, ["public/files/menu.pdf"]);
   assert.deepEqual(change.pages.map((p) => p.file), ["broken.json", "home.json"]);
@@ -1101,35 +1101,24 @@ test("real git: deleting a PDF passes", () => {
 
 // ---- collections, settings and the generated brand files (rulings 28 to 30) --------------------------------------------
 
-// Brand is fixed on this site (docs/SITE-DIFFERENCES.md, D11): the real rules have no brand file and no generated files, so
-// the template's brand rules are tested with a copy of the rules where brand is switched on, on the template's default brand.
 const brandJson = JSON.parse(readFileSync(new URL("../src/brand/fixtures/template-brand.json", import.meta.url), "utf8"));
 const generated = brandFiles(brandJson);
-const brandRules = { ...rules, settingsFiles: SETTINGS_NAMES.map((name) => `src/content/${name}.json`), generatedFiles: Object.keys(generated) };
-const withSite = (files, extra = {}) => evaluateChange({ files, site: { items: [], settingsErrors: {} }, pages: [], ...extra }, rules, () => [], () => []);
-const withBrandSite = (files, extra = {}) => evaluateChange({ files, site: { items: [], brand: brandJson, settingsErrors: {} }, pages: [], ...extra }, brandRules, () => [], () => []);
+const brandRules = rules;
+const withSite = (files, extra = {}) => evaluateChange({ files, site: { items: [], brand: brandJson, settingsErrors: {} }, pages: [], ...extra }, rules, () => [], () => []);
+const withBrandSite = withSite;
 const item = (path, status = "M") => file(path, status, { content: undefined });
 const outsidePaths = (result) => result.outside.map((o) => o.path);
 
-test("rules: the item folder and the settings files match the shared constants, and brand is fixed (D11)", () => {
+test("rules: the item folder and the settings files match the shared constants", () => {
   assert.equal(rules.itemDir, `${ITEM_DIR}/`);
-  assert.deepEqual(rules.settingsFiles, SITE_SETTINGS_NAMES.map((name) => `src/content/${name}.json`));
-  assert.deepEqual(rules.settingsFiles, ["src/content/business.json", "src/content/notice.json"]);
-  assert.deepEqual(rules.generatedFiles, [...GENERATED_BRAND_FILES]);
-  assert.deepEqual(rules.generatedFiles, []);
+  assert.deepEqual(rules.settingsFiles, SETTINGS_NAMES.map((name) => `src/content/${name}.json`));
+  assert.deepEqual(rules.generatedFiles, Object.keys(generated));
 });
 
 test("an item file under a known kind with a good slug is tier 1, whether new or edited", () => {
   const result = withSite([item("src/content/collections/posts/spring-news.json", "A"), item("src/content/collections/team/sam.json")]);
   assert.equal(result.tier, 1);
   assert.deepEqual(result.outside, []);
-});
-
-test("business.json and notice.json are tier 1; brand.json is not, because brand is fixed here", () => {
-  assert.equal(withSite([item("src/content/business.json"), item("src/content/notice.json")]).tier, 1);
-  const brand = withSite([item("src/content/brand.json", "A"), item("src/app/palette.css", "A"), item("src/lib/fonts.ts")]);
-  assert.equal(brand.tier, 3);
-  assert.deepEqual(outsidePaths(brand), ["src/content/brand.json", "src/app/palette.css", "src/lib/fonts.ts"]);
 });
 
 test("with brand switched on (the template's rules), all three settings files are tier 1", () => {
@@ -1179,6 +1168,27 @@ test("a generated file with no brand.json to compare to is tier 3, and a deleted
   const broken = evaluateChange({ files: [file("src/app/palette.css", "M", { content: generated["src/app/palette.css"] })], site: { items: [], brand: { colors: {} } } }, brandRules, () => [], () => []);
   assert.equal(broken.tier, 3);
   assert.equal(withBrandSite([file("src/lib/fonts.ts", "D")]).tier, 3);
+});
+
+test("fixedBrand: brand.json, palette.css and fonts.ts are tier 3 (Huston Logic); everything else stays as it was", () => {
+  const fixedRules = rulesFor({ fixedBrand: true });
+  const fixedSite = (files) => evaluateChange({ files, site: { items: [], brand: brandJson, settingsErrors: {} }, pages: [] }, fixedRules, () => [], () => []);
+  const changed = fixedSite([
+    item("src/content/brand.json"),
+    file("src/app/palette.css", "M", { content: generated["src/app/palette.css"] }),
+    file("src/lib/fonts.ts", "M", { content: generated["src/lib/fonts.ts"] }),
+  ]);
+  assert.equal(changed.tier, 3);
+  assert.deepEqual(changed.outside.map((entry) => entry.path), ["src/content/brand.json", "src/app/palette.css", "src/lib/fonts.ts"]);
+  for (const entry of changed.outside) assert.match(entry.reason, /the brand \(colors, fonts and logo\) is fixed on this site and set by Huston Logic/);
+  // Deleting them is tier 3 too, and other settings files are still tier 1.
+  assert.equal(fixedSite([file("src/lib/fonts.ts", "D")]).tier, 3);
+  assert.equal(fixedSite([item("src/content/business.json"), item("src/content/notice.json")]).tier, 1);
+  // Without the setting, the rules are the shared ones, untouched.
+  assert.equal(rulesFor({ fixedBrand: false }), rules);
+  assert.equal(rulesFor({}), rules);
+  assert.equal(rules.ownerFiles, undefined);
+  assert.equal(withSite([item("src/content/brand.json"), file("src/app/palette.css", "M", { content: generated["src/app/palette.css"] })]).tier, 1);
 });
 
 test("a brand change is marked in the report: it touches every page and needs a preview", () => {
@@ -1232,7 +1242,8 @@ test("real git: gatherChange reads items and settings at the head commit, and th
   assert.doesNotMatch(report, /business\.json/);
 });
 
-test("real git: a brand.json or a palette.css is tier 3 on this site, whatever it holds", () => {
+// On a fixed-brand site the palette and fonts are the site's own code and always tier 3 (tested above with rulesFor).
+test("real git: a hand-edited palette.css is tier 3; one that matches brand.json passes the scope", { skip: siteConfig.fixedBrand === true && "fixedBrand: the site's own palette" }, () => {
   const { code, report } = inRepo(({ write }) => {
     write("src/content/brand.json", `${JSON.stringify(brandJson, null, 2)}\n`);
     write("src/app/palette.css", brandFiles(brandJson)["src/app/palette.css"]);
@@ -1243,7 +1254,29 @@ test("real git: a brand.json or a palette.css is tier 3 on this site, whatever i
   assert.match(report, /src\/app\/palette\.css/);
 });
 
-// ---- forms (Forms and downloads, task 5) --------------------------------------------------------------------------------
+test("real git, fixedBrand: a /brand/ logo that is committed at head passes the content check; a missing one is named", () => {
+  const fixedRules = rulesFor({ fixedBrand: true });
+  const logo = { src: "/brand/logo.svg", alt: "Example Co: a blue house outline above the name", width: 480, height: 160 };
+  const run = (withFile) => {
+    const { dir, git } = makeRepo(({ write }) => {
+      write("src/content/brand.json", `${JSON.stringify({ ...brandJson, logo }, null, 2)}\n`);
+      if (withFile) write("public/brand/logo.svg", "<svg xmlns='http://www.w3.org/2000/svg'/>\n");
+      write("src/content/pages/about.json", pageText("/about", { menu: { label: "About us", order: 20, places: ["header"] } }));
+    });
+    try {
+      const change = gatherChange({ base: "main", head: "HEAD", git, rules: fixedRules });
+      return evaluateChange(change, fixedRules);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const ok = run(true);
+  assert.deepEqual(ok.contentProblems.filter((p) => /logo/.test(p)), [], ok.contentProblems.join("\n"));
+  const bad = run(false);
+  assert.ok(bad.contentProblems.some((p) => /the logo "\/brand\/logo\.svg" is not a file in public\/brand\//.test(p)), bad.contentProblems.join("\n"));
+});
+
+// ---- forms (Forms and downloads, task 5)--------------------------------------------------------------------------------
 
 const withForms = (files, ids = ["contact", "quote"], extra = {}) =>
   evaluateChange({ files, site: { items: [], brand: brandJson, settingsErrors: {}, forms: ids.map((id) => ({ id, data: {} })) }, pages: [], ...extra }, rules, () => [], () => []);
@@ -1329,4 +1362,106 @@ test("real git: a new form file with its matching registry passes; a wrong regis
   });
   assert.equal(broken.code, 1, broken.report);
   assert.match(broken.report, /src\/content\/forms\/quote\.json: is not valid JSON/);
+});
+
+// ---- the catalog: pieces, settings, the quote form and card files ---------------------------------------------
+
+const ring = (extra = {}) => ({
+  status: "draft",
+  name: "Oval ring",
+  photos: [{ src: "/images/catalog/ring-1.webp", alt: "A gold ring with an oval stone on a table" }],
+  description: "A ring with an oval stone.",
+  price: { low: 1200, high: 1800 },
+  order: 1,
+  ...extra,
+});
+
+test("a catalog piece file is tier 1 like any other item; an unknown kind or a bad slug is not", () => {
+  assert.equal(run([file(`${ITEM_DIR}/catalog/oval-ring.json`, "A")]).tier, 1);
+  assert.equal(run([file(`${ITEM_DIR}/catalogue/oval-ring.json`, "A")]).tier, 3);
+  assert.equal(run([file(`${ITEM_DIR}/catalog/Oval Ring.json`, "A")]).tier, 3);
+  const deleted = run([file(`${ITEM_DIR}/catalog/oval-ring.json`, "D")]);
+  assert.equal(deleted.tier, 3);
+  assert.match(deleted.outside[0].reason, /archived, not deleted/);
+});
+
+test("catalog.json and pricing.json are settings files: tier 1 to edit, tier 3 to delete", () => {
+  assert.equal(run([file("src/content/catalog.json"), file("src/content/pricing.json")]).tier, 1);
+  assert.equal(run([file("src/content/pricing.json", "D")]).tier, 3);
+});
+
+test("the quote form file is tier 1 like other forms, while the contact form stays tier 3", () => {
+  assert.equal(run([file("src/content/forms/quote.json")]).tier, 1);
+  assert.equal(run([file("src/content/forms/quote.json", "D")]).tier, 3);
+  assert.equal(run([file("src/content/forms/contact.json")]).tier, 3);
+});
+
+test("a card file beside an upload counts as used when its photo is used with real alt text", () => {
+  const used = usedAs("/images/uploads/k3x9q2mz.webp", "A gold ring with an oval stone on a table");
+  const card = image("public/images/uploads/k3x9q2mz-card.webp", webp);
+  const ok = withRefs([card], { "public/images/uploads/k3x9q2mz-card.webp": used });
+  assert.deepEqual(ok.altProblems, []);
+  assert.deepEqual(ok.images[0].alts, ["A gold ring with an oval stone on a table"]);
+  const orphan = withRefs([card]);
+  assert.equal(orphan.altProblems.length, 1);
+  assert.match(orphan.altProblems[0].reason, /not used by any page or content file, and neither is the photo/);
+  const bad = withRefs([card], { "public/images/uploads/k3x9q2mz-card.webp": usedAs("/images/uploads/k3x9q2mz.webp", "photo") });
+  assert.match(bad.altProblems[0].reason, /says nothing/);
+});
+
+test("the card of a .jpg source counts too, and an image that only looks like a card must be used itself", () => {
+  const card = image("public/images/catalog/ring-1-card.webp", webp);
+  assert.deepEqual(withRefs([card], { "public/images/catalog/ring-1-card.webp": usedAs("/images/catalog/ring-1.jpg") }).altProblems, []);
+  assert.deepEqual(withRefs([card], { "public/images/catalog/ring-1-card.webp": usedAs("/images/catalog/ring-1-card.webp") }).altProblems, []);
+  assert.equal(withRefs([card], { "public/images/catalog/ring-1-card.webp": usedAs("/images/catalog/other.webp") }).altProblems.length, 1);
+});
+
+test("a card file still follows the type, size and metadata rules", () => {
+  const big = file("public/images/catalog/ring-1-card.webp", "A", { head: webp, size: 600 * 1024 });
+  const result = withRefs([big], { "public/images/catalog/ring-1-card.webp": usedAs("/images/catalog/ring-1.webp") });
+  assert.equal(result.imageProblems.length, 1);
+  assert.match(result.imageProblems[0].reason, /over the 500 KB limit/);
+});
+
+test("real git: a new draft piece with its photo and card passes; a card with no used photo fails", () => {
+  const good = inRepo(({ write }) => {
+    write("src/content/collections/catalog/oval-ring.json", `${JSON.stringify(ring(), null, 2)}\n`);
+    write("public/images/catalog/ring-1.webp", makeWebp());
+    write("public/images/catalog/ring-1-card.webp", makeWebp());
+  });
+  assert.equal(good.code, 0, good.report);
+  assert.match(good.report, /ring-1-card\.webp: alt "A gold ring with an oval stone on a table"/);
+  const orphan = inRepo(({ write }) => write("public/images/catalog/spare-card.webp", makeWebp()));
+  assert.equal(orphan.code, 1, orphan.report);
+  assert.match(orphan.report, /neither is the photo/);
+  const noAlt = inRepo(({ write }) => {
+    write("src/content/collections/catalog/oval-ring.json", `${JSON.stringify(ring({ photos: [{ src: "/images/catalog/ring-1.webp", alt: "photo" }] }), null, 2)}\n`);
+    write("public/images/catalog/ring-1.webp", makeWebp());
+    write("public/images/catalog/ring-1-card.webp", makeWebp());
+  });
+  assert.equal(noAlt.code, 1, noAlt.report);
+});
+
+// ---- booking: the settings file is tier 1 like gift-cards.json ------------------------------------------------------------
+
+test("booking.json is a settings file: tier 1 to edit, tier 3 to delete", () => {
+  assert.equal(run([file("src/content/booking.json")]).tier, 1);
+  assert.equal(run([file("src/content/booking.json", "D")]).tier, 3);
+});
+
+test("real git: a valid edit of booking.json (a closed range, a notice) passes in strict mode", () => {
+  const booking = JSON.parse(readFileSync(new URL("../src/content/booking.json", import.meta.url), "utf8"));
+  booking.hours.noticeHours = 72;
+  booking.hours.closed = [{ from: "2026-12-24", to: "2027-01-02" }];
+  const { code, report } = inRepo(({ write }) => write("src/content/booking.json", `${JSON.stringify(booking, null, 2)}\n`));
+  assert.equal(code, 0, report);
+  assert.match(report, /Tier 1/);
+});
+
+test("real git: turning taking on while the calendar is not connected fails, with the plain reason", () => {
+  const booking = JSON.parse(readFileSync(new URL("../src/content/booking.json", import.meta.url), "utf8"));
+  booking.taking = true;
+  const { code, report } = inRepo(({ write }) => write("src/content/booking.json", `${JSON.stringify(booking, null, 2)}\n`));
+  assert.equal(code, 1, report);
+  assert.match(report, /Booking cannot be turned on yet: the calendar is not connected/);
 });

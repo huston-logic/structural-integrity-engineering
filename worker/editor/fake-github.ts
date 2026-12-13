@@ -1,5 +1,6 @@
 import type { CheckRun, CommitFile, GitHub, Pull, TreeEntry } from "./github.ts";
 import { GitHubError } from "./github.ts";
+import { siteForm } from "./site-form.ts";
 
 /** In-memory GitHub for the editor's tests. Commits are maps of path -> content; nothing touches the network. */
 
@@ -57,7 +58,7 @@ export class FakeGitHub implements GitHub {
   private clock = Date.parse("2026-01-01T00:00:00.000Z");
 
   constructor(files: Record<string, string>) {
-    this.branches.set("main", this.addCommit({ ...files }, null, "initial"));
+    this.branches.set("main", this.addCommit(siteForm(files), null, "initial"));
   }
 
   get pulls(): readonly Pull[] {
@@ -83,6 +84,11 @@ export class FakeGitHub implements GitHub {
     const sha = this.addCommit(next, this.mainSha(), `squash #${number}`);
     this.branches.set("main", sha);
     record.pull = { ...record.pull, state: "closed", merged: true, headSha: this.headSha(record), mergedAt: this.tick(), closedAt: this.tick(), mergeCommitSha: sha };
+  }
+
+  /** Test support: a commit straight onto main (a change made another way, such as by chat), with these files changed. */
+  commitToMain(changes: Record<string, string>): void {
+    this.branches.set("main", this.addCommit({ ...this.commitFiles(this.mainSha()), ...siteForm(changes) }, this.mainSha(), "direct"));
   }
 
   /** True once auto-merge was switched on for the pull request. */
