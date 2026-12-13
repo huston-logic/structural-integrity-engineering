@@ -200,3 +200,54 @@ items, built inline on Sonnet with a Haiku scout. Plan: `docs/superpowers/plans/
 | Commits | 6 |
 | Time in checks | about 8 minutes (3 full checks through the commit hook, 3 Playwright runs, one Lighthouse run of about 3 minutes) |
 | Time waiting on CI | not waited on; the PR is left for Grant's review |
+
+## Last runs moved from STATUS.md by the 2026-12-13 "Catch up to the template again" run, unchanged
+
+### Last run
+
+**Catch up to the template, 2026-11-25 to 26** (process run, one PR per feature area, each merged before the next).
+Plan: `docs/superpowers/plans/2026-11-25-catch-up-to-template.md`. Opus planned and reviewed, Sonnet implemented, Haiku read.
+Each step copied the template as it was when that feature merged, because the template's main stacks all five features.
+
+- #21 Pages as blocks (template eb7f06c): 8 page files, 20 site blocks, the block library, content and design checks.
+- #22 Hosting docs and the Pipeline destination (#27, #28), moved ahead of the editor because the editor builds on it.
+- #23 Site editor (603643a), off. New runtime dependency `@cloudflare/workers-oauth-provider` 1.2.4 (exact, 35 days old).
+- #24 Uploads and photos (8bbc73b), off.
+- #25 Collections, business details and notice (0cb5018), with the brief's "Move content" step; brand stopped (fixed).
+- #26 Forms and downloads (8c49fcd) and #34; Dylan's contact form unchanged. CI's `a11y` failed once: a review fix had
+  taken the error description off the form block's choice buttons, which the template's test requires; reverted.
+- #27 This STATUS.md.
+- Gate on every step: pixel-identical screenshots of every page at 390 and 1440 against a build of main (the 404 shot
+  separately in step 1); no tolerance used. Reviews once per PR (code, security, accessibility), all findings fixed.
+- Judgment calls: steps run in the template's order (brief step 5 became the second PR; step 2 folded into the collections
+  PR); screenshots taken with the GPU off so a page compared with itself is identical; the line drawings draw by a
+  transition instead of a stroke keyframe (same timing) because `check:design` allows only opacity and transform; the
+  library blocks read Dusk through a token map, with dark cards and a dark form panel where the template's light ones
+  failed contrast; site blocks stay as they are, so an uploaded photo goes only in the template's photo blocks for now.
+- Off-brand on `/blocks` (preview only): the video placeholder fades dark to light; the template's example photos are cool
+  blue still lifes; native checkboxes in the form block are grey squares.
+
+| Measure | Result |
+|---|---|
+| Wall-clock time | about 3 hours 30 minutes (23:28 to about 03:00 Pacific) |
+| Commits | 27 (6, 4, 3, 3, 5, 5 on the six ports, 1 here) |
+| Time in checks | about 45 minutes, estimated: a cold build, a before and after screenshot gate and a full `npm run check` per port, plus review-fix reruns |
+| Time waiting on CI | about 52 minutes: 6 to 7 minutes per PR, 12 minutes on #26 (one `a11y` failure, fixed at its cause) and about 7 on #27 |
+### Last run
+
+**Dylan's feedback, 2026-12-11** (site change run, one branch `feat/dylan-feedback`, one PR #35, auto-merge queued).
+Plan: `docs/superpowers/plans/2026-12-11-dylan-feedback.md`. Built inline; Haiku mapped the code and wrote the docs.
+
+- Drawings off the photos (home, Services, three service pages), About and Contact trimmed and boxed to fit; home figures
+  removed (`figures-and-reasons` takes 0 to 3); every copy change of the brief; Glazing "What we need to start"; Services
+  photo (Lucas Kepner, Unsplash); footer toggle (`FooterSubmenu`, new test `tests/a11y/footer.spec.ts`); new logo and icons.
+- Checks pass (Lighthouse on 9 pages; the a11y suite in Google Chrome, A5). Reviews and critique: all findings fixed.
+- Judgment calls: a `deep` variant for How we work (Services alternates); Glazing's new section shares a deep band with
+  the teaser; the open-FAQ a11y scan moved to `/blocks` (every rule on); rebased on main before the first push.
+
+| Measure | Result |
+|---|---|
+| Wall-clock time | about 40 minutes to the PR (12:40 to 13:16 Pacific), plus the CI wait |
+| Commits | 9 (drawings, copy, photo, footer, logo, docs, review fixes, drawing boxes, this file) |
+| Time in checks | about 12 minutes: 8 `check:fast` runs (about 30 s each), 3 full checks, 3 builds, Lighthouse (about 4 minutes), the a11y suite twice, the change report (about 2 minutes) |
+| Time waiting on CI | not measured when this was written: PR #35's checks started at 13:15; auto-merge merges when all are green |
