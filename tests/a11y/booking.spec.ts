@@ -129,7 +129,14 @@ async function pickTime(section: Locator) {
 }
 
 async function chooseService(flow: Locator, name: string) {
-  await flow.getByRole("radio", { name: new RegExp(`^${name}`) }).check({ force: true });
+  const radio = flow.getByRole("radio", { name: new RegExp(`^${name}`) });
+  // The flow is a client component: a choice made before it hydrates is lost on a busy machine, so choose until the flow answers
+  // it (its days, or the message that times could not be read).
+  const answered = flow.getByRole("group", { name: words.dayGroupLegend }).first().or(flow.getByText(words.timesFailed));
+  await expect(async () => {
+    await radio.check({ force: true });
+    await expect(answered).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
 }
 
 async function fillDetails(flow: Locator) {
