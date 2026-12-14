@@ -251,3 +251,28 @@ Plan: `docs/superpowers/plans/2026-12-11-dylan-feedback.md`. Built inline; Haiku
 | Commits | 9 (drawings, copy, photo, footer, logo, docs, review fixes, drawing boxes, this file) |
 | Time in checks | about 12 minutes: 8 `check:fast` runs (about 30 s each), 3 full checks, 3 builds, Lighthouse (about 4 minutes), the a11y suite twice, the change report (about 2 minutes) |
 | Time waiting on CI | not measured when this was written: PR #35's checks started at 13:15; auto-merge merges when all are green |
+
+## Record: moved from STATUS.md on 2026-12-14 (unchanged)
+
+## Last run
+
+**Catch up to the template again, 2026-12-13** (site change run, one branch, one PR opened by the run lead). Opus 5.5 lead; a Sonnet
+implementer did the port: the template's changes from 8c49fcd to its PR #83 (503 files added, 187 changed) three-way merged into this
+site, each of this site's differences resolved in `docs/SITE-DIFFERENCES.md` (D1, D2, D10, D11 rewritten; D14a, D15, D16 added).
+
+- **Proof:** a production build of this branch against one of `main`: every page identical at 390 and 1440 wide with
+  `npm run report:changes -- --all` and `npm run compare:screens` (9 pages, exact, no tolerance; the 404 is unchanged markup); the HTML
+  differs only in script and chunk references and one `height` attribute (D10). Added CSS is only the template's inert rules.
+- **Checks:** `npm run check` passes; `npm run build:launch` stops at the same 27 placeholders as `main`. **The a11y suite does not pass yet** (G.4):
+  every scan of a real page, the 404, the footer, the navigation and the owner page passes; the template's new specs for off features do not.
+- **Judgment calls:** `brand.json` is the template's default, not Dusk (its contrast rules would refuse Dusk); lead-source capture left
+  out (D15); the template's example pages copied for the 30 sample asks (D16); `check:design` skips the 400 to 700 weight rule while
+  `fixedBrand` is true (Manrope's weight 300); `seo.ts` reads the business name from `business.json` and the 404 copy moved to
+  `not-found.ts` so no browser file carries `site.config.ts` (the template's new build check).
+
+| Measure | Result |
+|---|---|
+| Wall-clock time | about 1 hour 30 minutes of implementer time |
+| Commits | see the PR (the port is one branch of a few commits; the merge was done file by file, so only the last is a green commit) |
+| Time in checks | about 25 minutes: the full check twice, five production builds, the screenshot gate, the a11y suite |
+| Time waiting on CI | not measured here; the run lead opens the PR |
