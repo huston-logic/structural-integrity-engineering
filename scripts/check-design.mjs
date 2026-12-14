@@ -2,9 +2,14 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { cssMotionProblems, designProblems, motionDeclarationProblems } from "./design-rules.mjs";
+import { cssMotionProblems, cssWeightProblems, designProblems, motionDeclarationProblems } from "./design-rules.mjs";
 
 const root = process.cwd();
+// A fixed-brand site's own src/lib/fonts.ts decides which weights load (docs/SITE-DIFFERENCES.md, D11): this site's Manrope is one
+// variable file, so the big figures' weight 300 loads and is allowed. The template's 400 to 700 rule applies to every other site.
+const { siteConfig } = await import(pathToFileURL(join(root, "site.config.ts")).href);
+const ownFonts = siteConfig.fixedBrand === true;
+const weightRule = (problem) => ownFonts && /font weight the design does not load/.test(problem);
 const SCAN_DIRS = ["src/components/hl", "src/blocks", "src/site-blocks"];
 const CSS_FILES = ["src/app/hl.css", "src/app/globals.css"];
 
@@ -20,7 +25,7 @@ function tsxFiles(dir) {
 const problems = [];
 for (const dir of SCAN_DIRS) {
   for (const file of tsxFiles(join(root, dir))) {
-    problems.push(...designProblems(relative(root, file).split(sep).join("/"), readFileSync(file, "utf8")));
+    problems.push(...designProblems(relative(root, file).split(sep).join("/"), readFileSync(file, "utf8")).filter((p) => !weightRule(p)));
   }
 }
 
@@ -29,6 +34,7 @@ for (const file of CSS_FILES) {
   const css = readFileSync(join(root, file), "utf8");
   allCss += `${css}\n`;
   problems.push(...cssMotionProblems(css).filter((p) => !p.startsWith("the prefers-reduced-motion")).map((p) => `${file}: ${p}`));
+  if (!ownFonts) problems.push(...cssWeightProblems(css).map((p) => `${file}: ${p}`));
 }
 // The reduced-motion switch lives in hl.css; globals.css only has to leave it alone.
 if (cssMotionProblems(readFileSync(join(root, "src/app/hl.css"), "utf8")).some((p) => p.startsWith("the prefers-reduced-motion"))) {

@@ -9,11 +9,20 @@ import { collections } from "../src/collections/definitions.ts";
 import { CONTRAST_PAIRS } from "../src/brand/contrast-pairs.ts";
 import { COMPANION_TOKENS } from "../src/brand/derive.ts";
 import { CURATED_FONTS, FONT_ROLES } from "../src/brand/fonts.ts";
+import {
+  ADD_MAX, ADD_MIN, CHOICE_LABEL_MAX, CURRENCIES, FILTER_LABEL_MAX, FILTER_NAME_MAX, GROUP_NAME_MAX, ITEM_WORD_MAX, MAX_CHOICES, MAX_FILTERS, MAX_FILTER_VALUES,
+  MAX_GROUPS, MIN_CHOICES, MULTIPLY_DECIMALS, MULTIPLY_MAX, MULTIPLY_MIN, NOTE_MAX, PER_PERSON_AMOUNT_MAX, PER_PERSON_LABEL_MAX, PER_PERSON_LIMIT_MAX, PRICE_MAX,
+  ROUNDING_STEPS, SPREAD_MAX,
+} from "../src/catalog/schema.ts";
+import { BRAND_FIXED_MESSAGE } from "../src/settings/brand-fixed.ts";
+import { siteConfig } from "../site.config.ts";
 import { LOGO_MAX_RATIO, LOGO_MIN_HEIGHT, LOGO_MIN_WIDTH } from "../src/settings/brand.ts";
 import { SOCIAL_NETWORKS, WEEKDAYS } from "../src/settings/business.ts";
-import { BRAND_FIXED, BRAND_FIXED_MESSAGE } from "../src/settings/names.ts";
-import { BOOKING_LINK, CONTACT_PATH, GENERIC_ALT_WORDS, MENU_PLACES, REQUIRED_LIVE, RESERVED_PATHS } from "../src/blocks/schema.ts";
+import { ACTION_STYLES, BOOKING_LINK, CONTACT_PATH, GENERIC_ALT_WORDS, MENU_PLACES, REQUIRED_LIVE, RESERVED_PATHS } from "../src/blocks/schema.ts";
 import { DESCRIPTION_MAX, MAX_BLOCKS, MAX_HEADER_LINKS, MENU_LABEL_MAX, PAGE_KEYS, TITLE_MAX } from "../src/blocks/validate.ts";
+
+/** Brand is fixed on this site (docs/SITE-DIFFERENCES.md, D11): the catalog says so instead of listing colors, fonts and logo rules. */
+const BRAND_FIXED = siteConfig.fixedBrand === true;
 
 export const JSON_FILE = "docs/blocks.json";
 export const MARKDOWN_FILE = "docs/BLOCKS.md";
@@ -27,7 +36,7 @@ const audioNames = audioProviders.map((p) => p.name);
 
 export function pageRules() {
   return {
-    pageFile: "One file per page in src/content/pages/. home.json is the home page (/); every other file is named after its path (about-us.json is /about-us); for a path with two levels the / is written as -- (services--glazing.json is /services/glazing). Paths are lowercase words joined by hyphens, one or two levels deep, and each is used once.",
+    pageFile: "One file per page in src/content/pages/. home.json is the home page (/); every other file is named after its path (services.json is /services; services--residential.json is /services/residential, a page under another). Paths are lowercase words joined by hyphens, one or two levels deep, and each is used once. A two-level path cannot start with /blog, the catalog page or another address the site keeps, and the catalog block stays on a one-level page.",
     pageKeys: PAGE_KEYS.map((key) => ({ key, ...pageKeyRule(key) })),
     menuKeys: [
       { key: "label", required: true, rule: `The words in the menu, 1 to ${MENU_LABEL_MAX} characters.` },
@@ -38,7 +47,8 @@ export function pageRules() {
       { key: "type", required: true, rule: "The name of a block in this catalog." },
       { key: "variant", required: false, rule: "One of the block's variants; the first is used when it is left out." },
       { key: "anchor", required: false, rule: "A lowercase name (letters, digits, hyphens; starts with a letter; at most 40 characters) that links can point to as /page#name. Unique on the page." },
-      { key: "content", required: true, rule: "The block's fields, as listed in its entry." },
+      { key: "hidden", required: false, rule: "true hides the section: it stays in the file but visitors do not get it. Leave it out to show the section. Set it with a set on /blocks/<index>/hidden (null shows it again). The editor never hides the page's first section or the contact form." },
+      { key: "content", required: true, rule: "The block's fields, as listed in its entry. Any entry of a list of objects may also have \"hidden\": true, which keeps it in the file but not on the page (a list still needs its minimum of entries that are not hidden)." },
     ],
     status: {
       live: "The page is built, listed in the menu places it asks for, and in the sitemap.",
@@ -91,7 +101,7 @@ export function pageRules() {
 function pageKeyRule(key) {
   switch (key) {
     case "path":
-      return { required: true, rule: "\"/\" or a one-segment path like \"/services\". Must match the file name." };
+      return { required: true, rule: "\"/\", a one-level path like \"/services\" or a two-level path like \"/services/residential\". Must match the file name." };
     case "title":
       return { required: true, rule: `The page's search-result title, 1 to ${TITLE_MAX} characters.` };
     case "description":
@@ -175,7 +185,7 @@ export function buildCollections() {
     slug: "Lowercase words and digits joined by hyphens, 1 to 60 characters. It is the file name and, for a post, the address (/blog/<slug>).",
     status: "Every item has a status: draft (built only outside production), live, or archived (never shown, never deleted).",
     fields: Object.entries(c.fields).map(([n, f]) => describeField(n, f)),
-    sort: c.sort === "date" ? "Newest date first." : "By the item's order number (lower first), then by its name.",
+    sort: c.sort === "date" ? "Newest date first." : c.sort === "start" ? "Soonest start first." : "By the item's order number (lower first), then by its name.",
     labelField: c.labelField,
     example: { status: c.example[0].status, ...c.example[0].data },
   }));
@@ -228,6 +238,44 @@ export function buildSettings(brandFixed = BRAND_FIXED) {
         { name: "endsOn", required: true, rule: "The last day it shows, YYYY-MM-DD, or null for no end date." },
       ],
     },
+    catalog: {
+      file: "src/content/catalog.json",
+      description: "The word for a catalog item and the filters visitors narrow the catalog by. Renaming a label never changes its id, so links from ads keep working.",
+      fields: [
+        { name: "itemWord", required: true, rule: `{ "singular", "plural" }: what one item and many items are called, for example "piece" and "pieces". Each 1 to ${ITEM_WORD_MAX} characters.` },
+        {
+          name: "filters",
+          required: true,
+          rule: `0 to ${MAX_FILTERS} filters, each { "id", "name", "values" }: the id is a slug (lowercase words and digits joined by hyphens, 1 to 40 characters, unique), the name is 1 to ${FILTER_NAME_MAX} characters, and "values" is 1 to ${MAX_FILTER_VALUES} of { "id", "label" } (a slug id, a label of 1 to ${FILTER_LABEL_MAX} characters). A value or filter a live item uses cannot be removed. [] for none.`,
+        },
+      ],
+    },
+    pricing: {
+      file: "src/content/pricing.json",
+      description: "The pricing table every catalog estimate comes from: currency, rounding, option groups, an optional per-person fee, exact prices and added amounts. Owners enter numbers only, never formulas.",
+      fields: [
+        { name: "currency", required: true, rule: `One of ${CURRENCIES.join(", ")}.` },
+        { name: "rounding", required: true, rule: `The step shown prices round to: ${ROUNDING_STEPS.join(", ")}.` },
+        { name: "spread", required: true, rule: `A whole percent from 0 to ${SPREAD_MAX} that widens every range.` },
+        { name: "note", required: true, rule: `The sentence shown beside every estimate, 1 to ${NOTE_MAX} characters.` },
+        {
+          name: "groups",
+          required: true,
+          rule: `0 to ${MAX_GROUPS} option groups, each { "id", "name" (1 to ${GROUP_NAME_MAX} characters), "choices" }. A group has ${MIN_CHOICES} to ${MAX_CHOICES} choices, each { "id", "label" (1 to ${CHOICE_LABEL_MAX} characters) } and exactly one of "add" (a whole number from ${ADD_MIN} to ${ADD_MAX}) or "multiply" (${MULTIPLY_MIN} to ${MULTIPLY_MAX}, at most ${MULTIPLY_DECIMALS} decimals). The first choice is the default.`,
+        },
+        { name: "perPerson", required: true, rule: `null, or { "label" (1 to ${PER_PERSON_LABEL_MAX} characters), "amount" (a whole number from 0 to ${PER_PERSON_AMOUNT_MAX}), "min", "max" (1 to ${PER_PERSON_LIMIT_MAX}, min not above max) }.` },
+        {
+          name: "exact",
+          required: true,
+          rule: `Item slug, then option group id, then choice id, then a whole amount from 0 to ${PRICE_MAX}: an exact price that replaces the item's base price when that choice is picked. Only one group per item may have exact prices, and the item must use that group.`,
+        },
+        {
+          name: "amounts",
+          required: false,
+          rule: `Optional (no key means none). Item slug, then option group id, then choice id, then a whole amount from 0 to ${PRICE_MAX} that is added to the item's base price when that choice is picked; the group's own add or multiply is then not used for that item. A piece may have amounts for any number of its groups (an estimate is the base plus one amount per such group), must have an amount for every choice it sells and for the group's first choice (unless archived), and may not have both exact prices and amounts for one group.`,
+        },
+      ],
+    },
   };
 }
 
@@ -273,7 +321,7 @@ function limitsWords(f) {
     case "text":
       return f.min !== undefined ? `${f.min} to ${f.max} characters` : `up to ${f.max} characters`;
     case "action":
-      return `button words up to ${f.labelMax} characters, and a link`;
+      return `button words up to ${f.labelMax} characters, a link, and optionally its look (${ACTION_STYLES.join(" or ")})`;
     case "link":
       return "a link (see Page rules)";
     case "image":
@@ -282,12 +330,22 @@ function limitsWords(f) {
       return `a ${providerNames.join(" or ")} address`;
     case "date":
       return "a date, YYYY-MM-DD";
+    case "datetime":
+      return "a date and a time, YYYY-MM-DDTHH:MM, in the site's time zone";
     case "number":
       return `a whole number from ${f.min} to ${f.max}`;
     case "audio":
       return `a ${audioNames.join(" or ")} episode link`;
     case "form":
-      return "the id of a live form (never the contact form)";
+      return "the id of a live form (never the contact form or the quote form)";
+    case "price":
+      return 'a low and a high in whole currency units (0 to 10,000,000, low not above high), or "ask" for price on request';
+    case "filter-values":
+      return "filter ids from src/content/catalog.json, each with 1 to 6 of that filter's value ids";
+    case "option-groups":
+      return "up to 4 option group ids from src/content/pricing.json";
+    case "catalog-item":
+      return "the slug of a live catalog piece";
     case "body":
       return `up to ${f.maxParts} parts and ${f.maxChars} characters: headings, paragraphs, lists, quotes and photos`;
     case "boolean":
@@ -373,28 +431,22 @@ function settingRows(fields) {
 }
 
 function settingsMarkdown(settings) {
-  const { business, brand, notice } = settings;
-  const lines = [
-    "## Settings",
-    "",
-    brand.fixed
-      ? "Two files hold the site-wide settings. Each is one JSON object and is checked by `npm run check:content`. The brand is not a setting on this site."
-      : "Three files hold the site-wide settings. Each is one JSON object and is checked by `npm run check:content`.",
-    "",
-  ];
+  const { business, brand, notice, catalog, pricing } = settings;
+  const lines = ["## Settings", "", "Five files hold the site-wide settings. Each is one JSON object and is checked by `npm run check:content`.", ""];
   lines.push(`### Business (\`${business.file}\`)`, "", business.description, "", ...settingRows(business.fields), "");
   if (brand.fixed) {
     lines.push("### Brand", "", brand.description, "");
-    lines.push(`### Notice (\`${notice.file}\`)`, "", notice.description, "", ...settingRows(notice.fields), "");
-    return lines;
+  } else {
+    lines.push(`### Brand (\`${brand.file}\`)`, "", brand.description, "");
+    lines.push("**Colors** (`colors`, each written as `#rrggbb`):", "");
+    for (const r of brand.colorRoles) lines.push(`- **${r.role}:** ${r.tokens.map((t) => `\`${t}\``).join(", ")}. ${r.rule}`);
+    lines.push("", `**Contrast rule.** ${brand.contrastRule}`, "", `**Fonts** (\`fonts\`). ${brand.fontRule}`, "");
+    for (const [role, list] of Object.entries(brand.fonts)) lines.push(`- \`${role}\`: ${list.map((f) => `${f.id}${f.label !== f.id ? ` (${f.label})` : ""}`).join(", ")}`);
+    lines.push("", `**Logo** (\`logo\`). ${brand.logo.rule}`, "");
   }
-  lines.push(`### Brand (\`${brand.file}\`)`, "", brand.description, "");
-  lines.push("**Colors** (`colors`, each written as `#rrggbb`):", "");
-  for (const r of brand.colorRoles) lines.push(`- **${r.role}:** ${r.tokens.map((t) => `\`${t}\``).join(", ")}. ${r.rule}`);
-  lines.push("", `**Contrast rule.** ${brand.contrastRule}`, "", `**Fonts** (\`fonts\`). ${brand.fontRule}`, "");
-  for (const [role, list] of Object.entries(brand.fonts)) lines.push(`- \`${role}\`: ${list.map((f) => `${f.id}${f.label !== f.id ? ` (${f.label})` : ""}`).join(", ")}`);
-  lines.push("", `**Logo** (\`logo\`). ${brand.logo.rule}`, "");
   lines.push(`### Notice (\`${notice.file}\`)`, "", notice.description, "", ...settingRows(notice.fields), "");
+  lines.push(`### Catalog (\`${catalog.file}\`)`, "", catalog.description, "", ...settingRows(catalog.fields), "");
+  lines.push(`### Pricing (\`${pricing.file}\`)`, "", pricing.description, "", ...settingRows(pricing.fields), "");
   return lines;
 }
 
@@ -410,6 +462,29 @@ export function renderBlocksMarkdown(catalog) {
     "",
     "A page is one file in `src/content/pages/` with an ordered list of blocks. Each block is a designed section: pick a",
     "type, optionally a variant, and fill in its content.",
+    "",
+    "An image the owner can change in Edit mode must be an `image` field in the block's definition, rendered through the",
+    "field marker. An image written into a component is part of the design and the owner cannot change it;",
+    "`npm run report:fixed-images` lists those after a build.",
+    "",
+    "Some sections draw a made-up screen or card as part of their design, with example names and words in it. Words an owner",
+    "may want to change must be content fields in the block's definition, so they can be tapped in Edit mode and asked about.",
+    "Words that are only decoration (never read as content) stay in the design. The same report lists the words drawn inside",
+    "a section's picture that no field marks.",
+    "",
+    "**Edit mode marks.** A field's mark (`field(pointer)`) goes on the element that holds exactly that field's words or",
+    "picture and nothing else. Never put a mark on a card, on a link that wraps a card, or on any element that also holds other",
+    "text or another mark: the editor picks the innermost marked thing under a tap, so a mark on a wrapper makes the words inside",
+    "it unreachable, or makes a heading in a card read as the button around it. A link around a card carries no mark; its address",
+    "is the link field. A button's label is marked on the label's own span (`Button` and `TextLink` do this), and a block draws its",
+    "action through `ActionLink`, which reads the owner's choice of button look (the action's optional `style`). `npm run report:marks`",
+    "lists marks that wrap another mark or words that are not their own field, and text fields no element in the `/blocks`",
+    "showcase marks.",
+    "",
+    "Repeated items are a list. Any items a block repeats (steps, cards, bullets, questions, logos, paragraphs) are one list field",
+    "of objects, never numbered fields (`step1`, `step2`) and never a list of plain words. The owner can then add to the list, take",
+    "from it, move an item up or down and hide an item or the whole section, all by tapping, with no AI. A hidden section or item",
+    "stays in the file with `hidden: true` and visitors do not get it. `npm run report:lists` lists every block that breaks this.",
     "",
     ...pageRulesMarkdown(catalog.pageRules),
     ...collectionsMarkdown(catalog.collections),

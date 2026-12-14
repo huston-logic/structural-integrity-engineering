@@ -13,7 +13,7 @@ export const splitListDefinition = defineBlock({
       label: "Points",
       min: 1,
       max: 10,
-      of: { kind: "text", label: "Point", max: 240 },
+      of: { kind: "object", label: "Point", fields: { text: { kind: "text", label: "Point", max: 240 } } },
     },
   },
   variants: [
@@ -25,9 +25,9 @@ export const splitListDefinition = defineBlock({
   example: {
     heading: "Who we serve",
     items: [
-      "Architects looking for coordinated structural sets that fit the design intent.",
-      "Homeowners who need reliable engineering for remodels, additions or new homes.",
-      "Builders and contractors who value quick responses, clear drawings and practical field solutions.",
+      { text: "Architects looking for coordinated structural sets that fit the design intent." },
+      { text: "Homeowners who need reliable engineering for remodels, additions or new homes." },
+      { text: "Builders and contractors who value quick responses, clear drawings and practical field solutions." },
     ],
   },
 });

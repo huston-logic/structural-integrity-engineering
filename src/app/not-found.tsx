@@ -3,7 +3,7 @@ import { Button } from "@/components/hl/Button";
 import { PageHero } from "@/components/hl/PageHero";
 import { TextLink } from "@/components/hl/TextLink";
 import { SiteChrome } from "@/components/layout/SiteChrome";
-import { notFound } from "@/content/contact";
+import { notFound } from "@/content/not-found";
 import { requestQuote } from "@/content/nav";
 
 export const metadata: Metadata = {

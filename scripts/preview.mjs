@@ -1,4 +1,4 @@
-// Tiny static server for the exported site in ./out (mimics Cloudflare clean URLs, 404.html and text compression).
+// Tiny static server for the exported site in ./out (mimics Cloudflare Pages clean URLs + 404.html).
 // Run directly (`npm run preview`) it serves ./out. scripts/change-report.mjs imports startPreviewServer to serve a
 // before and an after build side by side.
 import { createServer } from "node:http";
@@ -6,10 +6,6 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-
-// Cloudflare (like `next start`) compresses text responses. Without this, Lighthouse in CI measures about 3x the bytes
-// real visitors download, and photo-LCP pages fail the performance threshold for that reason alone.
-const compressible = new Set([".html", ".css", ".js", ".json", ".txt", ".xml", ".svg"]);
 
 const defaultOutDir = new URL("../out", import.meta.url).pathname;
 const defaultPort = Number(process.env.PORT ?? 4822);
@@ -28,6 +24,7 @@ const types = {
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
 };
+const compressible = /\.(html|css|js|json|txt|xml|svg)$/;
 
 // Apply the site-wide `/*` block of _headers so CSP problems show up locally, not only on Cloudflare, plus blocks for
 // one exact path (such as a downloadable file). Wildcard paths other than `/*` and absolute-URL blocks are skipped.
@@ -60,8 +57,21 @@ function resolveFile(outDir, pathname) {
   return null;
 }
 
-/** Starts the server. `port: 0` picks a free port. Resolves to { port, close() } once it is listening. */
-export function startPreviewServer({ outDir = defaultOutDir, port = defaultPort } = {}) {
+/**
+ * Starts the server. `port: 0` picks a free port. `host` defaults to every address; tests pass "127.0.0.1" so the port
+ * they connect to cannot be one another process holds on 127.0.0.1 only. Resolves to { port, close() } once listening.
+ */
+/** Gzipped bytes of a file, kept per path while its bytes stay the same. */
+const zipCache = new Map();
+function zippedOnce(path, body) {
+  const held = zipCache.get(path);
+  if (held && held.body.equals(body)) return held.zipped;
+  const zipped = gzipSync(body);
+  zipCache.set(path, { body, zipped });
+  return zipped;
+}
+
+export function startPreviewServer({ outDir = defaultOutDir, port = defaultPort, host = undefined } = {}) {
   const headerBlocks = loadHeaderBlocks(outDir);
   const server = createServer((req, res) => {
     const { pathname } = new URL(req.url ?? "/", "http://localhost");
@@ -72,20 +82,26 @@ export function startPreviewServer({ outDir = defaultOutDir, port = defaultPort 
       res.writeHead(500).end("Run `npm run build` first.");
       return;
     }
-    const gzip = compressible.has(extname(target)) && /\bgzip\b/.test(req.headers["accept-encoding"] ?? "");
+    // Cloudflare compresses text files on the live site; the Lighthouse check measures this server, so it does too
+    // (docs/PROCESS.md rule 17). Images and fonts are already compressed and are sent as they are.
+    const body = readFileSync(target);
+    const canZip = compressible.test(target);
+    const zip = canZip && /\bgzip\b/.test(req.headers["accept-encoding"] ?? "");
+    // The a11y run loads the same files hundreds of times on a busy runner: each file is compressed once, and again only when
+    // its bytes change (a rebuild), so the answer is the same as compressing it every time.
+    const zipped = zip ? zippedOnce(target, body) : null;
     res.writeHead(status, {
       ...headerBlocks["/*"],
       "content-type": types[extname(target)] ?? "application/octet-stream",
-      // Vary on every compressible file, gzipped or not, as Cloudflare does (a cache must not hand the plain copy to a gzip browser).
-      ...(compressible.has(extname(target)) ? { vary: "Accept-Encoding" } : undefined),
-      ...(gzip ? { "content-encoding": "gzip" } : undefined),
       ...(file ? headerBlocks[pathname] : undefined),
+      ...(canZip ? { vary: "Accept-Encoding" } : {}),
+      ...(zip ? { "content-encoding": "gzip" } : {}),
     });
-    res.end(gzip ? gzipSync(readFileSync(target)) : readFileSync(target));
+    res.end(zipped ?? body);
   });
   return new Promise((resolve, reject) => {
     server.once("error", reject);
-    server.listen(port, () => {
+    server.listen(port, host, () => {
       resolve({ port: server.address().port, close: () => new Promise((done) => server.close(done)) });
     });
   });

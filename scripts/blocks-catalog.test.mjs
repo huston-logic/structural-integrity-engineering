@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CONTACT_PATH, defineBlock } from "../src/blocks/schema.ts";
-import { BRAND_FIXED_MESSAGE } from "../src/settings/names.ts";
+import { BRAND_FIXED_MESSAGE } from "../src/settings/brand-fixed.ts";
 import {
   END_MARKER,
   LANES_FILE,
@@ -193,7 +193,7 @@ test("the new field kinds are described in plain words with their limits", () =>
 
 test("the catalog has a Collections section: every kind with fields, limits, sort and an example", () => {
   const catalog = buildCatalog([hero]);
-  assert.deepEqual(catalog.collections.map((c) => c.kind), ["posts", "videos", "episodes", "testimonials", "team"]);
+  assert.deepEqual(catalog.collections.map((c) => c.kind), ["posts", "videos", "episodes", "testimonials", "team", "catalog", "events"]);
   const posts = catalog.collections[0];
   assert.match(posts.sort, /Newest date first/);
   assert.equal(posts.fields.find((f) => f.name === "body").kind, "body");
@@ -224,12 +224,17 @@ test("the catalog has a Settings section: business, brand (roles, contrast, font
   assert.match(md, /\*\*Contrast rule\.\*\*/);
   assert.match(md, /^- `display`: outfit \(Outfit\)|^- `display`: outfit, /m);
   assert.match(md, /^### Notice \(`src\/content\/notice\.json`\)$/m);
+  assert.deepEqual(catalog.settings.catalog.fields.map((f) => f.name), ["itemWord", "filters"]);
+  assert.deepEqual(catalog.settings.pricing.fields.map((f) => f.name), ["currency", "rounding", "spread", "note", "groups", "perPerson", "exact", "amounts"]);
+  assert.match(md, /^### Catalog \(`src\/content\/catalog\.json`\)$/m);
+  assert.match(md, /^### Pricing \(`src\/content\/pricing\.json`\)$/m);
+  assert.match(md, /0 to 7 filters/);
 });
 
 test("on this site brand is fixed: the Settings section says so and lists no colors, fonts or logo rules (D11)", () => {
   const catalog = buildCatalog([hero]);
   assert.deepEqual(catalog.settings.brand, { fixed: true, description: BRAND_FIXED_MESSAGE });
-  assert.deepEqual(Object.keys(catalog.settings), ["business", "brand", "notice"]);
+  assert.deepEqual(Object.keys(catalog.settings), ["business", "brand", "notice", "catalog", "pricing"]);
   const md = renderBlocksMarkdown(catalog);
   assert.match(md, /^### Business \(`src\/content\/business\.json`\)$/m);
   assert.match(md, /^### Brand$/m);

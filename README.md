@@ -20,6 +20,8 @@ Permanent architecture, security and content rules are in [`AGENTS.md`](./AGENTS
 | `/privacy` | Privacy policy (draft, needs review) |
 | `404` | Not found |
 
+Each page is one JSON file in `src/content/pages/` (`home.json` is `/`, `services.json` is `/services`, `services--residential.json` is `/services/residential`). It holds the title, description and blocks. To take a page down, set its `status` to `"archived"`; the file stays. See [docs/BLOCKS.md](docs/BLOCKS.md) for the blocks, [docs/EDITING-LANES.md](docs/EDITING-LANES.md) for what a client can change, and [docs/CONVERT-TO-BLOCKS.md](docs/CONVERT-TO-BLOCKS.md) for an older site.
+
 ## Develop
 
 Requires Node 22.19+ and npm 10 (`>=10.9.2 <11`; matches `engines` in package.json; CI uses Node 22 with npm 10.9.9). There is no `engine-strict`, so `npm install` and `npm ci` only warn under npm 11, but a lockfile written by npm 11 can fail CI. If your default npm is 11, put `npx --yes npm@10.9.9` in front of them.
@@ -38,7 +40,13 @@ npm run lint          # ESLint
 npm run typecheck     # tsc --noEmit for the site, then for the Worker (worker/tsconfig.json)
 npm run test:worker   # contact Worker tests (Node's built-in test runner; no network)
 npm run build         # static export to ./out, then scripts/finish-build.mjs (version stamp; /blocks only in non-production builds)
-npm run check         # lint + typecheck + test:worker + build
+npm run check:fast    # everything in check except the build
+npm run check:process # process caps and rules (docs/PROCESS.md, STATUS.md, plans, agent model:)
+npm run check:content # page files and blocks: links, limits, plain text, alt text (docs/BLOCKS.md)
+npm run check:design  # block styles use the design tokens only; motion rules
+npm run blocks:catalog  # regenerates docs/BLOCKS.md, docs/blocks.json and the section list in docs/EDITING-LANES.md
+npm run check         # check:fast, then build (the full check)
+npm run check:search -- example.com  # launch checklist D1 to D4 on a live site (robots.txt, sitemap, canonical tags, Organization data)
 ```
 
 CI runs the same checks on every pull request (`.github/workflows/ci.yml`).
@@ -127,6 +135,8 @@ npm run check:placeholders   # lists every unresolved item, exits 1 while any re
 npm run build:launch         # runs the gate, then builds
 ```
 
+Content for a feature that is off in `site.config.ts` is skipped and listed as skipped, with the reason: booking content while `booking` is `null`, gift card content while `payments` is `null` (the list is `FEATURE_CONTENT` in `scripts/check-placeholders.mjs`). Turn the feature on and its placeholders count again. Only a `[[...]]` inside a string counts, so a JSON value such as `[["09:00", "17:00"]]` is not a placeholder.
+
 The gate also fails while any flag in `decisionsConfirmed` (`src/content/site.ts`) is `false`: publish the Review price, line-art style. Set each to `true` once Dylan has confirmed the choice.
 
 Normal builds (and CI) allow placeholders so the site can be previewed. **Use `npm run build:launch` as the Cloudflare build command for the real launch** (see below) so a build with unresolved placeholders cannot go live.
@@ -153,6 +163,18 @@ Each URL prints `PASS` or `FAIL` with the reason. A URL passes only when the fir
 ### Scheduler and analytics are still placeholders
 
 The contact page has no scheduler column (the copy deck gives it none), and every "Book a free call" button points at `/contact-us` until `contact.schedulerUrl` is set in `site.config.ts`. With `contact.schedulerUrl: "none"` there is no book-a-call button anywhere. The automatic reply never has a booking link. If the scheduler is embedded in an iframe, add its origin to `frame-src` in `public/_headers`. Analytics is Cloudflare Web Analytics, which is cookieless: its two origins are in the CSP and the privacy page says so. Turn it on in the Cloudflare dashboard (nothing is added to the site's code).
+
+### Ad tracking origins (Content Security Policy)
+
+The ad tags are off until their IDs are set in `site.config.ts` (`tracking`). Then `npm run sync:config` adds only the origins that the set IDs need to `public/_headers`. The list is in `src/tracking/config.ts`. Each product adds these origins:
+
+| Product (when its ID is set) | script-src | img-src | connect-src | frame-src |
+|---|---|---|---|---|
+| Google Analytics 4 | `https://www.googletagmanager.com` | `https://www.googletagmanager.com`, `https://*.google-analytics.com` | `https://www.googletagmanager.com`, `https://*.google-analytics.com`, `https://*.analytics.google.com` | none |
+| Google Ads | `https://www.googletagmanager.com`, `https://www.googleadservices.com`, `https://www.google.com`, `https://googleads.g.doubleclick.net` | `https://www.googletagmanager.com`, `https://www.googleadservices.com`, `https://googleads.g.doubleclick.net`, `https://pagead2.googlesyndication.com`, `https://www.google.com` | the img-src list, plus `https://ad.doubleclick.net` | `https://www.googletagmanager.com` |
+| Meta Pixel | `https://connect.facebook.net` | `https://www.facebook.com` | `https://www.facebook.com`, `https://connect.facebook.net` | none |
+
+With no ID set, `public/_headers` is the same as before. Country Google domains (such as `www.google.co.uk`) are not listed; a site can add them with `csp.extraConnectSrc`. Google Signals is not allowed. Setup and tests are in [docs/TRACKING.md](docs/TRACKING.md).
 
 ## Contact form
 
@@ -264,6 +286,37 @@ npx wrangler dev --port 4823 --ip localhost --var SITE_ENV:development --var TUR
 
 (With the `service-account` writer, use `--var GOOGLE_SERVICE_ACCOUNT_KEY:x --var GOOGLE_SHEET_ID:x` instead of the last two. With the `"pipeline"` destination, use `--var INTAKE_SECRET:x` instead of the Sheet vars. In development mode nothing is sent or written, so the dummy values are never used.) This serves the built site and the Worker at http://localhost:4823 in development mode (also in `.claude/launch.json` as `worker`). On localhost the form uses Cloudflare's always-pass test site key. To see the "couldn't verify" error, use the always-fail secret `2x0000000000000000000000000000000AA`. These are Cloudflare's published test values, not secrets. A local `.dev.vars` file would also work and is git-ignored, but never put real keys in it.
 
+## Catalog and quotes
+
+A catalog is a set of pieces with photos, filters and price estimates. Huston Logic sets it up on a site, and the owner changes it by chat (see [docs/EDITING.md](docs/EDITING.md), "Catalog"). The files are one JSON file per piece in `src/content/collections/catalog/`, the filters in `src/content/catalog.json`, the pricing table in `src/content/pricing.json` and the quote form in `src/content/forms/quote.json` (id `quote`, live in the template). The catalog's photos are in `public/images/catalog/`, and each cover has a `-card.webp` file for the grid.
+
+**The quote endpoint.** `POST /api/forms/quote` takes the quote form's answers and a `selection`: the piece's slug, the choice for each option group, and the guest count when the piece takes one. It goes through the same layers as the other forms: same origin, size limit, rate limit (`quote:<ip>`), honeypot and Turnstile (action `form`). It refuses any key besides the answers, the selection, the honeypot and the token, so a posted price is refused, never read.
+
+**The Worker computes the estimate.** The Worker reads `/catalog.json` from the site's own static files through the `ASSETS` binding (the same deploy as the Worker). It refuses a missing or non-live piece, an option that the piece does not use, or a guest count out of range with 400 `malformed`. It works out the range with `src/catalog/price.ts`, and uses only that figure. If it cannot read `/catalog.json`, it refuses the request with 502 and logs `catalog_data_unavailable`, so the quote fails closed.
+
+**Where the quote goes.** The same destination as the other forms (`contact.destination`). The Sheet's `Forms` tab gets the same row as any form, with no new column and no Apps Script change. The Answers cell starts with `Piece: <name>`, `Link: <site url>/<page>/<slug>`, one `<group>: <choice>` line per option, `Guests: <n>` when it applies and `Estimate: <range>` (or `Price on request`), then the answers. The owner's email and the Pipeline message carry the same lines.
+
+**Scripts.**
+
+```bash
+npm run import:catalog -- <csv> <photos folder> <mapping.json> [--write]
+npm run fixture:catalog -- <n> <dir>
+```
+
+`import:catalog` loads a first set of pieces from a spreadsheet export. It is a dry run unless `--write` is given. The mapping file format and the steps are in [docs/EDITING.md](docs/EDITING.md), "Setting up a catalog on one site". `fixture:catalog` writes `<n>` generated pieces, the settings and a catalog page into a throwaway checkout (`<dir>`), to measure a build at size. Never run it in the real repo: its files are not content.
+
+## Payments and gift cards
+
+A site can sell gift cards. Money goes to the client's own Stripe or PayPal account, and the site never sees card details. Setup, the
+test walk, the go-live list and refunds are in [docs/PAYMENTS.md](docs/PAYMENTS.md). The owner's gift card settings are in
+[docs/EDITING.md](docs/EDITING.md), "Gift cards". Payments are off unless `payments` is set in `site.config.ts`.
+
+`scripts/fetch-certificate-fonts.mjs` is run by Huston Logic only when the curated fonts change (`node scripts/fetch-certificate-fonts.mjs`). A normal build never fetches fonts.
+
+## Booking
+
+A site can take bookings. Visitors pick a time, and the owner's Google Calendar is the one record of what is booked. Setup, the test walk and how it behaves are in [docs/BOOKING.md](docs/BOOKING.md). The owner's booking settings are in [docs/EDITING.md](docs/EDITING.md), "Booking". Booking is off unless `booking` is set in `site.config.ts`. A booking can be paid in part or in full with a gift certificate once `giftCardRedemption` is `true` there (off by default; see [docs/PAYMENTS.md](docs/PAYMENTS.md), "Gift certificates at booking").
+
 ## Deploy to Cloudflare Workers
 
 Merging a pull request into `main` deploys the site automatically through Cloudflare Workers Builds. Other branches get preview URLs (Cloudflare Worker Previews, configured by the `previews` block in `wrangler.jsonc`). Never run `wrangler deploy` by hand. The Worker config is `wrangler.jsonc`: static assets from `./out`, plus the Worker (entry `worker/index.ts`: the contact form, and the site editor when `editor.enabled` is on, see `docs/EDITING.md`), which wrangler bundles at deploy time. The build and deploy commands did not change when the Worker was added.
@@ -324,6 +377,7 @@ If a production build itself fails, nothing is deployed and the old version stay
 - [ ] Domain, DNS and business email working; `NEXT_PUBLIC_SITE_URL` set to the final domain
 - [ ] `email`, `schedulerUrl`, `turnstileSiteKey` set in `site.config.ts` (`schedulerUrl` may be `"none"`); `src/content/business.json` holds no placeholder
 - [ ] `npm run check:placeholders` passes (photos, screenshots, titles, location, background wording, musician line, certifications, privacy date)
+- [ ] The build command Cloudflare really runs (Workers & Pages, the Worker, Settings, Builds, Build configuration; `npm run build` or `npm run build:launch`) has been read, and that exact command passes locally, before anyone says a deploy is safe
 - [ ] Contact form tested end to end on desktop and phone on the live domain: the notification email to the site address, the automatic reply (SPF, DKIM and DMARC all PASS in "Show original"), the Sheet row or Pipeline app lead; then delete the test row
 - [ ] Scheduler wired and its CSP origin added
 - [ ] Old-site URLs added to `public/_redirects` and checked with `scripts/check-redirects.mjs` (see "Redirects from the old site")

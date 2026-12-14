@@ -28,10 +28,16 @@ export const whatWeDoDefinition = defineBlock({
       min: 1,
       max: 2,
       of: {
-        kind: "image",
-        shape: "4:5",
+        kind: "object",
         label: "Photo",
-        help: "Two photos are trimmed to 4:5 each; a single photo shows at 4:3. A new photo needs a line in src/content/photos.ts.",
+        fields: {
+          image: {
+            kind: "image",
+            shape: "4:5",
+            label: "Photo",
+            help: "Two photos are trimmed to 4:5 each; a single photo shows at 4:3..",
+          },
+        },
       },
     },
   },
@@ -46,12 +52,16 @@ export const whatWeDoDefinition = defineBlock({
     ],
     photos: [
       {
-        src: "/images/remodel-framing-640.jpg",
-        alt: "Wood wall studs in an interior under construction, with sheathing and a window opening visible behind them.",
+        image: {
+          src: "/images/remodel-framing-640.jpg",
+          alt: "Wood wall studs in an interior under construction, with sheathing and a window opening visible behind them.",
+        },
       },
       {
-        src: "/images/rebar-800.jpg",
-        alt: "Steel reinforcing bars bent into a cage, seen from below against a pale sky beside a concrete wall.",
+        image: {
+          src: "/images/rebar-800.jpg",
+          alt: "Steel reinforcing bars bent into a cage, seen from below against a pale sky beside a concrete wall.",
+        },
       },
     ],
   },

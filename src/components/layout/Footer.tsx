@@ -5,6 +5,8 @@ import { footerLinks, footerSubPagesLabel, privacyLink } from "@/content/nav";
 import { footer } from "@/content/shared";
 import { siteConfig } from "@/content/site";
 import { socialLinks } from "@/lib/chrome-view";
+import { BUSINESS_KEY } from "@/edit-mode/doc-keys";
+import { docMark, field } from "@/edit-mode/markers";
 import { directContact } from "@/lib/direct-contact";
 import { getBusiness } from "@/lib/settings";
 import { FooterSubmenu } from "./FooterSubmenu";
@@ -55,17 +57,19 @@ export function Footer() {
             </ul>
           </nav>
 
-          <ul className="space-y-1">
+          <ul className="space-y-1" {...docMark(BUSINESS_KEY)}>
             {email ? (
               <li>
-                <TextLink href={`mailto:${email}`} className="break-words [overflow-wrap:anywhere]">
+                <TextLink href={`mailto:${email}`} className="break-words [overflow-wrap:anywhere]" mark={field("/email")}>
                   {email}
                 </TextLink>
               </li>
             ) : null}
             {tel ? (
               <li>
-                <TextLink href={tel}>{phone}</TextLink>
+                <TextLink href={tel} mark={field("/phone")}>
+                  {phone}
+                </TextLink>
               </li>
             ) : null}
             {socials.map((social) => (

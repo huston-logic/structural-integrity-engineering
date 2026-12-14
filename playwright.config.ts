@@ -9,12 +9,23 @@ if (!existsSync("out/index.html")) {
 
 const baseURL = "http://localhost:4822";
 
+/** The specs that scan a block in its states; each runs again under the dark fixture palette (the `desktop-dark` project below). */
+const DARK_SPECS = ["booking", "catalog", "gift-card"].map((name) => new RegExp(`${name}\\.spec\\.ts$`));
+
 export default defineConfig({
   testDir: "tests/a11y",
   forbidOnly: !!process.env.CI,
   retries: 0,
-  workers: process.env.CI ? 1 : undefined,
-  globalTimeout: 5 * 60 * 1000,
+  // Two workers on CI (Grant, 2026-12-13, Needs Grant 51): on one worker 381 tests outgrew the 10 minute cap below. Each
+  // test opens its own page and owner rig, so files run side by side safely.
+  // Build 10 (judgment call, Needs Grant): the suite outgrew 10 minutes on two workers, so CI runs three (the public runner
+  // has 4 cores); the cap and the job limit stay. One line to change back.
+  workers: process.env.CI ? 3 : undefined,
+  // A cap for a run that hangs, not a speed target: each test still has its own 30 second limit. With build 10 the suite
+  // (673 tests) took 9.6 of 10 minutes on three workers, and the runner is CPU-bound, so more workers barely help. Grant
+  // (2026-12-13): fix it. The cap is 13 minutes: install, build and Chromium take about one minute, so the a11y job's 15
+  // minute limit in ci.yml still stops a hang. The lasting fix is three shards (a proposed ci.yml; docs/STATUS.md).
+  globalTimeout: 13 * 60 * 1000,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   use: {
     baseURL,
@@ -24,6 +35,9 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { browserName: "chromium", viewport: { width: 1280, height: 720 } } },
     { name: "mobile", use: { browserName: "chromium", viewport: { width: 375, height: 812 }, hasTouch: true } },
+    // The state specs again under the dark fixture palette (tests/a11y/palette-test.ts): the same flows, so every state a
+    // block can be in is scanned on a dark brand too. Only these specs run in it, at desktop width (a second project at phone width would cost the CI run more than its 10 minute cap leaves).
+    { name: "desktop-dark", testMatch: DARK_SPECS, use: { browserName: "chromium", viewport: { width: 1280, height: 720 } } },
   ],
   webServer: {
     command: "npm run preview",

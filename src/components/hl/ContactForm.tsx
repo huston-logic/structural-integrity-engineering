@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, type SyntheticEvent } from "react";
-import { THANKS_PATH } from "@/blocks/schema";
+import { THANKS_PATH } from "@/blocks/contact-path.generated";
 import { noteForm } from "@/content/contact";
 import { contactFields, honeypot, type ContactFieldSpec } from "@/content/contact-fields";
 import { providers } from "@/content/providers";
 import type { DirectContact } from "@/lib/direct-contact";
 import { validateContact, type ContactField, type ContactInput } from "@/lib/contact-validation";
+import { track } from "@/tracking/track";
 import { buttonClass } from "./Button";
 import { turnstileSiteKey, useTurnstile } from "./useTurnstile";
 
@@ -113,6 +114,7 @@ export function ContactForm({ direct, name = noteForm.formLabel, idPrefix = "cf"
     const body = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; fields?: unknown } | null;
 
     if (response.ok && body?.ok === true) {
+      track("lead", { form_id: "contact" });
       router.push(THANKS_PATH);
       return;
     }

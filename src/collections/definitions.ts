@@ -1,6 +1,9 @@
-// The five collection kinds: their fields, limits, sort and example items. Import-free apart from its siblings. Fields use
+// The seven collection kinds: their fields, limits, sort and example items. Import-free apart from its siblings. Fields use
 // the block field schema, so one validator judges blocks and items. Labels and help are template UI copy.
-import { CONTACT_PATH, type Fields } from "../blocks/schema.ts";
+import { CONTACT_PATH } from "../blocks/schema.ts";
+import type { Fields } from "../blocks/schema.ts";
+import { MAX_ITEM_OPTIONS, MAX_PHOTOS } from "../catalog/schema.ts";
+import { exampleCatalog } from "../catalog/example.ts";
 import type { CollectionDefinition, LoadedItem } from "./schema.ts";
 
 const example = (kind: LoadedItem["kind"], slug: string, data: Record<string, unknown>): LoadedItem => ({ kind, slug, status: "live", data });
@@ -42,6 +45,33 @@ const teamFields = {
   bio: { kind: "text", label: "Bio", max: 400, required: false },
   photo: { kind: "image", shape: "4:5", label: "Photo", required: false },
   order: { kind: "number", label: "Order", min: 0, max: 999, help: "Lower numbers come first." },
+} as const satisfies Fields;
+
+const eventFields = {
+  name: { kind: "text", label: "Name", max: 90 },
+  start: { kind: "datetime", label: "Starts", help: "The day and time it begins, in your business's time zone, like 2026-03-27T18:30." },
+  end: { kind: "datetime", label: "Ends", required: false },
+  place: { kind: "text", label: "Place", max: 120 },
+  description: { kind: "text", label: "Description", max: 300 },
+  link: { kind: "link", label: "Link", required: false, help: "A page with more about the event, like tickets or a sign-up." },
+} as const satisfies Fields;
+
+const catalogFields = {
+  name: { kind: "text", label: "Name", max: 80 },
+  photos: {
+    kind: "list",
+    label: "Photos",
+    of: { kind: "image", shape: "4:5", label: "Photo" },
+    min: 1,
+    max: MAX_PHOTOS,
+    help: "The first photo is the cover. Each needs a few words of alt text that say what it shows.",
+  },
+  description: { kind: "text", label: "Description", max: 600 },
+  filters: { kind: "filter-values", label: "Filters", required: false, help: "For each filter, the values that fit this piece. Leave a filter out when it does not apply." },
+  price: { kind: "price", label: "Price", help: 'A low and a high in whole currency units, or "ask" to show "Price on request".' },
+  options: { kind: "option-groups", label: "Options", required: false, help: `Up to ${MAX_ITEM_OPTIONS} option groups from the pricing table that change this piece's estimate.` },
+  perPerson: { kind: "boolean", label: "Per-person fee", required: false, help: "The pricing table's per-person fee applies to this piece." },
+  order: { kind: "number", label: "Order", min: 0, max: 9999, help: "Lower numbers come first." },
 } as const satisfies Fields;
 
 const postBody = [
@@ -141,6 +171,31 @@ export const collections: CollectionDefinition[] = [
         order: 2,
       }),
       example("team", "example-three", { name: "[[Third team member name]]", role: "[[Third team member role]]", order: 3 }),
+    ],
+  },
+  {
+    kind: "catalog",
+    title: "Catalog",
+    singular: "piece",
+    description: "The pieces in the catalog, in the order you choose. Each is a page under the catalog page, with a price estimate and a quote request.",
+    fields: catalogFields,
+    sort: "order",
+    labelField: "name",
+    example: exampleCatalog.items.slice(0, 3),
+  },
+  {
+    kind: "events",
+    title: "Events",
+    singular: "event",
+    description: "Events with a day, a time and a place. The list shows the upcoming ones, soonest first, and leaves out events that have passed (at the next publish: the site is static).",
+    fields: eventFields,
+    sort: "start",
+    labelField: "name",
+    example: [
+      // Sample events, far in the future so the showcase always lists them; Edit mode's section pieces shift them to the coming weeks.
+      example("events", "example", { name: "Open evening", start: "2099-03-27T18:30", end: "2099-03-27T20:00", place: "At the shop", description: "Come in, look around and ask me anything." }),
+      example("events", "example-two", { name: "Saturday workshop", start: "2099-04-10T10:00", place: "At the shop", description: "A hands-on morning for beginners. Everything is provided." }),
+      example("events", "example-three", { name: "Spring showcase", start: "2099-05-02T17:00", place: "Main Street", description: "A look at what I have been working on this season." }),
     ],
   },
 ];

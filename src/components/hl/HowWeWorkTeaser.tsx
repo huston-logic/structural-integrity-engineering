@@ -1,4 +1,6 @@
 import { Text } from "@/components/ui/Text";
+import { field } from "@/edit-mode/markers";
+import { Marked } from "@/edit-mode/Marked";
 import { HlLink } from "./HlLink";
 import { SplitSection } from "./SplitSection";
 
@@ -23,15 +25,22 @@ export function HowWeWorkTeaser({ heading, href, stepTitle, stepBody, headingId 
           href={href}
           className="text-snow underline decoration-mist/60 decoration-2 underline-offset-tight-em transition-colors hover:text-amber hover:decoration-amber"
         >
-          <Text>{heading}</Text>
+          <Marked mark={field("/heading")}>
+            <Text>{heading}</Text>
+          </Marked>
         </HlLink>
       }
     >
       <p className="max-w-em-40 text-body text-mist">
         <strong className="font-semibold text-snow">
-          <Text>{stepTitle}</Text>.
+          <Marked mark={field("/stepTitle")}>
+            <Text>{stepTitle}</Text>
+          </Marked>
+          .
         </strong>{" "}
-        <Text>{stepBody}</Text>
+        <Marked mark={field("/stepBody")}>
+          <Text>{stepBody}</Text>
+        </Marked>
       </p>
     </SplitSection>
   );

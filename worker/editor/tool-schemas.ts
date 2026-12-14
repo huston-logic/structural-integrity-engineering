@@ -21,10 +21,10 @@ export interface InputSchema {
 
 export const noArguments: InputSchema = { type: "object", properties: {}, required: [], additionalProperties: false };
 
-const pagePath = { type: "string", description: 'A page path such as "/hours".' };
+const pagePath = { type: "string", description: 'A page path such as "/hours", or "/services/residential" for a page under Services.' };
 const itemKey = { type: "string", description: 'An item as "<collection>/<slug>", such as "posts/new-inspection-service".' };
-const settingsName = { enum: ["business", "brand", "notice"], description: "One of the settings files." };
-const collectionName = { enum: ["posts", "videos", "episodes", "testimonials", "team"], description: "One of the collections." };
+const settingsName = { enum: ["business", "brand", "notice", "catalog", "pricing", "gift-cards", "booking", "voice"], description: "One of the settings files." };
+const collectionName = { enum: ["posts", "videos", "episodes", "testimonials", "team", "catalog", "events"], description: "One of the collections." };
 const formId = { type: "string", description: 'A form as its id, such as "quote-request". The contact form ("contact") is Huston Logic\'s and cannot be changed.' };
 const slug = { type: "string", description: "Lowercase words and digits joined by hyphens, 1 to 60 characters." };
 /** What a set, insert_item or remove_item changes: exactly one of page, item or settings. */
@@ -44,7 +44,7 @@ const targeted = (properties: Record<string, unknown>) => ({
 const position = (what: string) => ({ type: "integer", minimum: 1, description: `${what} (1-based, as the owner sees it).` });
 const pointer = {
   type: "string",
-  description: 'JSON Pointer inside the page, such as "/blocks/1/content/paragraphs/1" (indexes here start at 0).',
+  description: 'JSON Pointer inside the page, such as "/blocks/1/content/paragraphs/1/text" (indexes here start at 0).',
 };
 const strict = (properties: Record<string, unknown>) => ({
   type: "object",
@@ -65,8 +65,8 @@ const operationSchemas: Record<string, unknown>[] = [
     block: {
       type: "object",
       description:
-        "The new section: type, content, and optionally variant and anchor. A photo is { src, alt, focus? }: use upload:<id> as src for an upload (focus is center, top, bottom, left or right: where a cropped photo keeps its focus).",
-      properties: { type: { type: "string" }, variant: { type: "string" }, anchor: { type: "string" }, content: { type: "object" } },
+        "The new section: type, content, and optionally variant, anchor and hidden (true keeps the section in the file but out of the visitors' view). A photo is { src, alt, focus? }: use upload:<id> as src for an upload (focus is center, top, bottom, left or right: where a cropped photo keeps its focus).",
+      properties: { type: { type: "string" }, variant: { type: "string" }, anchor: { type: "string" }, hidden: { const: true }, content: { type: "object" } },
       required: ["type", "content"],
       additionalProperties: false,
     },
@@ -98,10 +98,17 @@ const operationSchemas: Record<string, unknown>[] = [
   strict({ op: { const: "set_form_status" }, form: formId, status: { enum: ["live", "archived"], description: "archived: the form leaves the site and every section that shows it is removed from its pages in the same change; live: restore it." } }),
   strict({ op: { const: "set_brand_color" }, role: { enum: ["brand", "accent"] }, value: { type: "string", pattern: "^#[0-9a-fA-F]{6}$", description: "A #rrggbb color. It is refused if any text or button would stop being readable." } }),
   strict({ op: { const: "set_font" }, role: { enum: ["display", "body", "accent"] }, font: { type: "string", description: "A font id from get_settings (brand)." } }),
+  strict({
+    op: { const: "scale_price" },
+    group: { type: "string", description: "An option group id from get_settings (pricing), such as metal." },
+    choice: { type: "string", description: "A choice id in that group, such as 18k-gold." },
+    percent: { type: "number", minimum: -50, maximum: 100, multipleOf: 0.01, description: "Percent to raise (positive) or lower (negative) that choice, every exact price for it and every added amount for it, such as 5. Only the owner's own figure; never a guess." },
+  }),
 ];
 
 const uploadId: Prop = { type: "string", pattern: "^[a-z0-9]{8}$", description: "An upload id from list_uploads." };
 const proposalId: Prop = { type: "string", pattern: "^[a-z0-9]{8}$", description: "The proposal id that propose_change returned." };
+const certificateCode: Prop = { type: "string", minLength: 1, maxLength: 60, description: "The gift certificate's code, as the owner or the customer gave it (letters and numbers, in groups of four)." };
 const changeNumber: Prop = { type: "integer", minimum: 1, description: "The change number that publish_change returned." };
 
 export const schemas = {
@@ -122,18 +129,18 @@ export const schemas = {
     required: ["summary", "operations"],
     additionalProperties: false,
   },
-  getCollection: { type: "object", properties: { collection: { type: "string", pattern: "^(posts|videos|episodes|testimonials|team)$", description: "One of posts, videos, episodes, testimonials, team." } }, required: ["collection"], additionalProperties: false },
+  getCollection: { type: "object", properties: { collection: { type: "string", pattern: "^(posts|videos|episodes|testimonials|team|catalog|events)$", description: "One of posts, videos, episodes, testimonials, team, catalog, events." } }, required: ["collection"], additionalProperties: false },
   getItem: {
     type: "object",
     properties: {
-      collection: { type: "string", pattern: "^(posts|videos|episodes|testimonials|team)$", description: "One of posts, videos, episodes, testimonials, team." },
+      collection: { type: "string", pattern: "^(posts|videos|episodes|testimonials|team|catalog|events)$", description: "One of posts, videos, episodes, testimonials, team, catalog, events." },
       slug: { type: "string", minLength: 1, maxLength: 60, description: "The item's slug." },
     },
     required: ["collection", "slug"],
     additionalProperties: false,
   },
   getForm: { type: "object", properties: { form: { type: "string", pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength: 60, description: "A form's id from list_forms." } }, required: ["form"], additionalProperties: false },
-  getSettings: { type: "object", properties: { name: { type: "string", pattern: "^(business|brand|notice)$", description: "business, brand or notice." } }, required: ["name"], additionalProperties: false },
+  getSettings: { type: "object", properties: { name: { type: "string", pattern: "^(business|brand|notice|catalog|pricing|gift-cards|booking)$", description: "business, brand, notice, catalog, pricing, gift-cards or booking." } }, required: ["name"], additionalProperties: false },
   upload: { type: "object", properties: { upload_id: uploadId }, required: ["upload_id"], additionalProperties: false },
   preview: { type: "object", properties: { proposal_id: proposalId }, required: ["proposal_id"], additionalProperties: false },
   publish: {
@@ -143,6 +150,19 @@ export const schemas = {
       owner_confirmation: { type: "string", minLength: 1, maxLength: 500, description: "The owner's own words saying yes to the change list." },
     },
     required: ["proposal_id", "owner_confirmation"],
+    additionalProperties: false,
+  },
+  getCertificate: { type: "object", properties: { code: certificateCode }, required: ["code"], additionalProperties: false },
+  useCertificate: {
+    type: "object",
+    properties: {
+      code: certificateCode,
+      amount: { type: "string", minLength: 1, maxLength: 20, description: 'How much to use: "all", or an amount such as 249.00.' },
+      balance_seen: { type: "string", minLength: 1, maxLength: 20, description: "The balance the owner was shown, exactly as get_gift_certificate gave it, such as 498.00. If it has changed, nothing is used." },
+      note: { type: "string", minLength: 1, maxLength: 100, description: "One line, at most 100 characters, saying what the use was for. It is kept with the certificate's balance." },
+      owner_confirmation: { type: "string", minLength: 1, maxLength: 500, description: "The owner's own words saying yes to using this amount." },
+    },
+    required: ["code", "amount", "balance_seen", "note", "owner_confirmation"],
     additionalProperties: false,
   },
   change: { type: "object", properties: { change: changeNumber }, required: ["change"], additionalProperties: false },

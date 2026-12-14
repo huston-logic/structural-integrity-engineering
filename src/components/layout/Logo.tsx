@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Text } from "@/components/ui/Text";
 import { siteConfig } from "@/content/site";
 import { chrome } from "@/content/chrome";
+import { BUSINESS_KEY } from "@/edit-mode/doc-keys";
+import { docMark, field, logoMark } from "@/edit-mode/markers";
 import { getBusiness } from "@/lib/settings";
 
 // Dylan's light mark (Dec 11, 2026) is pale steel and white on a transparent background. Every color in it reads at
@@ -20,6 +22,7 @@ export function Logo() {
       href="/"
       aria-label={chrome.logoHomeLabel(name)}
       className="group inline-flex min-h-11 items-center gap-3 text-wordmark font-bold text-snow transition-colors hover:text-amber"
+      {...logoMark(chrome.logoHomeLabel("{name}"))}
     >
       {siteConfig.logo ? (
         <Image
@@ -31,7 +34,7 @@ export function Logo() {
           className="h-12 w-auto shrink-0"
         />
       ) : null}
-      <span className="min-w-0">
+      <span className="min-w-0" {...docMark(BUSINESS_KEY)} {...field("/name")}>
         <Text>{name}</Text>
       </span>
     </Link>

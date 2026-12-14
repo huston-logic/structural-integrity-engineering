@@ -1,4 +1,5 @@
 import { Text } from "@/components/ui/Text";
+import { field } from "@/edit-mode/markers";
 import { CellDividers } from "./CellDividers";
 import { FadingDivider } from "./FadingDivider";
 import { Section } from "./Section";
@@ -16,7 +17,7 @@ export function HowWeWork({ heading, steps, where, headingId, tone = "dusk" }: H
   const whereId = `${headingId}-where`;
   return (
     <Section tone={tone} labelledBy={headingId}>
-      <h2 id={headingId} className="max-w-em-22 text-h2">
+      <h2 id={headingId} className="max-w-em-22 text-h2" {...field("/heading")}>
         <Text>{heading}</Text>
       </h2>
       <ol role="list" className="mt-12 grid list-none gap-x-12 gap-y-14 md:grid-cols-2">
@@ -26,10 +27,10 @@ export function HowWeWork({ heading, steps, where, headingId, tone = "dusk" }: H
               {index + 1}
             </span>
             <div>
-              <h3 className="text-h4 font-semibold">
+              <h3 className="text-h4 font-semibold" {...field(`/steps/${index}/title`)}>
                 <Text>{step.title}</Text>
               </h3>
-              <p className="mt-2 text-small text-mist">
+              <p className="mt-2 text-small text-mist" {...field(`/steps/${index}/body`)}>
                 <Text>{step.body}</Text>
               </p>
             </div>
@@ -40,10 +41,10 @@ export function HowWeWork({ heading, steps, where, headingId, tone = "dusk" }: H
       <FadingDivider className="mt-20" />
       {/* The same heading column as the SplitSections around it. */}
       <div className="mt-20 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
-        <h2 id={whereId} className="max-w-em-12 text-h2">
+        <h2 id={whereId} className="max-w-em-12 text-h2" {...field("/where/heading")}>
           <Text>{where.heading}</Text>
         </h2>
-        <p className="max-w-em-40 text-body text-mist lg:pt-3">
+        <p className="max-w-em-40 text-body text-mist lg:pt-3" {...field("/where/body")}>
           <Text>{where.body}</Text>
         </p>
       </div>

@@ -1,12 +1,12 @@
-import { siteConfig } from "../../site.config.ts";
+import business from "./business.json" with { type: "json" };
 
 /**
  * Titles and meta descriptions of the pages that are not page files. Every page in src/content/pages/ carries its own
  * title and description in its file; this is the one noindex page that is still a route (the thank-you page). Its text is
- * the copy deck's "After sending" line (src/lib/seo.test.ts checks it). No imports except the import-free
- * site.config.ts, so Node's test runner can load this file.
+ * the copy deck's "After sending" line (src/lib/seo.test.ts checks it). It reads the business name from business.json, not from
+ * site.config.ts: the contact form (a client component) reads this module, and no browser file may carry site.config.ts.
  */
-const name = siteConfig.business.name;
+const name = business.name;
 const withName = (headline: string) => `${headline} | ${name}`;
 
 export type SeoEntry = {

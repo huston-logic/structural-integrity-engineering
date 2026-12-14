@@ -7,21 +7,22 @@
 //
 // Plain Node loads it directly: no TypeScript syntax. The only imports are the two import-free lists of settings and
 // generated files, shared with the Worker and the build.
+import { PAGE_FILE_RE } from "../src/blocks/schema.ts";
 import { GENERATED_BRAND_FILES } from "../src/brand/generated.ts";
-import { SITE_SETTINGS_NAMES, settingsPath } from "../src/settings/names.ts";
+import { SETTINGS_NAMES, settingsPath } from "../src/settings/names.ts";
 import { CONTACT_FORM_ID, FORM_DIR, formFilePath } from "../src/forms/schema.ts";
 import { REGISTRY_PATH } from "../src/forms/registry.ts";
 
 export const rules = {
   // ---- Tier 1 ---------------------------------------------------------------------------------------------------
-  /** A page file: src/content/pages/<name>.json, top level of that folder only, lowercase words joined by hyphens; one -- in the name is the / of a two-level path. */
-  pageFile: /^src\/content\/pages\/([a-z0-9]+(?:-[a-z0-9]+)*(?:--[a-z0-9]+(?:-[a-z0-9]+)*)?)\.json$/,
+  /** A page file: src/content/pages/<name>.json, top level of that folder only, lowercase words joined by hyphens; a two-level page is <a>--<b>.json. */
+  pageFile: PAGE_FILE_RE,
   /** The folder of page files. Any *.json directly inside it is read for the content check, whatever its name. */
   pagesDir: "src/content/pages/",
   /** Copy modules: src/content/<name>.ts, top level only, no dots in the name (so *.test.ts and *.d.ts are not copy). */
   contentFile: /^src\/content\/[A-Za-z0-9_-]+\.ts$/,
   /** Modules inside src/content that are wiring, not copy: they re-export settings, read process.env or feed the Worker. */
-  // contact.ts holds the contact form's error words, which src/content/forms/contact.json repeats (docs/SITE-DIFFERENCES.md D14), so a client change must not edit one without the other: it is wiring, not copy.
+  // contact.ts reads the contact form's field words from src/content/forms/contact.json (the contact form's wiring), so it is code, not copy.
   contentWiring: ["src/content/site.ts", "src/content/providers.ts", "src/content/auto-reply.ts", "src/content/contact-fields.ts", "src/content/contact.ts"],
   /** Photos live here. Added, changed and deleted files are tier 1, subject to the image rules below. */
   imageDir: "public/images/",
@@ -48,10 +49,13 @@ export const rules = {
   itemDir: "src/content/collections/",
   /** An item file: exactly one folder (the kind) below the collections folder. The kind and the slug are judged by check-change-scope.mjs. */
   itemFile: /^src\/content\/collections\/([^/]+)\/([^/]+)\.json$/,
-  /** The settings files this site has (business and notice: brand is fixed here, SITE-DIFFERENCES D11). Tier 1 when they pass the content check at the head commit. */
-  settingsFiles: SITE_SETTINGS_NAMES.map(settingsPath),
-  /** Files generated from brand.json. Tier 1 only when byte-equal to what brand.json generates at the head commit. None while brand is fixed, so brand.json and the files it would generate are tier 3. */
+  /** The three settings files. Tier 1 when they pass the content check at the head commit. */
+  settingsFiles: SETTINGS_NAMES.map(settingsPath),
+  /** Files generated from brand.json. Tier 1 only when byte-equal to what brand.json generates at the head commit. */
   generatedFiles: [...GENERATED_BRAND_FILES],
+  /** The catalog's filters and the pricing table: settings files that show on the catalog page and its pieces, not on every page. */
+  catalogSettingsFile: "src/content/catalog.json",
+  pricingFile: "src/content/pricing.json",
   /** The settings file whose change reaches every page, and so needs a preview before the yes. */
   brandFile: "src/content/brand.json",
   /** The folder of form files: src/content/forms/<id>.json. */
@@ -127,7 +131,26 @@ export const rules = {
     [/^src\/lib\//, "site code"],
     [/^src\/content\/(site|providers|auto-reply|contact-fields|contact)\.ts$/, "site wiring, not copy"],
     [/^src\/content\/collections\//, "not an item file: an item is src/content/collections/<kind>/<slug>.json, with a known kind and a slug of lowercase words joined by hyphens, directly in that folder"],
-    [/^src\/content\/pages\//, "not a page file: a page is src/content/pages/<name>.json, lowercase words joined by hyphens (-- for a /), directly in that folder"],
+    [/^src\/content\/pages\//, "not a page file: a page is src/content/pages/<name>.json, lowercase words joined by hyphens, directly in that folder; a page one level under another is <first>--<second>.json (one -- only, for /first/second)"],
     [/./, "not on the client-change allow-list"],
   ],
 };
+
+/** The files a fixed-brand site (`fixedBrand` in site.config.ts) holds as its own code: the owner's, never a client change's. */
+export const FIXED_BRAND_OWNER_FILES = [rules.brandFile, ...rules.generatedFiles];
+
+/**
+ * The rules for one site. With `fixedBrand` true, brand.json, palette.css and fonts.ts are tier 3 (Huston Logic): the site's own
+ * code holds them and no client change may touch them. Otherwise it is `rules` itself, unchanged.
+ */
+export function rulesFor(config) {
+  if (config?.fixedBrand !== true) return rules;
+  return {
+    ...rules,
+    fixedBrand: true,
+    /** Where a fixed brand's own logo file lives; read at head so the content check finds it. */
+    brandFileDir: "public/brand/",
+    ownerFiles: FIXED_BRAND_OWNER_FILES,
+    ownerFileReason: "the brand (colors, fonts and logo) is fixed on this site and set by Huston Logic",
+  };
+}

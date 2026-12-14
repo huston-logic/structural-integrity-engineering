@@ -1,7 +1,8 @@
 # Secrets and settings for the contact form and the site editor
 
 Every secret and public setting the contact form uses, in one place. **Names and places only, never values.** The site owner sets
-every secret personally, in their own Terminal or in the Cloudflare and Google dashboards. Claude, CI and the repo never see them,
+every secret personally, in their own Terminal or in the Cloudflare and Google dashboards (two exceptions: `ANTHROPIC_API_KEY`, the ask box's key, and
+`TRY_IT_ANTHROPIC_API_KEY`, the demo ask's key, are Huston Logic's own, because Huston Logic pays for the AI). Claude, CI and the repo never see them,
 and nothing here should be pasted into chat, a pull request, an issue or a log.
 
 The destination decides which Worker secrets you need, first. It is one setting, `contact.destination` in `site.config.ts`:
@@ -26,9 +27,21 @@ After changing `destination` or `sheetWriter`, run `npm run sync:config` and com
 | `INTAKE_SECRET` | The shared secret the Worker sends to the Pipeline app in the `X-Intake-Secret` header. Make it long and random. Must be the same value as the app's copy of it. | `pipeline` | `npx wrangler secret put INTAKE_SECRET` | `npx wrangler preview base-config secret put INTAKE_SECRET` |
 | `SHEET_WEBHOOK_URL` | The Apps Script web-app URL (starts with `https://script.google.com/`). | `sheet` with `apps-script` | `npx wrangler secret put SHEET_WEBHOOK_URL` | `npx wrangler preview base-config secret put SHEET_WEBHOOK_URL` |
 | `SHEET_WEBHOOK_SECRET` | The shared secret the Worker sends and the Apps Script checks. Make it long and random. Must equal the Script Property `SHEET_SECRET`. | `sheet` with `apps-script` | `npx wrangler secret put SHEET_WEBHOOK_SECRET` | `npx wrangler preview base-config secret put SHEET_WEBHOOK_SECRET` |
-| `GOOGLE_SERVICE_ACCOUNT_KEY` | The whole service-account JSON key file. | `sheet` with `service-account` | `npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_KEY < path/to/key.json` | `npx wrangler preview base-config secret put GOOGLE_SERVICE_ACCOUNT_KEY < path/to/key.json` |
+| `GOOGLE_SERVICE_ACCOUNT_KEY` | The whole service-account JSON key file. | `sheet` with `service-account`; and `booking` set in `site.config.ts`, whatever the Sheet writer is | `npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_KEY < path/to/key.json` | `npx wrangler preview base-config secret put GOOGLE_SERVICE_ACCOUNT_KEY < path/to/key.json` |
 | `GOOGLE_SHEET_ID` | The Sheet ID (between `/d/` and `/edit` in its URL). | `sheet` with `service-account` | `npx wrangler secret put GOOGLE_SHEET_ID` | `npx wrangler preview base-config secret put GOOGLE_SHEET_ID` |
 | `GITHUB_APP_PRIVATE_KEY` | The private key file (`.pem`) of the site's GitHub App, for the site editor. | Only when `editor.enabled` is true | `npx wrangler secret put GITHUB_APP_PRIVATE_KEY < path/to/key.pem` | Never: the editor is off on previews |
+| `ANTHROPIC_API_KEY` | The Anthropic API key the ask box uses, from a workspace with a monthly spend limit. Set by Huston Logic. With it missing the ask box does not appear. | Only when `editor.editMode.ai.enabled` is true in `site.config.ts` | `npx wrangler secret put ANTHROPIC_API_KEY` | Never: the ask box is off on previews |
+| `TRY_IT_ANTHROPIC_API_KEY` | The Anthropic API key the demo ask box in try-it mode uses, from its own workspace with its own monthly spend limit, separate from the owner's ask box key. Set by Huston Logic. With it missing the demo has no Ask button. | Only when `editor.editMode.tryIt.ai.enabled` is true in `site.config.ts` | `npx wrangler secret put TRY_IT_ANTHROPIC_API_KEY` | Never: the demo ask runs on the live site only |
+| `STRIPE_SECRET_KEY` | The Stripe restricted key (`rk_live_...` in production, `rk_test_...` in previews), with only Checkout Sessions write, PaymentIntents write and Charges read, plus Customers write and Products write while `giftCardRedemption` is `true` (see [PAYMENTS.md](PAYMENTS.md), "Permissions the restricted key needs"). The Worker refuses a key whose mode does not match the site. | Only when `payments.provider` is `"stripe"` in `site.config.ts` | `npx wrangler secret put STRIPE_SECRET_KEY` | `npx wrangler preview base-config secret put STRIPE_SECRET_KEY` (a test key) |
+| `STRIPE_WEBHOOK_SECRET` | The signing secret of the site's Stripe webhook endpoint (`whsec_...`), for `https://<site domain>/api/payments/stripe`. Test mode has its own endpoint and secret. | Only when `payments.provider` is `"stripe"` in `site.config.ts` | `npx wrangler secret put STRIPE_WEBHOOK_SECRET` | `npx wrangler preview base-config secret put STRIPE_WEBHOOK_SECRET` (the test endpoint's secret) |
+| `PAYPAL_CLIENT_ID` | The client ID of the client's PayPal REST app: the Live app's in production, the Sandbox app's in previews. The Worker talks to live PayPal only in production and to the sandbox only in previews, so keys of the wrong kind are refused and nothing is made. | Only when `payments.provider` is `"paypal"` (then neither Stripe secret is used) | `npx wrangler secret put PAYPAL_CLIENT_ID` | `npx wrangler preview base-config secret put PAYPAL_CLIENT_ID` (the sandbox one) |
+| `PAYPAL_CLIENT_SECRET` | The same app's secret. | As above | `npx wrangler secret put PAYPAL_CLIENT_SECRET` | `npx wrangler preview base-config secret put PAYPAL_CLIENT_SECRET` (the sandbox one) |
+
+`ANTHROPIC_API_KEY` is the one secret the ask box adds (see [docs/EDITING.md](EDITING.md), "The ask box"). Set a monthly spending limit on the Anthropic workspace that holds it. That limit is the backstop to the code's credit caps.
+
+`TRY_IT_ANTHROPIC_API_KEY` is the key for the demo ask box in try-it mode (see [docs/EDITING.md](EDITING.md), "Try-it mode"). It is a separate key in its own workspace, with its own monthly spending limit, so the demo has its own spend limit. Set that limit too.
+
+Setup for payments is in [docs/PAYMENTS.md](PAYMENTS.md). Setup for booking, including its calendar, is in [docs/BOOKING.md](BOOKING.md).
 
 `INTAKE_SECRET` is also set on the Pipeline app copy, with the same value. The Worker never sends it to a browser.
 
@@ -41,7 +54,7 @@ both into `wrangler.jsonc` only when `editor.enabled` and `editor.uploads.enable
 | Name | What it is | Needed by | Set by |
 | --- | --- | --- | --- |
 | `UPLOADS` | The site's private R2 bucket for the owner's upload inbox, named `<workerName>-uploads`. Not public, no custom domain. | `editor.uploads.enabled` | `npx wrangler r2 bucket create <workerName>-uploads`, then `npm run sync:config` (docs/EDITING.md, steps h and k) |
-| `IMAGES` | The Cloudflare Images binding. The Worker uses it to turn uploaded photos into WebP. It has no key. | `editor.uploads.enabled` | `npm run sync:config`. Images must be available on the account. |
+| `IMAGES` | The Cloudflare Images binding. The Worker uses it to turn uploaded photos into WebP, and to turn the logo into a PNG for the gift card certificate. It has no key. | `editor.uploads.enabled`, or `payments` set in `site.config.ts` (docs/PAYMENTS.md) | `npm run sync:config`. Images must be available on the account. |
 
 Run each command from the repo folder. It asks for the value with hidden input, so the value never appears on screen or in your
 shell history.
@@ -70,10 +83,18 @@ this repo.
 | `TAB_PREVIEW` | No | Tab for branch previews. Defaults to `Preview`, which is `contact.sheetTabs.preview` in `site.config.ts`. |
 | `TAB_FORMS` | No | Tab for live submissions of every other form (not the contact form). Defaults to `Forms`, which is `contact.sheetTabs.forms` in `site.config.ts`. |
 | `TAB_FORMS_PREVIEW` | No | Tab for branch previews of the other forms. Defaults to `Forms preview`, which is `contact.sheetTabs.formsPreview` in `site.config.ts`. |
+| `TAB_GIFT_CARDS` | No | Tab for live gift card sales (the ledger). Defaults to `Gift cards`, which is `contact.sheetTabs.giftCards` in `site.config.ts`. |
+| `TAB_GIFT_CARDS_PREVIEW` | No | Tab for branch previews of gift card sales. Defaults to `Gift cards preview`, which is `contact.sheetTabs.giftCardsPreview` in `site.config.ts`. |
+| `TAB_BOOKINGS` | No | Tab for live bookings (the booking ledger). Defaults to `Bookings`, which is `contact.sheetTabs.bookings` in `site.config.ts`. |
+| `TAB_BOOKINGS_PREVIEW` | No | Tab for branch previews of bookings. Defaults to `Bookings preview`, which is `contact.sheetTabs.bookingsPreview` in `site.config.ts`. |
+| `TAB_PAYPAL_ORDERS` | No | PayPal sites: tab of the live PayPal orders. Defaults to `PayPal orders`, which is `contact.paypalTabs.orders` in `site.config.ts`. |
+| `TAB_PAYPAL_ORDERS_PREVIEW` | No | The same for branch previews. Defaults to `PayPal orders preview` (`contact.paypalTabs.ordersPreview`). |
+| `TAB_GIFT_CARD_USES` | No | PayPal sites: tab of the live gift card uses. Defaults to `Gift card uses` (`contact.paypalTabs.uses`). |
+| `TAB_GIFT_CARD_USES_PREVIEW` | No | The same for branch previews. Defaults to `Gift card uses preview` (`contact.paypalTabs.usesPreview`). |
 
 If you rename a tab in `site.config.ts`, set the matching property here and rename the tab in the Sheet.
 
-Forms add no new secret. The only new Script Properties are the two tab names above. The Apps Script must be updated (a new version of the same web app) before new forms' answers reach the Sheet.
+Forms add no new secret. The gift card, booking and PayPal tab names are the only later Script Properties, and they are in the table above. The Apps Script must be updated (a new version of the same web app) before new forms' answers reach the Sheet, before gift card sales reach the ledger (docs/PAYMENTS.md, step 6), before bookings reach the ledger (docs/BOOKING.md, step 8), and before a PayPal site takes a payment (docs/PAYMENTS.md, "PayPal").
 
 ## Public settings (not secrets)
 

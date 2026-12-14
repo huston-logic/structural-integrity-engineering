@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { auditRoutes, indexableRoutes, noindexRoutes } from "../../src/lib/routes";
+import { auditRoutes, indexableRoutes, noindexRoutes, showcaseItemRoutes } from "../../src/lib/routes";
 import { KNOWN_ISSUES } from "./known-issues";
 
 // WCAG 2.0, 2.1 and 2.2 levels A and AA (axe tags are not cumulative), plus axe's best-practice rules
@@ -26,10 +26,17 @@ async function scrollToBottom(page: Page) {
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {
-        window.scrollTo(0, document.documentElement.scrollHeight);
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
       }),
   );
+}
+
+// The top-of-page scan must see the page at its top: smooth or restored scrolling could still be moving when axe runs and
+// leave the sticky header over a different section. Scroll with no animation, then wait until the page is really at 0.
+async function scrollToTop(page: Page) {
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.waitForFunction(() => window.scrollY === 0);
 }
 
 // The ONLY rule skipped anywhere in this suite, and only in the scrolled pass (never at the top of the page).
@@ -45,6 +52,7 @@ function skipsTargetSizeWhenScrolled(path: string, projectName: string): boolean
 
 async function scan(page: Page, { scrolled = false, skipTargetSize = false } = {}) {
   if (scrolled) await scrollToBottom(page);
+  else await scrollToTop(page);
   const builder = new AxeBuilder({ page }).withTags(TAGS);
   if (scrolled && skipTargetSize) builder.disableRules(["target-size"]);
   const results = await builder.analyze();
@@ -154,7 +162,7 @@ test("every built page is in src/lib/routes.ts", async ({}, testInfo) => {
     .filter((file) => file !== "404.html" && file !== "_not-found.html")
     .map((file) => "/" + file.replace(/(^|\/)index\.html$/, "").replace(/\.html$/, ""))
     .map((route) => (route === "/" ? route : route.replace(/\/$/, "")));
-  const listed = [...indexableRoutes, ...noindexRoutes];
+  const listed = [...indexableRoutes, ...noindexRoutes, ...showcaseItemRoutes];
   expect(
     builtRoutes.filter((route) => !listed.includes(route)).sort(),
     "These built pages are not in src/lib/routes.ts, so they would never be scanned. Add them there.",

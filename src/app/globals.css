@@ -9,6 +9,7 @@
   --duration-underline: 500ms;
   --ease-underline: cubic-bezier(0.2, 0.7, 0.2, 1);
   --duration-nudge: 150ms;
+  --duration-lift: 250ms;
   --ease-hover: ease-out;
   --duration-draw: 1200ms;
   --ease-draw: cubic-bezier(0.55, 0, 0.2, 1);

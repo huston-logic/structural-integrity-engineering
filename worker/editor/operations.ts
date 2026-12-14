@@ -6,10 +6,12 @@ import { parseHex } from "../../src/brand/color.ts";
 import { type Palette } from "../../src/brand/contrast-pairs.ts";
 import { deriveFromBrand, nearestPassing, roleFailures, type Role } from "../../src/brand/derive.ts";
 import { CURATED_FONTS, FONT_ROLES } from "../../src/brand/fonts.ts";
+import { ADD_MAX, ADD_MIN, MULTIPLY_DECIMALS, MULTIPLY_MAX, MULTIPLY_MIN, PRICE_MAX } from "../../src/catalog/schema.ts";
 import { COLLECTION_KINDS, ITEM_STATUSES, RESERVED_POST_SLUGS, SLUG_RE, type CollectionKind, type ItemStatus } from "../../src/collections/schema.ts";
 import { SETTINGS_NAMES, type SettingsName } from "../../src/collections/site-validate.ts";
-import { BRAND_FIXED, BRAND_FIXED_MESSAGE } from "../../src/settings/names.ts";
 import { CONTACT_FORM_ID, FORM_ID_RE, FORM_STATUSES, type FormStatus } from "../../src/forms/schema.ts";
+import { BRAND_FIXED_MESSAGE } from "../../src/settings/brand-fixed.ts";
+import { MENU_FIXED_MESSAGE } from "../../src/settings/menu-fixed.ts";
 import { isObject, type Json } from "./json.ts";
 import { AGENCY_NAME } from "./words.ts";
 
@@ -40,7 +42,8 @@ export type Operation =
   | { op: "add_form"; form: string; definition: Record<string, unknown> }
   | { op: "set_form_status"; form: string; status: FormStatus }
   | { op: "set_brand_color"; role: Role; value: string }
-  | { op: "set_font"; role: "display" | "body" | "accent"; font: string };
+  | { op: "set_font"; role: "display" | "body" | "accent"; font: string }
+  | { op: "scale_price"; group: string; choice: string; percent: number };
 
 /** The items ("posts/<slug>") and settings files ("business", "brand", "notice") a proposal may change, with the pages. */
 export interface Documents {
@@ -73,7 +76,7 @@ export type ApplyResult =
 
 const OP_NAMES = [
   "set", "insert_item", "remove_item", "insert_block", "move_block", "remove_block", "add_page", "archive_page", "restore_page",
-  "add_item", "set_item_status", "add_form", "set_form_status", "set_brand_color", "set_font",
+  "add_item", "set_item_status", "add_form", "set_form_status", "set_brand_color", "set_font", "scale_price",
 ];
 const TARGETS = ["page", "item", "settings", "form"];
 const OP_KEYS: Record<string, string[]> = {
@@ -86,6 +89,7 @@ const OP_KEYS: Record<string, string[]> = {
   set_form_status: ["op", "form", "status"],
   set_brand_color: ["op", "role", "value"],
   set_font: ["op", "role", "font"],
+  scale_price: ["op", "group", "choice", "percent"],
   insert_block: ["op", "page", "at", "block"],
   move_block: ["op", "page", "from", "to"],
   remove_block: ["op", "page", "block"],
@@ -93,7 +97,7 @@ const OP_KEYS: Record<string, string[]> = {
   archive_page: ["op", "page"],
   restore_page: ["op", "page"],
 };
-const BLOCK_KEYS = ["type", "variant", "anchor", "content"];
+const BLOCK_KEYS = ["type", "variant", "anchor", "hidden", "content"];
 const UNSAFE_KEYS = ["__proto__", "constructor", "prototype"];
 
 export function deepEqual(a: unknown, b: unknown): boolean {
@@ -138,11 +142,11 @@ function checkAllowed(tokens: string[], page: Json, pointer: string): void {
     if (!isIndex(tokens[1]) || Number(tokens[1]) >= blocks.length) {
       refuse(`${pointer} names a block that does not exist (the page has ${blocks.length}; indexes run from 0 to ${blocks.length - 1}).`);
     }
-    if (tokens.length === 2) refuse("name what to change inside the block: content, variant or anchor.");
+    if (tokens.length === 2) refuse("name what to change inside the block: content, variant, anchor or hidden.");
     if (tokens[2] === "type") refuse("a block's type cannot be changed; remove the block and insert a new one.");
-    if (tokens[2] === "content" || ((tokens[2] === "variant" || tokens[2] === "anchor") && tokens.length === 3)) return;
+    if (tokens[2] === "content" || ((tokens[2] === "variant" || tokens[2] === "anchor" || tokens[2] === "hidden") && tokens.length === 3)) return;
   }
-  refuse(`${pointer} is not allowed; a pointer must start with /title, /description, /menu, /blocks/<index>/content, /blocks/<index>/variant or /blocks/<index>/anchor.`);
+  refuse(`${pointer} is not allowed; a pointer must start with /title, /description, /menu, /blocks/<index>/content, /blocks/<index>/variant, /blocks/<index>/anchor or /blocks/<index>/hidden.`);
 }
 
 function walk(root: unknown, tokens: string[], pointer: string): unknown {
@@ -165,7 +169,7 @@ function checkAt(at: unknown, max: number, what: string): number {
 /** The document key of an item: "<collection>/<slug>". */
 const itemKey = (kind: string, slug: string): string => `${kind}/${slug}`;
 
-export function applyOperations(pages: ReadonlyMap<string, unknown>, ops: unknown, docs: Documents = { items: new Map(), settings: new Map() }): ApplyResult {
+export function applyOperations(pages: ReadonlyMap<string, unknown>, ops: unknown, docs: Documents = { items: new Map(), settings: new Map() }, fixedBrand = false, fixedMenu = false): ApplyResult {
   if (!Array.isArray(ops)) return { ok: false, problems: ["The operations must be a list."] };
   if (ops.length > MAX_OPERATIONS) {
     return { ok: false, problems: [`Too many operations: ${ops.length}. One proposal may hold at most ${MAX_OPERATIONS}.`] };
@@ -213,7 +217,7 @@ export function applyOperations(pages: ReadonlyMap<string, unknown>, ops: unknow
   const forms = cloneAll(docs.forms ?? new Map());
   const originalForms = docs.forms ?? new Map<string, unknown>();
   const removedFromPages = new Map<string, string[]>();
-  const scope: Scope = { pages: work, items, settings, forms, originalPages: pages, originalItems: docs.items, originalForms, removedFromPages };
+  const scope: Scope = { pages: work, items, settings, forms, originalPages: pages, originalItems: docs.items, originalForms, removedFromPages, fixedBrand, fixedMenu };
 
   const moved: string[] = [];
   for (const [index, raw] of ops.entries()) {
@@ -258,6 +262,10 @@ interface Scope {
   originalItems: ReadonlyMap<string, unknown>;
   originalForms: ReadonlyMap<string, unknown>;
   removedFromPages: Map<string, string[]>;
+  /** The site's brand is fixed (`fixedBrand`): every brand change is refused. */
+  fixedBrand: boolean;
+  /** The site's menu is code (`fixedMenu`): a page's `/menu` is never set and a new page brings no menu entry. */
+  fixedMenu: boolean;
 }
 
 function applyOne(raw: unknown, scope: Scope, ids: Map<string, (string | null)[]>, moved: string[]): void {
@@ -267,6 +275,8 @@ function applyOne(raw: unknown, scope: Scope, ids: Map<string, (string | null)[]
   if (typeof op !== "string" || !OP_NAMES.includes(op)) {
     return refuse(`unknown operation; use one of ${OP_NAMES.join(", ")}.`);
   }
+  if (scope.fixedBrand && (op === "set_brand_color" || op === "set_font")) return refuse(BRAND_FIXED_MESSAGE);
+  if (scope.fixedMenu && "page" in raw && typeof raw.pointer === "string" && /^\/menu(\/|$)/.test(raw.pointer)) return refuse(MENU_FIXED_MESSAGE);
   const pointerOp = op === "set" || op === "insert_item" || op === "remove_item";
   const allowed = pointerOp ? [...OP_KEYS[op], ...TARGETS] : (OP_KEYS[op] ?? ["op", "page"]);
   for (const key of Object.keys(raw)) if (!allowed.includes(key)) refuse(`"${key}" is not a field of ${op}.`);
@@ -278,10 +288,8 @@ function applyOne(raw: unknown, scope: Scope, ids: Map<string, (string | null)[]
   }
   if (op === "add_item" || op === "set_item_status") return applyItemOp(op, raw, scope);
   if (op === "add_form" || op === "set_form_status") return applyFormOp(op, raw, scope, ids);
-  if (op === "set_brand_color" || op === "set_font") {
-    if (BRAND_FIXED) return refuse(BRAND_FIXED_MESSAGE);
-    return applyBrandOp(op, raw, scope.settings);
-  }
+  if (op === "set_brand_color" || op === "set_font") return applyBrandOp(op, raw, scope.settings);
+  if (op === "scale_price") return applyScalePrice(raw, scope.settings);
 
   if (op === "add_page") {
     const page = raw.page;
@@ -291,6 +299,7 @@ function applyOne(raw: unknown, scope: Scope, ids: Map<string, (string | null)[]
     if (work.has(page.path) || original.has(page.path)) {
       return refuse(`${page.path} already exists; use restore_page for an archived page or set to change it.`);
     }
+    if (scope.fixedMenu && "menu" in page) return refuse(MENU_FIXED_MESSAGE);
     const copy = structuredClone(page);
     work.set(page.path, copy);
     ids.set(page.path, Array.isArray(copy.blocks) ? copy.blocks.map(() => null) : []);
@@ -318,7 +327,7 @@ function applyOne(raw: unknown, scope: Scope, ids: Map<string, (string | null)[]
     const at = checkAt(raw.at, blocks.length + 1, "at");
     const block = raw.block;
     if (!isObject(block)) return refuse("the block must be an object with type and content.");
-    for (const key of Object.keys(block)) if (!BLOCK_KEYS.includes(key)) refuse(`"${key}" is not a field of a block; use type, variant, anchor and content.`);
+    for (const key of Object.keys(block)) if (!BLOCK_KEYS.includes(key)) refuse(`"${key}" is not a field of a block; use type, variant, anchor, hidden and content.`);
     if (typeof block.type !== "string" || !isObject(block.content)) return refuse("the block needs a type (text) and a content (object).");
     blocks.splice(at - 1, 0, structuredClone(block));
     blockIds.splice(at - 1, 0, null);
@@ -373,7 +382,7 @@ function applyPointerOp(op: string, raw: Json, root: Json, guard: Guard, keepsNu
 const pageGuard = (page: Json): Guard => (tokens, pointer) => checkAllowed(tokens, page, pointer);
 
 /** Settings fields whose "nothing" is a null value, not a missing field. */
-const NULLABLE_SETTINGS = ["logo", "endsOn", "hours"];
+const NULLABLE_SETTINGS = ["logo", "endsOn", "hours", "perPerson"];
 
 /** The parts of a form file a pointer may reach. */
 const FORM_POINTER_PARTS = ["name", "fields", "button", "thanks", "download"];
@@ -406,11 +415,10 @@ function applyDocumentPointerOp(op: string, raw: Json, scope: Scope, target: "it
     };
     return applyPointerOp(op, raw, item, guard);
   }
-  // Brand is fixed on this site (docs/SITE-DIFFERENCES.md, D11): the colors, the fonts and the logo are not the owner's to change.
-  if (BRAND_FIXED && name === "brand") return refuse(BRAND_FIXED_MESSAGE);
   if (typeof name !== "string" || !(SETTINGS_NAMES as readonly string[]).includes(name) || !scope.settings.has(name)) {
     return refuse(`there are no settings called ${JSON.stringify(name)}; use one of ${SETTINGS_NAMES.join(", ")}.`);
   }
+  if (scope.fixedBrand && name === "brand") return refuse(BRAND_FIXED_MESSAGE);
   const doc = scope.settings.get(name) as Json;
   const guard: Guard = (tokens, pointer) => {
     if (name === "brand" && tokens[0] !== "logo") {
@@ -418,7 +426,9 @@ function applyDocumentPointerOp(op: string, raw: Json, scope: Scope, target: "it
     }
     if (tokens[0] === "") refuse(`${pointer} is not allowed; name a setting, such as /phone.`);
   };
-  applyPointerOp(op, raw, doc, guard, (parent, key) => parent === doc && (NULLABLE_SETTINGS.includes(key) || parent[key] === null));
+  // A booking service's price and between mean "none" as null, and the file must keep the key.
+  const bookingNull = (parent: Json, key: string) => name === "booking" && parent !== doc && (key === "price" || key === "between") && "id" in parent;
+  applyPointerOp(op, raw, doc, guard, (parent, key) => bookingNull(parent, key) || (parent === doc && (NULLABLE_SETTINGS.includes(key) || parent[key] === null)));
 }
 
 function applyItemOp(op: string, raw: Json, scope: Scope): void {
@@ -538,4 +548,54 @@ function applyBrandOp(op: string, raw: Json, settings: Map<string, Json>): void 
     return refuse(`the ${label} ${value.toLowerCase()} is not strong enough. For ${lines.join("; and for ")}. ${fix}`);
   }
   brand.colors = role === "brand" ? deriveFromBrand(current, value) : { ...current, rust: value.toLowerCase() };
+}
+
+/** The percent of a scale_price: a number from -50 to 100 with at most two decimals, never 0. */
+function checkPercent(percent: unknown): number {
+  if (typeof percent !== "number" || !Number.isFinite(percent)) return refuse("the percent must be a number, such as 5 or -10.");
+  if (percent < -50 || percent > 100) return refuse(`${percent} percent is outside what one change may do; the percent must be from -50 to 100.`);
+  if (Math.abs(percent * 100 - Math.round(percent * 100)) > 1e-7) return refuse("the percent may have at most two decimals, such as 2.5.");
+  if (percent === 0) return refuse("a change of 0 percent changes nothing.");
+  return percent;
+}
+
+/** Raises or lowers one pricing choice, and every exact price and added amount for it, by a percent. */
+function applyScalePrice(raw: Json, settings: Map<string, Json>): void {
+  const pricing = settings.get("pricing");
+  if (!pricing || !Array.isArray(pricing.groups)) return refuse("the pricing table could not be read, so prices cannot be changed.");
+  const percent = checkPercent(raw.percent);
+  const groups = pricing.groups.filter(isObject);
+  const known = (list: unknown[]): string => list.filter(isObject).map((entry) => String(entry.id)).join(", ") || "none";
+  const group = typeof raw.group === "string" ? groups.find((candidate) => candidate.id === raw.group) : undefined;
+  if (!group) return refuse(`there is no option group ${JSON.stringify(raw.group)} in the pricing table; the groups are: ${known(groups)}.`);
+  const choices = Array.isArray(group.choices) ? group.choices.filter(isObject) : [];
+  const choice = typeof raw.choice === "string" ? choices.find((candidate) => candidate.id === raw.choice) : undefined;
+  if (!choice) return refuse(`there is no choice ${JSON.stringify(raw.choice)} in the group ${String(group.id)}; its choices are: ${known(choices)}.`);
+  const factor = 1 + percent / 100;
+  const id = String(choice.id);
+  let changed = false;
+  if (typeof choice.add === "number") {
+    const next = Math.round(choice.add * factor);
+    if (next < ADD_MIN || next > ADD_MAX) return refuse(`${percent} percent would make the add for ${id} ${next}, and an add must be a whole number from ${ADD_MIN} to ${ADD_MAX}.`);
+    changed = next !== choice.add;
+    choice.add = next;
+  } else if (typeof choice.multiply === "number") {
+    const next = Math.round(choice.multiply * factor * 10 ** MULTIPLY_DECIMALS) / 10 ** MULTIPLY_DECIMALS;
+    if (next < MULTIPLY_MIN || next > MULTIPLY_MAX) return refuse(`${percent} percent would make the multiplier for ${id} ${next}, and a multiplier must be from ${MULTIPLY_MIN} to ${MULTIPLY_MAX}.`);
+    changed = next !== choice.multiply;
+    choice.multiply = next;
+  } else return refuse(`the choice ${id} has no price effect to scale.`);
+  for (const [key, what] of [["exact", "exact price"], ["amounts", "added amount"]] as const) {
+    const table = pricing[key];
+    if (!isObject(table)) continue;
+    for (const [slug, groupsOf] of Object.entries(table)) {
+      const prices = isObject(groupsOf) ? groupsOf[String(group.id)] : undefined;
+      if (!isObject(prices) || typeof prices[id] !== "number") continue;
+      const next = Math.round(prices[id] * factor);
+      if (next < 0 || next > PRICE_MAX) return refuse(`${percent} percent would make the ${what} for ${slug} with ${id} ${next}, and ${key === "exact" ? "an exact price" : "an added amount"} must be from 0 to ${PRICE_MAX}.`);
+      changed = changed || next !== prices[id];
+      prices[id] = next;
+    }
+  }
+  if (!changed) return refuse(`${percent} percent changes nothing for ${id}: its price effect, exact prices and added amounts come out the same.`);
 }
