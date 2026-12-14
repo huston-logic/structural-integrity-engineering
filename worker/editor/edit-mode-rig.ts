@@ -130,6 +130,8 @@ function planReply(body: unknown): Response {
   const home = pages.find((page) => page.page === "/") ?? pages[0] ?? {};
   const sections = Array.isArray(home.sections) ? home.sections.filter(isRecord) : [];
   const fields = sections.flatMap((section) => (Array.isArray(section.fields) ? section.fields.filter(isRecord) : [])).filter((field) => field.kind === "text");
+  // The headline is the field the specs tap; where it sits among the home page's text fields depends on the site's first section.
+  const headlineAt = Math.max(0, fields.findIndex((field) => field.label === "Headline"));
   const none = { field: null, text: null, upload: null, section: null, after: null, to: null, type: null, variant: null, list: null, item: null, name: null, title: null, description: null, menu: null, kind: null, start: null, place: null, role: null, url: null, body: null };
   const step = (action: string, extra: Record<string, unknown>) => ({ action, page: "/", ...none, ...extra });
   const asked = askTextOf(body).toLowerCase();
@@ -149,9 +151,11 @@ function planReply(body: unknown): Response {
   }
   if (asked.includes("tour")) {
     const last = fields[fields.length - 1];
-    return toolReply("make_plan", { steps: [step("change_text", { field: fields[1]?.id, text: "A fresh headline" }), step("change_text", { field: last?.id, text: "A fresh last line" })], left_out: [] });
+    return toolReply("make_plan", { steps: [step("change_text", { field: fields[headlineAt]?.id, text: "A fresh headline" }), step("change_text", { field: last?.id, text: "A fresh last line" })], left_out: [] });
   }
-  const steps = [step("change_text", { field: fields[0]?.id, text: "A fresh headline" }), step("change_text", { field: fields[1]?.id, text: "A fresh second line" })];
+  // The second change lands on the headline, the first on the field next to it (the template's hero has an eyebrow before its headline; a site whose first section opens with the headline gets the introduction).
+  const other = headlineAt > 0 ? headlineAt - 1 : 1;
+  const steps = [step("change_text", { field: fields[other]?.id, text: "A fresh headline" }), step("change_text", { field: fields[headlineAt]?.id, text: "A fresh second line" })];
   const partial = askTextOf(body).toLowerCase().includes("partial");
   return toolReply("make_plan", { steps: partial ? [...steps, step("set_theme", {})] : steps, left_out: partial ? ["a link to Instagram"] : [] });
 }

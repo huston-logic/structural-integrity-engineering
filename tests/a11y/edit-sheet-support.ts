@@ -287,6 +287,11 @@ export const NEW_PAGE_HEADLINE: TappableText = firstTextOf(newPageFirst ? newPag
 
 /** The Home page's first section is the first thing on the page: the headline the specs tap, wherever the site puts it. */
 export const headline = (page: Page): Locator => page.locator(HEADLINE.selector).first();
+/** The headline of a demo page (a page the specs make, whose top section is the showcase's own hero, whatever this site's Home page opens with). */
+/** A class that tells this site's two button looks apart: its filled Button has `button` and not `link`; its Text link has `link` and not `button` (the template's are bg-ink and text-green; this site's are src/components/hl/Button.tsx and TextLink.tsx). */
+export const LOOK = { button: "bg-amber", link: "text-snow" };
+export const DEMO_HEADLINE: TappableText = tappable("hero", "/title", "Headline");
+export const demoHeadline = (page: Page): Locator => page.locator(DEMO_HEADLINE.selector).first();
 
 /**
  * The demo's "Make this headline shorter" sample: a placeholder headline gets the prepared words; real words are cut at a word to
@@ -368,13 +373,26 @@ export async function changeWords(page: Page, thing: Locator, touch: boolean, te
   if (touch) {
     await box.fill(text);
     await box.press("Enter");
+    await justThisOne(page);
     await expect(page.getByRole("dialog")).toHaveCount(0);
   } else {
     await page.keyboard.press("Control+A");
     if (text === "") await page.keyboard.press("Delete");
     else await page.keyboard.type(text);
     await page.keyboard.press("Enter");
+    await justThisOne(page);
   }
+}
+
+/**
+ * Words that appear in other places of the site (this site's "Request a quote" button is on every page) get the question "Change it
+ * everywhere?" when they are changed (build 10); a spec about the plain change answers "Just this one". Nothing happens when no question comes.
+ */
+export async function justThisOne(page: Page): Promise<void> {
+  const question = page.getByRole("dialog", { name: "Change it everywhere?" });
+  const counted = page.getByRole("region", { name: /^Edit mode/ }).getByText(/\d+ (unpublished )?changes?/);
+  await Promise.race([question.waitFor({ state: "visible", timeout: 3000 }), counted.first().waitFor({ state: "visible", timeout: 3000 })]).catch(() => undefined);
+  if (await question.isVisible()) await question.getByRole("button", { name: "Just this one", exact: true }).click();
 }
 
 /** Every request the page makes, to prove a demo reads and writes nothing on the site. */

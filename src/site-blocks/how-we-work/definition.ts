@@ -3,7 +3,7 @@ import { ownReveals } from "../motion.ts";
 
 export const howWeWorkDefinition = defineBlock({
   type: "how-we-work",
-  title: "Numbered steps",
+  title: "How we work",
   description: "A heading and a numbered list of steps in two columns, then a second heading with a paragraph under a divider.",
   source: "site",
   fields: {

@@ -3,7 +3,8 @@ import { Text } from "@/components/ui/Text";
 import { field } from "@/edit-mode/markers";
 import { contactBand } from "@/content/shared";
 import { directContact } from "@/lib/direct-contact";
-import { Button } from "./Button";
+import type { ActionStyle } from "@/blocks/schema";
+import { ActionLink } from "./ActionLink";
 import { Container } from "./Container";
 import { TextLink } from "./TextLink";
 
@@ -11,7 +12,7 @@ type ContactBandProps = {
   heading: string;
   body: string;
   /** The Request a quote button. */
-  action: { label: string; href: string };
+  action: { label: string; href: string; style?: ActionStyle };
 };
 
 /**
@@ -47,7 +48,7 @@ export function ContactBand({ heading, body, action }: ContactBandProps) {
           <Text>{body}</Text>
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-2">
-          <Button href={action.href} mark={field("/action/label")}>{action.label}</Button>
+          <ActionLink action={action} fallback="button" mark={field("/action/label")} />
           {tel ? <TextLink href={tel}>{phone}</TextLink> : null}
           {email ? (
             <TextLink href={`mailto:${email}`} className="wrap-anywhere">

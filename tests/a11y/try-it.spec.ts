@@ -4,7 +4,7 @@ import { registry } from "../../src/blocks/definitions";
 import type { AnyBlockDefinition } from "../../src/blocks/schema";
 import { showcase } from "../../src/content/showcase";
 import { tryItPage } from "../../src/edit-mode/try-it-pages";
-import { activate, axeClean, chooseFile, expectNoWrites, headline as heroHeadline, HEADLINE_LABEL, isTouch, openScreen, openSheet, OTHER_PAGE, otherPageUrl, PNG, press, sheet, startWords, tile, watch, webkitHeaders } from "./edit-sheet-support";
+import { activate, axeClean, chooseFile, expectNoWrites, demoHeadline, headline as heroHeadline, HEADLINE_LABEL, isTouch, openScreen, openSheet, OTHER_PAGE, otherPageUrl, PNG, press, sheet, startWords, tile, watch, webkitHeaders } from "./edit-sheet-support";
 
 // Try-it mode in a real browser (docs/superpowers/specs/2026-12-10-edit-mode-build-3-design.md, T12): the built site, opened the
 // way a visitor opens it. Nothing here is signed in, and no request may go to the owner's routes or write anything.
@@ -119,7 +119,7 @@ test("a photo is read in the browser, shown on the page, and put back by Reset",
 
   const bar = page.getByRole("region", { name: "Edit mode demo" });
   await expect(bar.getByText("No changes yet")).toBeVisible();
-  const headline = heroHeadline(page);
+  const headline = demoHeadline(page);
   const original = await headline.innerText();
   const holder = page.locator('[data-block="photo-text"] [data-hl-f="/image"]');
   const img = holder.locator("img");
@@ -187,7 +187,7 @@ test("a photo is read in the browser, shown on the page, and put back by Reset",
   await expect(img).toHaveAttribute("alt", "A tiny test picture");
 
   await Promise.all([page.waitForEvent("load"), activate(page, bar.getByRole("button", { name: "Reset" }), touch)]);
-  await expect(heroHeadline(page)).toHaveText(original);
+  await expect(demoHeadline(page)).toHaveText(original);
   await expect(page.locator('[data-block="photo-text"] [data-hl-f="/image"] img').first()).toHaveAttribute("src", originalSrc!);
   expectNoWrites(seen);
 });

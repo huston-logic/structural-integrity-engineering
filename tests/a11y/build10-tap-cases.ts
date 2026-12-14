@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
-import { axeClean, CARD_PARTS, HEADLINE, HEADLINE_LABEL, isTouch, openSheet, ownerSession, press, sheet, startWords, tile } from "./edit-sheet-support";
+import { axeClean, CARD_PARTS, HEADLINE, HEADLINE_LABEL, isTouch, LOOK, openSheet, ownerSession, press, sheet, startWords, tile } from "./edit-sheet-support";
 
 // Edit mode build 10, PR A (T1 to T4, T6): tapping what was meant, "Something else here?", a button's look, and Format in the typing
 // card, by tapping at 390 wide. Owner and demo run the same checks. Nothing is published; the demo writes nothing anywhere.
@@ -137,7 +137,7 @@ export function registerCases(mode: Mode): void {
       const link = page.locator(`[data-block="${HEADLINE.block}"] a:has([data-hl-f="/action/label"])`).first();
       await expect(link).toHaveAttribute("data-hl-look", "button");
       const was = (await link.getAttribute("class")) ?? "";
-      expect(was).toContain("bg-ink");
+      expect(was).toContain(LOOK.button);
       const dlg = await openSheet(page, hero(page, "/action/label"), touch, "Button");
       await press(tile(dlg, "Button"), touch);
       const screen = sheet(page, "Button");
@@ -148,13 +148,13 @@ export function registerCases(mode: Mode): void {
       await axeClean(page);
       await press(styles.getByRole("button", { name: "Text link" }), touch);
       await expect(link).toHaveAttribute("data-hl-look", "link");
-      await expect(link).not.toHaveClass(/bg-ink/);
-      await expect(link).toHaveClass(/text-green/);
+      await expect(link).not.toHaveClass(new RegExp(LOOK.button));
+      await expect(link).toHaveClass(new RegExp(LOOK.link));
       await expect(styles.getByRole("button", { name: "Text link" })).toHaveAttribute("aria-pressed", "true");
       await expect(bar(page).getByText(mode.one)).toBeVisible();
       await press(styles.getByRole("button", { name: "Button", exact: true }), touch);
       await expect(link).toHaveAttribute("data-hl-look", "button");
-      await expect(link).toHaveClass(/bg-ink/);
+      await expect(link).toHaveClass(new RegExp(LOOK.button));
       expect((await link.getAttribute("class")) ?? "").toBe(was);
       await expect(bar(page).getByText(mode.ready, { exact: true })).toBeVisible();
       // The look is a change in the list, with a plain name.

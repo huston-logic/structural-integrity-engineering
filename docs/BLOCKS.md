@@ -1744,7 +1744,7 @@ A heading in a narrow left column with one paragraph beside it, on the deeper ba
 }
 ```
 
-## Numbered steps (`how-we-work`)
+## How we work (`how-we-work`)
 
 A heading and a numbered list of steps in two columns, then a second heading with a paragraph under a divider.
 

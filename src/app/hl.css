@@ -128,19 +128,24 @@
   --spacing-player-spotify: 152px;
   --spacing-player-apple: 175px;
 
-  /* Names the library blocks (src/blocks/library) use, read as this site's roles (docs/SITE-DIFFERENCES.md, D4):
-     ink is the darkest fill (night), ink-2 muted text (mist), green the accent (amber), silver and white light text and
-     fills (snow), tint the quiet box behind a photo while it loads (dusk-deep). The one typeface answers to font-ui too. */
-  --color-ink: var(--hl-night);
-  --color-ink-2: var(--hl-mist);
-  --color-green: var(--hl-amber);
-  --color-silver: var(--hl-snow);
-  --color-white: var(--hl-snow);
-  --color-tint: var(--hl-dusk-deep);
-  /* hairline is the template's quiet divider (rule). rust is its warm warning accent, used for the draft tag: error,
-     the one warning color here, which is 5.7:1 on dusk and keeps it apart from the amber accent. */
-  --color-hairline: var(--hl-rule);
-  --color-rust: var(--hl-error);
+  /* Names the library blocks (src/blocks/library) use, the template's thirteen color names. Every one reads its `--hl-*`
+     variable, as in the template, so the dark fixture on /blocks/dark re-colors every block; src/app/palette.css maps them
+     onto Dusk as a dark palette (docs/SITE-DIFFERENCES.md, D4): silver is the page (dusk), white a card (dusk-deep), ink the
+     text (snow), ink-2 the muted text (mist), green the accent (amber), tint the quiet box behind a photo (dusk-deep), rust
+     the warning (error). This site's own sections use the dusk, night, snow, mist and amber utilities above, never these. */
+  --color-ink: var(--hl-ink);
+  --color-ink-2: var(--hl-ink-2);
+  --color-silver: var(--hl-silver);
+  --color-silver-2: var(--hl-silver-2);
+  --color-white: var(--hl-white);
+  --color-green: var(--hl-green);
+  --color-green-deep: var(--hl-green-deep);
+  --color-green-edge: var(--hl-green-edge);
+  --color-tint: var(--hl-tint);
+  --color-glow: var(--hl-glow);
+  --color-mint: var(--hl-mint);
+  --color-rust: var(--hl-rust);
+  --color-hairline: var(--hl-line);
   /* The template's accent serif does not exist here: the quotes use the one typeface. */
   --font-voice: var(--font-sans);
   --text-quote: var(--hl-fs-h4);

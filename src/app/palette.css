@@ -14,20 +14,22 @@
   --hl-rule: #3D6A70;
   --hl-error: #FFB3A6;
 
-  /* The template's thirteen color names, which its library blocks and the editor use, mapped onto Dusk the way hl.css maps
-     them for Tailwind (D4): ink is night, ink-2 is mist, green is amber, silver and white are snow, rust is error, line is
-     rule, and the tinted fills are the deeper dusk. */
-  --hl-silver: #EEF4F4;
-  --hl-silver-2: #C2D6D8;
-  --hl-white: #EEF4F4;
-  --hl-ink: #13262B;
+  /* The template's thirteen color names, which its library blocks and the editor use, mapped onto Dusk as a dark palette
+     (hl.css reads each one, D4): silver is the page (dusk), silver-2 the footer (night), white a card or panel (dusk-deep),
+     ink the text (snow), ink-2 the muted text (mist), green the accent (amber), tint, glow and mint the deeper fills, rust the
+     warning (error) and line the divider (rule). Every pair in src/brand/contrast-pairs.ts passes with these (a test checks).
+     This site's own sections use the eight colors above and never these. */
+  --hl-silver: #1C4A50;
+  --hl-silver-2: #13262B;
+  --hl-white: #163A40;
+  --hl-ink: #EEF4F4;
   --hl-ink-2: #C2D6D8;
   --hl-green: #F2B266;
   --hl-green-deep: #F2B266;
   --hl-green-edge: #F2B266;
   --hl-tint: #163A40;
   --hl-glow: #163A40;
-  --hl-mint: #163A40;
+  --hl-mint: #3D6A70;
   --hl-rust: #FFB3A6;
   --hl-line: #3D6A70;
 }

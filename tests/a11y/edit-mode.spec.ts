@@ -118,7 +118,7 @@ test.describe("Edit mode on the home page", () => {
     await activate(page, sheet(page).getByRole("button", { name: "Go to this page" }), touch);
     await expect(page).toHaveURL(otherPageUrl());
     await expect(page.getByRole("region", { name: "Edit mode" })).toBeVisible();
-    await expect(headline(page)).toHaveAttribute("tabindex", "0");
+    await expect(page.locator(OTHER_PAGE.text.selector).first()).toHaveAttribute("tabindex", "0");
   });
 });
 

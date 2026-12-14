@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { assets, axeClean, brandFixedRefusal, expectNoWrites, expectShortened, headline, HEADLINE_LABEL, HEADLINE_RAW, OTHER_PAGE, otherPageUrl, ownerSession, SECOND_TEXT, sheet, tile, watch, webkitHeaders } from "./edit-sheet-support";
+import { assets, axeClean, justThisOne, brandFixedRefusal, expectNoWrites, expectShortened, headline, HEADLINE_LABEL, HEADLINE_RAW, OTHER_PAGE, otherPageUrl, ownerSession, SECOND_TEXT, sheet, tile, watch, webkitHeaders } from "./edit-sheet-support";
 
 // Edit mode build 10, add-on C: the editor on a computer, at 1280 wide with a mouse and a keyboard (no touch). The sheet is a side
 // panel on the right (24rem, full height), the page keeps its width minus the panel, a hover outlines what a click would pick, and
@@ -155,6 +155,7 @@ test.describe("Edit mode on a computer, signed in, at 1280 wide", () => {
     await page.keyboard.press("Control+A");
     await page.keyboard.type("Call me now");
     await page.keyboard.press("Enter");
+    await justThisOne(page);
     await expect(label).toContainText("Call me now");
     await label.click();
     await tile(sheet(page, "Button"), "Button").click();

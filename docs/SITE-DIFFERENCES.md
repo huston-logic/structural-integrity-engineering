@@ -35,7 +35,10 @@ say what is still this site's.
 - **What:** the header and footer menu come from `src/content/nav.ts`, not from the page files' `menu` entries. Page
   files here have no `menu`. `Header.tsx`, `HeaderNav.tsx` and `Footer.tsx` are the site's own.
 - **Why:** the template's menu model (header, footer, legal) cannot say that Services has three sub-pages.
-- **Re-apply on a port:** do not take the template's versions of those three files or of `nav.ts`.
+- **`fixedMenu` is true** in `site.config.ts` (the template's own switch since its build 10, docs/TEMPLATE.md, "G. A fixed menu"): the
+  site editor refuses every menu change (a page's `/menu/...`, a new page's menu entry) with the one message in
+  `src/settings/menu-fixed.ts`, and Edit mode's sheet offers no menu choice. D7 is a second, older guard on top of it.
+- **Re-apply on a port:** do not take the template's versions of those three files or of `nav.ts`; keep `fixedMenu: true`.
 
 ## D4. Site blocks, bands and no glows
 
@@ -47,22 +50,34 @@ say what is still this site's.
 - **No glows.** Dusk has none. `BlockView` in `src/blocks/BlockRenderer.tsx` renders no glow and its wrapper is not
   `relative`, so blocks paint in the same order as before the pages were blocks (a positioned wrapper changed the
   anti-aliasing of the sticky photos on the service pages). `Glow.tsx` stays for the video poster.
-- **Library blocks read Dusk.** In `src/app/hl.css` (`@theme inline` and `@theme`) the template's names map to Dusk roles:
-  `ink` is `night` (dark fill), `ink-2` is `mist` (muted text), `green` is `amber` (accent), `silver` and `white` are
-  `snow`, `font-ui` is the one typeface, `rounded-btn` is a pill, `rounded-card` is square (photography stays square).
-  Also mapped: `hairline` is `rule`, `rust` (the template's warm accent, the draft tag) is `error` (5.7:1 on dusk, and
-  apart from the amber accent), `font-voice` is the one typeface (no accent serif here), `text-quote` is the `h4` size,
-  `shadow-chip` is a soft night shadow, `max-w-title` is 18em. `Card` is a dark box (`tint` fill, `rule` border, snow
-  text) because the template's light card made snow text unreadable; `PostBody` links underline in amber; `Notice`
-  resolves its link with `resolveHref` (so `@booking` works).
+- **Library blocks read Dusk as a dark palette.** The template's thirteen color names (`ink`, `ink-2`, `silver`, `silver-2`, `white`,
+  `green`, `green-deep`, `green-edge`, `tint`, `glow`, `mint`, `rust`, `hairline`) are Tailwind utilities that read their
+  `--hl-*` variable (`src/app/hl.css`, second `@theme inline`, as in the template), and `src/app/palette.css` gives those thirteen
+  variables Dusk values as a dark palette: `silver` is the page (dusk), `silver-2` the footer (night), `white` a card or panel
+  (dusk-deep), `ink` the text (snow), `ink-2` the muted text (mist), `green` and its two deeper forms the accent (amber), `tint`,
+  `glow` and `mint` the deeper fills, `rust` the warning (error, 6.0:1 on dusk) and `line` the divider (rule). Every pair in
+  `src/brand/contrast-pairs.ts` passes with them (`failingPairs` returns none), and because every utility reads its variable, the dark
+  fixture on `/blocks/dark` re-colors every block, so the accessibility run checks the library blocks on a dark page twice (Dusk on
+  `/blocks`, the fixture on `/blocks/dark`). The library blocks were first mapped the other way (ink as the dark fill, white and
+  silver as snow), which put muted text (mist) on a snow panel at 1.4:1; no live page uses them, so no page changed.
+  **This site's own sections never use these names**: they use the eight Dusk utilities (`bg-dusk`, `bg-night`, `text-snow`,
+  `text-mist`, `text-amber`, `border-rule`, `text-error`), so their pixels do not depend on the mapping. The one component of
+  this site's chrome that used the template's names, `Notice`, now uses `bg-night text-snow` and a snow focus ring (the same
+  look it had). `ink` itself: the template's `globals.css` no longer hard-codes `--color-ink: #29332d`; this site's `ink` was never
+  that (it was night, `#13262B`, and is now snow from `--hl-ink`), so the template's fix is taken and nothing on a live page
+  moved. The other mapped names are `font-ui` (the one typeface), `rounded-btn` (a pill), `rounded-card` (square, photography
+  stays square), `font-voice` (the one typeface, no accent serif here), `text-quote` (the `h4` size), `shadow-chip` (a soft night
+  shadow) and `max-w-title` (18em). `Card` is a dark box (`tint` fill, `rule` border, snow text); `PostBody` links underline in
+  amber; `Notice` resolves its link with `resolveHref` (so `@booking` works).
   The library's type steps (`text-list`, `text-blurb`, `text-item`, `text-card-title`, `text-subhead`) and measures
   (`max-w-intro`, `max-w-narrow`, `max-w-heading`) are set to sizes near the site's own scale. Nothing else in the
   library blocks was changed. `HeroContent` in `PageHero.tsx` is the site's hero text for the library hero block.
-  On Dusk the library blocks read as plain dusk sections; none is used on a real page (they are in `/blocks` only).
+  On Dusk the library blocks read as dusk sections with deeper panels; none is used on a real page (they are in `/blocks` only).
 - **Two forms on the showcase.** `ContactForm` takes an optional `name`; the contact-page block passes its own name when it is not the page's first block, so `/blocks` (which also shows the library's contact-form block) has no duplicate landmark.
 - **`@booking`:** `src/blocks/links.ts` falls back to `CONTACT_PATH` when the site has no booking link
   (`bookCallHref()` can be null here).
-- **Re-apply on a port:** the `none` entry in `rhythm.ts`, the `BlockView` wrapper, the `hl.css` mapping block, `links.ts`.
+- **Re-apply on a port:** the `none` entry in `rhythm.ts`, the `BlockView` wrapper, the `hl.css` mapping block, the thirteen values in
+  `palette.css`, `Notice.tsx`, `links.ts`.
 
 ## D5. Not ported: thanks page link check
 
@@ -98,6 +113,10 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
   The editor's test pages (`worker/editor/test-support.ts`) and the scope-check fixtures have no `menu`.
 - **Edit mode:** its "New > Page" screen offers a menu choice; with Edit mode on, choosing it would be refused by this rule, so a
   page made there should say "not in the menu". Edit mode is off here (D15).
+- **Beside `fixedMenu` (D3):** `fixedMenu: true` stops the editor from changing a menu; the validator rule stops a page file from carrying one at
+  all (a hand edit, a file brought from another site). The template's tests that need a page in a menu therefore check the refusal
+  here: `SITE.menuInPages` is `false` in `worker/editor/test-support.ts`, and the tests branch on it and on `SITE.fixedMenu`
+  (`fixed-menu.test.ts`, `build4-fixes.test.ts`, `edit-mode-history.test.ts`, `edit-mode-build6.test.ts`; see D16).
 - **Re-apply on a port:** the refusal in `validate.ts`; keep `menu` out of this site's page files and test fixtures (D16).
 
 ## D8. The owner page wears Dusk
@@ -148,8 +167,8 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
   `palette.css` and `fonts.ts` tier 3.
 - **What is this site's:**
   - `palette.css` holds the 8 Dusk colors and, after them, the template's thirteen color names (`--hl-silver`, `--hl-ink`,
-    `--hl-green` ...) mapped onto Dusk the way `hl.css` maps them for Tailwind (D4), so a library block that reads one still
-    has a color. `hl.css` no longer holds the `:root` palette; `layout.tsx` imports `palette.css`.
+    `--hl-green` ...) mapped onto Dusk as a dark palette that passes the template's contrast pairs (D4), so a library block that reads one
+    still has a readable color. `hl.css` no longer holds the `:root` palette; `layout.tsx` imports `palette.css`.
   - `src/content/brand.json` is the template's default (light palette, Outfit/Inter/Newsreader, no logo), kept only because
     the template's validators, the editor and the try-it files read one. Nothing on the site uses it, and it does not match
     Dusk: its contrast rules would refuse Dusk's colors. Do not "fix" it to Dusk.
@@ -249,10 +268,23 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
   (`worker/contact.ts` ignores the attribution; `worker/attribution-acceptance.test.ts` says so for the contact form and tests the
   owner-made forms, which do take the five source cells, empty until a cookie exists). Turning it on is Grant's decision, with
   privacy page wording first (docs/STATUS.md).
-- **Site-owned chrome carries no Edit mode marks:** the header, footer, `Logo.tsx`, `Button`'s label and the site blocks'
-  headings are not marked for tapping beyond the optional `mark` props the template's library blocks pass; `Footer.tsx` has no
-  sign-in link. When Edit mode is turned on here, mark the site blocks (src/site-blocks/README.md) and add the footer link in the
-  same change.
+- **Site blocks carry Edit mode marks; the chrome nearly does not.** Every text field, button label and photo field of the 20 site blocks is
+  marked with `field(pointer)` on the element that holds exactly its words (`npm run report:marks` says every text field is marked in
+  the `/blocks` showcase, and that no mark wraps another). The header's menu and the footer's links carry none, and `Footer.tsx` has no
+  sign-in link: add the link in the change that turns Edit mode on. (Two parts of the chrome are marked, because the template's own
+  specs tap them: the logo's business name, `docMark(settings:business)` with `field("/name")` and the link's `logoMark`, and the
+  footer's phone and email, `field("/phone")` and `field("/email")` under one `docMark`; the phone and email on the contact page and
+  in the contact band are not, because they sit beside a block field.) The marks are attributes only; `Button` and `TextLink` use
+  `Marked` (a `span` only in a build that carries marks), so a production build's HTML is the same as before. Two lists were
+  made lists of objects so the owner can add, move and hide their items: `split-list` points are `{ text }` and `what-we-do`
+  photos are `{ image }` (the page files are migrated; nothing changes on the page). The one `report:lists` finding left is
+  `photo-hero` (two classless `<div>`s in a row, a text column and a photo, which are not a list), and `report:fixed-images`
+  lists the contact band's background photo, the service cards' decoration photos (`service-choices` `photo` is a file name,
+  `editInPlace: false`) and the contact form's honeypot label: design, not content.
+- **The hero and the contact band draw their button with `ActionLink`** (so the owner can switch it between the Button and the Text
+  link, build 10): `fallback="button"`, so a page that says nothing about a look renders exactly as before. The site block
+  `how-we-work` is titled "How we work" (it was "Numbered steps", the same name as the library's `steps` block, which made the
+  section picker list two blocks with one name).
 - **Re-apply on a port:** the two `<head>` literals in `layout.tsx` (no capture script), `worker/contact.ts`.
 
 ## D16. The template's editor tests run on this site through `siteForm`
@@ -261,9 +293,25 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
   (D7) and its contact page is `CONTACT_PATH` (D1). `worker/editor/site-form.ts` (`siteForm`) puts every page file the fake
   GitHub (`fake-github.ts`) is given, at the start or in `commitToMain`, into this site's form (no `menu`, the contact page moved),
   and `test-support.ts` seeds the template's own default brand (`src/brand/fixtures/template-brand.json`) and generic business
-  details, not this site's. Six tests about a page's menu entry are skipped with the reason D7 (`edit-mode-build6`,
-  `edit-mode-history`, `build4-fixes`). The 30 sample asks use the template's example pages, copied to
+  details, not this site's. No test is skipped for the menu any more: the template's tests about a page's menu entry branch on this site's settings
+  (`SITE.fixedMenu`, `SITE.menuInPages`) and check the refusal (D3, D7). The 30 sample asks use the template's example pages, copied to
   `worker/editor/edit-mode/ask/sample-pages/`. The contact-form parts of `worker/attribution-acceptance.test.ts` and
   `src/collections/site-validate.test.ts` and the tracking spec name this site's six fields and `CONTACT_PATH`.
+- `siteForm` also adds a `public/images/...` file to the fake repository for every photo a page file names, so this site's own pages
+  (which show real photos) validate in the owner rig. The rig's fake AI (`edit-mode-rig.ts`) puts "A fresh second line" on the
+  field labelled "Headline" and "A fresh headline" on the field next to it (the template's hero has an eyebrow before its headline;
+  this site's first section opens with it).
 - **Re-apply on a port:** new template editor tests should pass as they are; if one fails for a menu or `/contact`, change the
   fixture, not `siteForm`, unless every test does it.
+
+## D17. The browser specs read this site's own pages, buttons and words
+
+- `tests/a11y/edit-sheet-support.ts` reads Home's first section (`home-hero`), its headline, the other live page and the site's
+  settings (`SITE.fixedBrand`, `SITE.fixedMenu`) so the template's Edit mode specs tap this site's words, not the template's. Three
+  things were this site's to add: `DEMO_HEADLINE` and `demoHeadline` (a demo page the specs make opens with the showcase's own
+  `hero`, whatever Home opens with), `LOOK` (the class that tells this site's filled Button, `bg-amber`, from its Text link,
+  `text-snow`; the template's are `bg-ink` and `text-green`) and `justThisOne` (this site's "Request a quote" button is on every
+  page, so changing its words asks "Change it everywhere?", and a spec about the plain change answers "Just this one").
+  `tests/a11y/edit-mode.spec.ts` checks the other page's own headline after "Go to this page", not Home's.
+- The a11y specs and Playwright use the preview server (`scripts/preview.mjs`), which now compresses each file once (template
+  PR #93) and the run cap is 13 minutes on 3 workers (`playwright.config.ts`); see docs/STATUS.md for the measured time.

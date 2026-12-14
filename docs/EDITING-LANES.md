@@ -167,7 +167,7 @@ Each section below is one block you can place on a page. The list says what each
 - **Figures and reasons**: One deep band: a heading and a grid of short reasons, optionally under big amber figures that count up as they scroll into view.
 - **Heading and dot list**: A heading in a narrow left column with a list of short points beside it, each with an amber dot. (You can choose a look: **dusk**, on the page's dusk color; **deep**, on the deeper band color.)
 - **Heading and paragraph**: A heading in a narrow left column with one paragraph beside it, on the deeper band color.
-- **Numbered steps**: A heading and a numbered list of steps in two columns, then a second heading with a paragraph under a divider. (You can choose a look: **dusk**, steps in two columns with fading dividers; the number is amber. On the page's dusk color; **deep**, the same on the deeper band color, for a page whose section before it is dusk.)
+- **How we work**: A heading and a numbered list of steps in two columns, then a second heading with a paragraph under a divider. (You can choose a look: **dusk**, steps in two columns with fading dividers; the number is amber. On the page's dusk color; **deep**, the same on the deeper band color, for a page whose section before it is dusk.)
 - **Questions beside a heading**: A heading in a narrow left column with questions that open to show their answers beside it.
 - **What we do**: A deep band with a heading and a ruled list of the work, each with an optional line of detail, and one or two photos beside it.
 - **How we work, short**: A heading that links to the full steps, with the first step written out beside it.
