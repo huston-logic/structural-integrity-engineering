@@ -276,3 +276,27 @@ site, each of this site's differences resolved in `docs/SITE-DIFFERENCES.md` (D1
 | Commits | see the PR (the port is one branch of a few commits; the merge was done file by file, so only the last is a green commit) |
 | Time in checks | about 25 minutes: the full check twice, five production builds, the screenshot gate, the a11y suite |
 | Time waiting on CI | not measured here; the run lead opens the PR |
+
+## Record: moved from STATUS.md on 2026-12-14 (unchanged)
+
+### Last run
+
+**Build 10 port and a green a11y check, 13 to 14 December** (stage 3 of the run "Edit mode build 10"; PR #36, merged by auto-merge once
+every required check was green). Opus 5.5 lead; one Sonnet implementer.
+
+- **Port:** the template's PRs #84 to #93 (big asks, thin and off; Edit mode build 10: the computer panel, Everywhere, reach, credits,
+  the note box, Events, What changed, reorder and hide, tap what I meant, Format, the two films, `/blocks/dark`, `fixedMenu`; the a11y
+  run's 13-minute cap and a test server that compresses each file once). Every feature off. `fixedMenu: true`, `fixedBrand` as before.
+- **a11y, fixed at the cause:** the library blocks now read the `--hl-*` colors, which `palette.css` maps onto Dusk so every checked pair
+  passes; every site block marks its fields; the template's specs read this site's own pages and settings (template PR #92); the six
+  menu tests check the refusal instead of skipping. `split-list` points and `what-we-do` photos became lists of objects (pages migrated).
+- **Proof:** CI all green (check, a11y 689 passed in 7.3 minutes, lighthouse, dependency-review, CodeQL). Every page identical to
+  `main` at 390 and 1440 wide (`report:changes -- --all`, `compare:screens`); production HTML differs only in script references and D10's
+  `height`.
+
+| Measure | Result |
+|---|---|
+| Wall-clock time | about 2 hours (21:50 to 23:50 UTC, 13 December, with two other stages running beside it) |
+| Commits | 2 plus this STATUS commit |
+| Time in checks | about 35 minutes (the full suite three times locally, two production builds, the screenshot gate) |
+| Time waiting on CI | about 15 minutes |
