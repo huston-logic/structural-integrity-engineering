@@ -315,3 +315,25 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
   `tests/a11y/edit-mode.spec.ts` checks the other page's own headline after "Go to this page", not Home's.
 - The a11y specs and Playwright use the preview server (`scripts/preview.mjs`), which now compresses each file once (template
   PR #93) and the run cap is 13 minutes on 3 workers (`playwright.config.ts`); see docs/STATUS.md for the measured time.
+
+## D18. The owner home, the handoff guide and the monthly note (template port, 2026-12-14)
+
+- **What:** the template's three pieces of the owner's side are in the code and, like the rest of the editor (D15), off: the owner home
+  (`/owner` with four tiles, the read-only Connections page, `/owner/guide` and `/owner/notes` served from `out/_owner/` behind the
+  sign-in, and an "Owner home" button in the editor's Switch page screen), the handoff guide (`src/content/handoff.json`,
+  `src/handoff/`, `scripts/handoff/`, `npm run handoff:guide`) and the monthly note (`reports` in `site.config.ts`, `worker/reports/`,
+  `worker/counts.ts` and its wiring in the contact Worker, booking and gift card fulfilment, `npm run owner-note`). They are the
+  template's files as they are.
+- **Different here:**
+  - `handoff.json` has `fee: "No charge"`, so the guide shows that in place of the Standard plan's price. `src/handoff/facts.test.ts` reads the
+    file with `fee: null` so its plan-price tests still check the template's plans.
+  - The guide reads `fixedBrand` and `fixedMenu` (D11, D3): its section "What only Huston Logic changes" names the colors, fonts and logo,
+    and the menu. Its cover takes the Dusk colors from `theme.colors` in `site.config.ts` and the logo from `brand.logo`, not
+    `brand.json` (which nothing here uses). `scripts/handoff-guide-data.test.mjs` switches both off for its fixture bakery and tests this site's
+    own reading in one extra test.
+  - The contact page in the guide is `/contact-us` (D1), from `contact.pagePath`.
+  - The owner page still wears Dusk (D8): the four tiles and Connections use the same `owner-page.ts` colors.
+  - With the editor off no `/owner` exists, `editor.enabled` is false, so `finish-build.mjs` writes no `out/_owner/` and the production
+    build is byte for byte what it was before the port (checked against `origin/main`, normalizing only the build id, chunk names and `builtAt`).
+    Nothing new reaches visitors. The contact Worker's monthly count only runs when `EDITOR_KV` is bound, which it is not.
+- **Re-apply on a port:** keep `fee`, and keep the fixed-brand reading in `guide-data.mjs`.
