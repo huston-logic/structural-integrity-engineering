@@ -3,7 +3,7 @@
 Business priorities live in the Google Doc "00 Huston Logic: Source of Truth"; this file is the repo's status.
 Rules for keeping it: CLAUDE.md, "Status and source of truth". How sites are built: `docs/PROCESS.md`. Older history:
 `docs/history/STATUS-history.md`. Deliberate differences from the template: `docs/SITE-DIFFERENCES.md`.
-Updated at the end of stage 3 of the run "Edit mode build 10" (14 December).
+Updated at the end of stage 2 of the run of 14 December (owner home, guide and note).
 
 ## Current state
 
@@ -25,6 +25,9 @@ Updated at the end of stage 3 of the run "Edit mode build 10" (14 December).
   menu (with its Services submenu) in `nav.ts`, so the editor refuses menu changes; the brand (Dusk colors, Manrope,
   the light SVG mark) is fixed (`fixedBrand`) and the editor refuses brand changes; the template's example items and `/blog` page are kept but
   archived; the contact form keeps its six fields and its own design.
+- **Owner home, guide and note (14 December):** the template's owner home (four tiles, read-only Connections), handoff guide and
+  monthly note are ported and off with the editor (D18). `src/content/handoff.json`: Standard, fee "No charge". The guide says Huston
+  Logic changes the brand and the menu. Nothing new is built for visitors.
 - **Live:** nothing yet (production is the workers.dev link from the first Cloudflare build).
 
 ## Needs Grant
@@ -107,10 +110,17 @@ no storefront).
 5. The suite's time: 7.3 of 13 minutes in CI. If it nears the cap, the template's three-shard workflow is the fix (owner-only;
    `docs/proposals/` in the template, `a11y-shards/ci.yml.proposed`).
 
+6. Owner home, guide and note (D18): the guide (15 pages) and the November note are on a private page for you (link in the run
+   summary). Before handing over: switch on the editor (section C), rebuild the guide with `npm run handoff:guide -- --shots`
+   (it says "not switched on yet" in three places until then), and walk it with Dylan. Copy to approve: the guide's words for an
+   engineering firm (the big-ask example is booking), the plan section's "No charge" with the plan's lines, and Dylan's "we" vs the
+   guide's "you". His photos are not image fields, so the guide tells him to send photos to Huston Logic even with uploads on.
+
 ## For the master
 
 Earlier lines moved to `docs/history/STATUS-history.md` on 2026-12-11; the master has them.
 
+- Dylan's site has the owner home, the handoff guide and the monthly note, off until its editor is on; his plan is Standard with no charge.
 - Dylan's site is caught up with the template through Edit mode build 10, and its accessibility check is green; the four improvements from his site are now the template's own settings there. Everything new is switched off and no page changed.
 - Alaska is back: Dylan's site says Colorado and Alaska on Home, About and Services.
 - The time claims are gone: no 48-hour reply, two-day quote or 10 years figure anywhere on Dylan's site.
@@ -119,22 +129,20 @@ Earlier lines moved to `docs/history/STATUS-history.md` on 2026-12-11; the maste
 
 ## Last run
 
-**Build 10 port and a green a11y check, 13 to 14 December** (stage 3 of the run "Edit mode build 10"; PR #36, merged by auto-merge once
-every required check was green). Opus 5.5 lead; one Sonnet implementer.
+**Owner home, guide and note, 14 December** (stage 2 of the run of 14 December; the template's #95 to #98 first tested on a real site).
+Opus 5.5 lead; one Sonnet implementer for the port.
 
-- **Port:** the template's PRs #84 to #93 (big asks, thin and off; Edit mode build 10: the computer panel, Everywhere, reach, credits,
-  the note box, Events, What changed, reorder and hide, tap what I meant, Format, the two films, `/blocks/dark`, `fixedMenu`; the a11y
-  run's 13-minute cap and a test server that compresses each file once). Every feature off. `fixedMenu: true`, `fixedBrand` as before.
-- **a11y, fixed at the cause:** the library blocks now read the `--hl-*` colors, which `palette.css` maps onto Dusk so every checked pair
-  passes; every site block marks its fields; the template's specs read this site's own pages and settings (template PR #92); the six
-  menu tests check the refusal instead of skipping. `split-list` points and `what-we-do` photos became lists of objects (pages migrated).
-- **Proof:** CI all green (check, a11y 689 passed in 7.3 minutes, lighthouse, dependency-review, CodeQL). Every page identical to
-  `main` at 390 and 1440 wide (`report:changes -- --all`, `compare:screens`); production HTML differs only in script references and D10's
-  `height`.
+- **Port:** the owner home, handoff guide and monthly note, with every site difference kept (fixed brand and menu, `/contact-us`,
+  editor off; D18). The guide's cover puts the light logo on Dusk, and its stills tap this site's `home-hero`. Wording fixes found here
+  went back into the template (#98) and came back in this PR.
+- **Proof:** full `npm run check`; the owner page, guide and note a11y specs (92 passed); an editor-off production build identical to
+  `main` file for file.
+- **Built for Grant, outside the repo:** the guide (15 pages, 8 stills; no photo still because the photos are not image fields) and
+  the November note (26 changes from GitHub; speed and contact counts not connected).
 
 | Measure | Result |
 |---|---|
-| Wall-clock time | about 2 hours (21:50 to 23:50 UTC, 13 December, with two other stages running beside it) |
-| Commits | 2 plus this STATUS commit |
-| Time in checks | about 35 minutes (the full suite three times locally, two production builds, the screenshot gate) |
-| Time waiting on CI | about 15 minutes |
+| Wall-clock time | about 50 minutes (01:58 to 02:45 UTC, beside stage 1's last PRs) |
+| Commits | 5 plus this STATUS commit |
+| Time in checks | about 10 minutes |
+| Time waiting on CI | see the PR |
