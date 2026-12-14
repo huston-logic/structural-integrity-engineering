@@ -93,6 +93,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset
 section{margin:0 0 3rem}
 .cover{padding-top:1rem}
 .cover .logo{display:block;max-width:14rem;max-height:6rem;width:auto;height:auto;margin:0 0 1.5rem}
+.cover .logo.on-brand{background:var(--accent);padding:1rem 1.25rem;border-radius:6px}
 .cover .name{font-size:2.25rem;font-weight:700;margin:0 0 1.5rem}
 .cover .host{font-size:1.1rem;margin:0 0 2rem}
 .cover .made{margin-top:2rem;font-size:.85rem}
@@ -286,7 +287,8 @@ ${from !== "" ? `<p>Questions? ${esc(from)}.</p>` : ""}
 }
 
 function cover(data: GuideData, o: GuideOptions): string {
-  const logo = data.brand.logo !== null ? `<img class="logo" src="${esc(data.brand.logo.src)}" alt="${esc(data.brand.logo.alt)}">` : "";
+  // A fixed brand's logo is drawn for its own brand color (docs/SITE-DIFFERENCES.md, D18), so it sits on that color, not on white paper.
+  const logo = data.brand.logo !== null ? `<img class="logo${data.limits.fixedBrand ? " on-brand" : ""}" src="${esc(data.brand.logo.src)}" alt="${esc(data.brand.logo.alt)}">` : "";
   const title = data.name !== "" ? data.name : "Your site";
   const missing =
     data.missing.length > 0

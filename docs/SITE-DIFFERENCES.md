@@ -336,4 +336,5 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
   - With the editor off no `/owner` exists, `editor.enabled` is false, so `finish-build.mjs` writes no `out/_owner/` and the production
     build is byte for byte what it was before the port (checked against `origin/main`, normalizing only the build id, chunk names and `builtAt`).
     Nothing new reaches visitors. The contact Worker's monthly count only runs when `EDITOR_KV` is bound, which it is not.
+  - The guide cover puts a fixed brand's logo on the brand color (`.logo.on-brand` in `src/handoff/guide.ts`): this site's mark is the light one, drawn for Dusk, and is faint on white paper. The guide's screenshot steps tap Home's `home-hero` as well as the template's `hero` (`scripts/handoff-guide.mjs`).
 - **Re-apply on a port:** keep `fee`, and keep the fixed-brand reading in `guide-data.mjs`.
