@@ -6,7 +6,7 @@
 > the home page, the reference wins. Copy comes only from `incoming/sie-site-assets/copy-deck.md`.
 
 ## 1. Direction
-A structural engineer's site at dusk: a deep teal page the color of the home photo's evening sky, snow-white type,
+A structural engineer's site at dusk: a deep blue page, the blue of Dylan's earlier logo, snow-white type,
 and one warm amber, the color of lit windows, for actions and engineering line work. Calm, exact, generous. Real
 photography carries the warmth; the interface stays quiet. It is not a SaaS page: no cards with shadows, no gradients
 as decoration, no glows, no all-caps labels.
@@ -17,20 +17,22 @@ and Tailwind's own palette is switched off, so only these utilities exist.
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| `dusk` | `#1C4A50` | Page background, header, contact band (sky teal) |
-| `dusk-deep` | `#163A40` | Alternate sections, footer, menu panels, form panel (deep teal) |
-| `night` | `#13262B` | Text on amber, form fields, image wells |
-| `snow` | `#EEF4F4` | Main text and headings |
-| `mist` | `#C2D6D8` | Secondary text, input borders, secondary button outline |
+| `dusk` | `#274861` | Page background, header, contact band (sky blue) |
+| `dusk-deep` | `#1F3C51` | Alternate sections, footer, menu panels, form panel (deep blue) |
+| `night` | `#152838` | Text on amber, form fields, image wells |
+| `snow` | `#EEF3F7` | Main text and headings |
+| `mist` | `#C4D4E1` | Secondary text, input borders, secondary button outline |
 | `amber` | `#F2B266` | Primary buttons, focus ring, current-page underline, line drawings, figures |
 | `amber-lit` | amber 72% + snow | Primary button hover (derived in CSS, no new hex) |
-| `rule` | `#3D6A70` | Hairlines and dividers only (decorative, 1.7:1: never text or a control boundary) |
+| `rule` | `#4A7590` | Hairlines and dividers only (decorative, 1.9:1: never text or a control boundary) |
 | `error` | `#FFB3A6` | Form error text and borders (not in the reference; added for the form) |
 
-AA pairs checked: snow on dusk 9.2:1, on dusk-deep 11.0:1; mist on dusk 6.8:1, on dusk-deep 8.1:1; amber on dusk
-5.5:1, on dusk-deep 6.6:1; night on amber 8.5:1; error on dusk 6.0:1. The placeholder chip (`.ph`) sits outside the
+AA pairs checked: snow on dusk 8.6:1, on dusk-deep 10.3:1; mist on dusk 6.3:1, on dusk-deep 7.6:1; amber on dusk
+5.2:1, on dusk-deep 6.2:1; night on amber 8.1:1; error on dusk 5.6:1. The placeholder chip (`.ph`) sits outside the
 palette on purpose: #3A3200 on #FFF3B0 is 11.4:1. The automatic-reply email is light, so it uses night, rule, dusk,
 dusk-deep and mist (`src/content/auto-reply.ts`).
+
+Changed from teal to the blue of Dylan's earlier logo on 2026-12-14, at his request.
 
 ## 3. Typography
 One typeface: Manrope (variable, 200 to 800), loaded through `next/font/google` in `src/lib/fonts.ts` (generated from

@@ -64,7 +64,7 @@ export const siteConfig = {
      * are the Dusk tokens the email has always used, read on a white background: ink is night, ink2 is rule, green is
      * dusk, rust is dusk-deep and line is mist (amber and snow are for the dark site and would fail contrast on white).
      */
-    emailColors: { green: "#1C4A50", ink: "#13262B", ink2: "#3D6A70", rust: "#163A40", line: "#C2D6D8" },
+    emailColors: { green: "#274861", ink: "#152838", ink2: "#4A7590", rust: "#1F3C51", line: "#C4D4E1" },
     /** Cloudflare Turnstile site key for the contact form. Public by design: it ships in the page. */
     turnstileSiteKey: null as string | null,
     /**
@@ -145,16 +145,16 @@ export const siteConfig = {
      * page, so the page uses its own dark rust.
      */
     pageColors: {
-      white: "#EEF4F4",
-      ink: "#13262B",
-      ink2: "#163A40",
-      silver: "#C2D6D8",
-      silver2: "#C2D6D8",
-      green: "#1C4A50",
-      greenDeep: "#163A40",
+      white: "#EEF3F7",
+      ink: "#152838",
+      ink2: "#1F3C51",
+      silver: "#C4D4E1",
+      silver2: "#C4D4E1",
+      green: "#274861",
+      greenDeep: "#1F3C51",
       rust: "",
-      line: "#3D6A70",
-      tint: "#EEF4F4",
+      line: "#4A7590",
+      tint: "#EEF3F7",
     },
     /** A whole number written as a string, unique in the Cloudflare account (docs/HOSTING.md). 2203 is reserved for this site. */
     rateLimitId: "2203",
@@ -258,17 +258,17 @@ export const siteConfig = {
    * Dusk, this site's fixed brand (docs/SITE-DIFFERENCES.md, D11; `fixedBrand` above). The palette itself is the site's own
    * code, src/app/palette.css (option G, docs/STYLE-GUIDE.md §2), and the font is src/lib/fonts.ts. These values are what
    * CSS cannot reach: the OG image and the browser's theme color read them (keep them equal to palette.css). Contrast on
-   * dusk: snow 9.2:1, mist 6.8:1, amber 5.5:1, error 6.0:1; night on amber 8.5:1. `rule` is decorative only (1.7:1).
+   * dusk: snow 8.6:1, mist 6.3:1, amber 5.2:1, error 5.6:1; night on amber 8.1:1. `rule` is decorative only (1.9:1).
    */
   theme: {
     colors: {
-      dusk: "#1C4A50",
-      duskDeep: "#163A40",
-      night: "#13262B",
-      snow: "#EEF4F4",
-      mist: "#C2D6D8",
+      dusk: "#274861",
+      duskDeep: "#1F3C51",
+      night: "#152838",
+      snow: "#EEF3F7",
+      mist: "#C4D4E1",
       amber: "#F2B266",
-      rule: "#3D6A70",
+      rule: "#4A7590",
       error: "#FFB3A6",
     },
     // The family src/lib/fonts.ts loads. The OG fonts in src/assets/og must match it.

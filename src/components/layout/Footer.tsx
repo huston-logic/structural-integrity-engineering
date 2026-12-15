@@ -14,7 +14,7 @@ import { Logo } from "./Logo";
 
 /**
  * Site footer (copy deck, "Footer"): the menu links, email, phone, "Build smarter. Build faster." and the copyright
- * line, on deep teal under the dusk contact band. The three service pages sit behind a small toggle beside Services
+ * line, on deep blue under the dusk contact band. The three service pages sit behind a small toggle beside Services
  * (Dylan, Dec 11, 2026), so the menu column stays short.
  */
 export function Footer() {
