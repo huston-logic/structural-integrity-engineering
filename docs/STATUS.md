@@ -3,13 +3,13 @@
 Business priorities live in the Google Doc "00 Huston Logic: Source of Truth"; this file is the repo's status.
 Rules for keeping it: CLAUDE.md, "Status and source of truth". How sites are built: `docs/PROCESS.md`. Older history:
 `docs/history/STATUS-history.md`. Deliberate differences from the template: `docs/SITE-DIFFERENCES.md`.
-Updated at the end of stage 2 of the run of 14 December (owner home, guide and note).
+Updated at the end of the logo-blue run, 15 December.
 
 ## Current state
 
 - **Repo:** `huston-logic/structural-integrity-engineering`, from the `huston-logic/site-template` GitHub template.
 - **Site:** Structural Integrity Engineering (Dylan Gassmann, structural engineer, Colorado), replacing his Wix site at the
-  same addresses. Design: option G, "Dusk", unchanged. Pages: `/`, `/services` and its three service pages,
+  same addresses. Design: option G, "Dusk", now in the blue of Dylan's earlier logo (was teal; 15 December). Pages: `/`, `/services` and its three service pages,
   `/about-us`, `/contact-us`, `/contact-us/thanks` (noindex), `/privacy`, the 404.
 - **Caught up to the template (main at its PR #83, Edit mode builds 1 to 9):** every page is a JSON page file built from 20 site blocks;
   the site editor, owner uploads, collections, business details, the site notice, owner-built forms, the catalog, gift cards (Stripe
@@ -120,6 +120,7 @@ no storefront).
 
 Earlier lines moved to `docs/history/STATUS-history.md` on 2026-12-11; the master has them.
 
+- Dylan's site moved from teal to the blue of his earlier logo, at his request.
 - Dylan's site has the owner home, the handoff guide and the monthly note, off until its editor is on; his plan is Standard with no charge.
 - Dylan's site is caught up with the template through Edit mode build 10, and its accessibility check is green; the four improvements from his site are now the template's own settings there. Everything new is switched off and no page changed.
 - Alaska is back: Dylan's site says Colorado and Alaska on Home, About and Services.
@@ -129,20 +130,17 @@ Earlier lines moved to `docs/history/STATUS-history.md` on 2026-12-11; the maste
 
 ## Last run
 
-**Owner home, guide and note, 14 December** (stage 2 of the run of 14 December; the template's #95 to #98 first tested on a real site).
-Opus 5.5 lead; one Sonnet implementer for the port.
+**Logo blue, 15 December** (site change run, branch `feat/logo-blue`, one PR). Sonnet inline; Haiku-class reads not needed.
 
-- **Port:** the owner home, handoff guide and monthly note, with every site difference kept (fixed brand and menu, `/contact-us`,
-  editor off; D18). The guide's cover puts the light logo on Dusk, and its stills tap this site's `home-hero`. Wording fixes found here
-  went back into the template (#98) and came back in this PR.
-- **Proof:** full `npm run check`; the owner page, guide and note a11y specs (92 passed); an editor-off production build identical to
-  `main` file for file.
-- **Built for Grant, outside the repo:** the guide (15 pages, 8 stills; no photo still because the photos are not image fields) and
-  the November note (26 changes from GitHub; speed and contact counts not connected).
+- **Change:** the Dusk colors moved from teal to the blue of Dylan's earlier logo (chosen Dec 14 from a side-by-side demo): dusk `#274861`,
+  dusk-deep `#1F3C51`, night `#152838`, snow `#EEF3F7`, mist `#C4D4E1`, rule `#4A7590`; amber and error unchanged. Palette, `site.config.ts`,
+  email colors, icon and apple icon, one test's expected values, STYLE-GUIDE §2 and SITE-DIFFERENCES D11 updated; no old value is left.
+- **Proof:** `npm run check`; `test:a11y` 726 passed, 0 failed (86 skipped by design); every page 390 and 1440 wide has the same height
+  before and after (color only); hero fade and contact band blend into the blue. review-code and review-a11y: nothing flagged.
 
 | Measure | Result |
 |---|---|
-| Wall-clock time | about 50 minutes (01:58 to 02:45 UTC, beside stage 1's last PRs) |
-| Commits | 5 plus this STATUS commit |
-| Time in checks | about 10 minutes |
+| Wall-clock time | about 45 minutes (estimate) |
+| Commits | 1 plus this STATUS commit |
+| Time in checks | about 12 minutes (full check, a11y 8.2, screenshots) |
 | Time waiting on CI | see the PR |

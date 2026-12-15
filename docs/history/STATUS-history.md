@@ -300,3 +300,23 @@ every required check was green). Opus 5.5 lead; one Sonnet implementer.
 | Commits | 2 plus this STATUS commit |
 | Time in checks | about 35 minutes (the full suite three times locally, two production builds, the screenshot gate) |
 | Time waiting on CI | about 15 minutes |
+
+## Last run
+
+**Owner home, guide and note, 14 December** (stage 2 of the run of 14 December; the template's #95 to #98 first tested on a real site).
+Opus 5.5 lead; one Sonnet implementer for the port.
+
+- **Port:** the owner home, handoff guide and monthly note, with every site difference kept (fixed brand and menu, `/contact-us`,
+  editor off; D18). The guide's cover puts the light logo on Dusk, and its stills tap this site's `home-hero`. Wording fixes found here
+  went back into the template (#98) and came back in this PR.
+- **Proof:** full `npm run check`; the owner page, guide and note a11y specs (92 passed); an editor-off production build identical to
+  `main` file for file.
+- **Built for Grant, outside the repo:** the guide (15 pages, 8 stills; no photo still because the photos are not image fields) and
+  the November note (26 changes from GitHub; speed and contact counts not connected).
+
+| Measure | Result |
+|---|---|
+| Wall-clock time | about 50 minutes (01:58 to 02:45 UTC, beside stage 1's last PRs) |
+| Commits | 5 plus this STATUS commit |
+| Time in checks | about 10 minutes |
+| Time waiting on CI | see the PR |
