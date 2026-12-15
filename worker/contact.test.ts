@@ -531,7 +531,7 @@ describe("client values come from the config", () => {
       business: { name: "[[Business name]]", tagline: "[[Tagline]]" },
       owner: { name: "[[Owner name]]", role: "[[Owner role]]" },
       domain: { url: "https://example.com" },
-      contact: { siteEmail: null, emailColors: { green: "#1c4a50", ink: "#13262b", ink2: "#3d6a70", rust: "#163a40", line: "#c2d6d8" } },
+      contact: { siteEmail: null, emailColors: { green: "#274861", ink: "#152838", ink2: "#4a7590", rust: "#1f3c51", line: "#c4d4e1" } },
     });
     assert.ok(reply.signatureHtml.includes("[[Owner name]]") && !reply.signatureHtml.includes("mailto:"));
     assert.deepEqual(reply.signatureText.slice(0, 4), ["[[Owner name]]", "[[Owner role]], [[Business name]]", "[[Tagline]]", "example.com"]);

@@ -12,8 +12,8 @@ All in the git-ignored folder `incoming/sie-site-assets/`. Never commit it.
 - `copy-deck.md`: every word on the site, page by page, plus page addresses, photo placement, credits and open items.
   Exported on 2026-11-23 from Grant's Claude Doc "Structural Integrity Engineering: site copy deck" (rev 8). Use only
   this copy. Never invent copy, claims, prices or numbers; anything missing becomes a `[[placeholder]]`.
-- `option-g-dusk-reference.html`: the approved home page ("option G, Dusk"). Match it closely: palette (sky teal
-  `#1C4A50`, deep teal `#163A40`, text `#EEF4F4`, muted `#C2D6D8`, amber accent `#F2B266`), Manrope as the one
+- `option-g-dusk-reference.html`: the approved home page ("option G, Dusk"). Match it closely: palette (sky blue
+  `#274861`, deep blue `#1F3C51`, text `#EEF3F7`, muted `#C4D4E1`, amber accent `#F2B266`), Manrope as the one
   typeface, the centered hero headline in the photo's sky, the amber line drawing that draws itself over the house
   (SVG coordinates are in the photo's own pixels, viewBox `0 0 2000 2499`; keep `dusk-home.jpg` at that aspect ratio so
   they stay aligned), the four design-condition glyphs, photo cards, count-up numbers, CSS-only scroll reveals, and its

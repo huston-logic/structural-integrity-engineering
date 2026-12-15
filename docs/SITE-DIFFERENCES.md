@@ -64,7 +64,7 @@ say what is still this site's.
   `text-mist`, `text-amber`, `border-rule`, `text-error`), so their pixels do not depend on the mapping. The one component of
   this site's chrome that used the template's names, `Notice`, now uses `bg-night text-snow` and a snow focus ring (the same
   look it had). `ink` itself: the template's `globals.css` no longer hard-codes `--color-ink: #29332d`; this site's `ink` was never
-  that (it was night, `#13262B`, and is now snow from `--hl-ink`), so the template's fix is taken and nothing on a live page
+  that (it was night, `#152838`, and is now snow from `--hl-ink`), so the template's fix is taken and nothing on a live page
   moved. The other mapped names are `font-ui` (the one typeface), `rounded-btn` (a pill), `rounded-card` (square, photography
   stays square), `font-voice` (the one typeface, no accent serif here), `text-quote` (the `h4` size), `shadow-chip` (a soft night
   shadow) and `max-w-title` (18em). `Card` is a dark box (`tint` fill, `rule` border, snow text); `PostBody` links underline in
@@ -165,6 +165,7 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
   template's library blocks use, the editor refuses every brand change with one message ("On this site the colors, fonts and
   logo are set by Huston Logic, so they cannot be changed here. Ask Huston Logic."), and the change scope makes `brand.json`,
   `palette.css` and `fonts.ts` tier 3.
+- **Colors:** dusk `#274861`, dusk-deep `#1F3C51`, night `#152838`, snow `#EEF3F7`, mist `#C4D4E1`, rule `#4A7590`, amber `#F2B266`, error `#FFB3A6`: the blue of Dylan's earlier logo, changed from teal on 2026-12-14 at his request (docs/STYLE-GUIDE.md §2).
 - **What is this site's:**
   - `palette.css` holds the 8 Dusk colors and, after them, the template's thirteen color names (`--hl-silver`, `--hl-ink`,
     `--hl-green` ...) mapped onto Dusk as a dark palette that passes the template's contrast pairs (D4), so a library block that reads one

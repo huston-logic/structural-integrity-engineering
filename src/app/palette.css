@@ -5,13 +5,13 @@
  * (the OG image and the browser's theme color) equal to the Dusk values.
  */
 :root {
-  --hl-dusk: #1C4A50;
-  --hl-dusk-deep: #163A40;
-  --hl-night: #13262B;
-  --hl-snow: #EEF4F4;
-  --hl-mist: #C2D6D8;
+  --hl-dusk: #274861;
+  --hl-dusk-deep: #1F3C51;
+  --hl-night: #152838;
+  --hl-snow: #EEF3F7;
+  --hl-mist: #C4D4E1;
   --hl-amber: #F2B266;
-  --hl-rule: #3D6A70;
+  --hl-rule: #4A7590;
   --hl-error: #FFB3A6;
 
   /* The template's thirteen color names, which its library blocks and the editor use, mapped onto Dusk as a dark palette
@@ -19,17 +19,17 @@
      ink the text (snow), ink-2 the muted text (mist), green the accent (amber), tint, glow and mint the deeper fills, rust the
      warning (error) and line the divider (rule). Every pair in src/brand/contrast-pairs.ts passes with these (a test checks).
      This site's own sections use the eight colors above and never these. */
-  --hl-silver: #1C4A50;
-  --hl-silver-2: #13262B;
-  --hl-white: #163A40;
-  --hl-ink: #EEF4F4;
-  --hl-ink-2: #C2D6D8;
+  --hl-silver: #274861;
+  --hl-silver-2: #152838;
+  --hl-white: #1F3C51;
+  --hl-ink: #EEF3F7;
+  --hl-ink-2: #C4D4E1;
   --hl-green: #F2B266;
   --hl-green-deep: #F2B266;
   --hl-green-edge: #F2B266;
-  --hl-tint: #163A40;
-  --hl-glow: #163A40;
-  --hl-mint: #3D6A70;
+  --hl-tint: #1F3C51;
+  --hl-glow: #1F3C51;
+  --hl-mint: #4A7590;
   --hl-rust: #FFB3A6;
-  --hl-line: #3D6A70;
+  --hl-line: #4A7590;
 }
