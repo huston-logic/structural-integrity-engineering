@@ -5,6 +5,7 @@ import { log } from "../env.ts";
 import { copyCertificateUse } from "../gift-cards/sheet-copy.ts";
 import { paymentProvider } from "../payments/provider.ts";
 import { sessionState } from "../payments/session-state.ts";
+import { comesDownOnItsOwn } from "../timed.ts";
 import { createUploadStore } from "../uploads/store.ts";
 import { createCertificateDesk, type CertificateDesk } from "./certificates.ts";
 import type { BigBuildRunner } from "./edit-mode/ask/big-build.ts";
@@ -88,6 +89,7 @@ export function buildEditor(config: WorkerConfig, env: EditorEnv, deps: { fetch?
     // This site's thanks page links only to "/", which must always be live, so there is nothing to check (SITE-DIFFERENCES D5).
     thanksLinks: [],
     formSettings: config.forms,
+    timedAuto: comesDownOnItsOwn(config, env),
     ...(certificates ? { certificates } : {}),
     now,
     ...(store && env.UPLOADS ? { uploads: store, cardReader: (id: string) => store.card(id) } : {}),

@@ -4,18 +4,23 @@ import { EDIT_MARKERS } from "@/edit-mode/marker-flag";
 import { Button } from "@/components/hl/Button";
 import { TextLink } from "@/components/hl/TextLink";
 import { hiddenLists, withoutHidden } from "./hidden";
-import type { LoadedItem } from "@/collections/schema";
+import type { CollectionKind, LoadedItem } from "@/collections/schema";
 import type { BusinessData } from "@/settings/business";
 import { getCatalog } from "@/lib/catalog";
 import { getItems } from "@/lib/collections";
 import { getBooking } from "@/lib/booking";
 import { getGiftCards } from "@/lib/gift-cards";
+import { chrome } from "@/content/chrome";
+import { todayIn } from "@/settings/notice";
 import { BOOKING_BLOCK } from "@/booking/schema";
 import { GIFT_CARD_BLOCK } from "@/gift-cards/schema";
 import { blockComponents } from "./components";
+import { WithArrive } from "@/motion/arrive-slot";
 import { EnterObserver } from "./EnterObserver";
 import { registry } from "./definitions";
 import { spacingFor } from "./rhythm";
+import { pageSequence } from "./sequence";
+import { siteConfig } from "../../site.config";
 import type { AnyBlockDefinition, BlockInstance } from "./schema";
 import type { BlockProps, BookingView, CatalogView, GiftCardView } from "./types";
 
@@ -37,6 +42,8 @@ type BlockViewProps = {
   page?: number;
   /** Business details for the business-details block when they are not business.json (the showcase's example). */
   business?: BusinessData;
+  /** True when `business` is this page's own data, so its parts carry Edit mode marks (the sample page). */
+  marked?: boolean;
   /** The catalog the catalog blocks read: the renderer builds it from the site's files, the showcase passes the example catalog. */
   catalog?: CatalogView;
   /** The settings the gift card block reads: the renderer takes the site's, the showcase passes the example. */
@@ -52,7 +59,7 @@ type BlockViewProps = {
  * neither. The page renderer and the /blocks showcase both build blocks with this. This site has no glows and its
  * wrapper is not positioned, so the blocks paint in the same order as before the pages were blocks (docs/SITE-DIFFERENCES.md, D4).
  */
-export function BlockView({ block, index, previous, primary, items = [], page, business, catalog, giftCards, booking, fileIndex }: BlockViewProps) {
+export function BlockView({ block, index, previous, primary, items = [], page, business, marked, catalog, giftCards, booking, fileIndex }: BlockViewProps) {
   const def = definitions.get(block.type);
   const Component = blockComponents[block.type] as ComponentType<AnyProps> | undefined;
   if (!def || !Component) throw new Error(`The block type "${block.type}" has no definition or component.`);
@@ -61,46 +68,44 @@ export function BlockView({ block, index, previous, primary, items = [], page, b
   const animated = index > 0 && def.motion.entrance !== "none";
   return (
     <div className={spacingFor(def, index, previous) || undefined} data-block={block.type} {...blockMark(fileIndex)} {...hidMark(hiddenLists(block.content))} data-motion={animated ? "enter" : undefined}>
-      <Component content={withoutHidden(block.content)} variant={block.variant ?? def.variants[0]?.name ?? "default"} anchor={anchor} headingId={headingId} primary={primary} items={items} page={page} business={business} catalog={catalog} giftCards={giftCards} booking={booking} />
+      <Component content={withoutHidden(block.content)} variant={block.variant ?? def.variants[0]?.name ?? "default"} anchor={anchor} headingId={headingId} primary={primary} items={items} page={page} business={business} marked={marked} catalog={catalog} giftCards={giftCards} booking={booking} />
     </div>
   );
 }
+
+/** A page's own data in place of the site's files: the sample page's made-up business and items (src/content/sample-site.ts). */
+export type OwnData = { business: BusinessData; items: (kind: CollectionKind) => readonly LoadedItem[] };
 
 /**
  * Builds a page's blocks, in order. The content was checked at build time (lib/pages.ts). A list block gets the visible
  * items of its collection and is left out of the page when it has none (no heading over nothing), except the post
  * index and the events list, which show their own empty text. `page` is the page of the post index to show (/blog/page/<n>).
+ * `own` replaces the site's business details and items, still with Edit mode marks (the sample page).
  */
-export function BlockRenderer({ blocks, page, path }: { blocks: readonly BlockInstance[]; page?: number; path?: string }) {
+export function BlockRenderer({ blocks, page, path, own }: { blocks: readonly BlockInstance[]; page?: number; path?: string; own?: OwnData }) {
   const isCatalogBlock = (type: string) => definitions.get(type)?.collection === "catalog";
   const catalog = blocks.some((block) => isCatalogBlock(block.type)) ? getCatalog() : undefined;
   const giftCards = blocks.some((block) => block.type === GIFT_CARD_BLOCK) ? getGiftCards() : undefined;
   const booking = blocks.some((block) => block.type === BOOKING_BLOCK) ? (getBooking() ?? undefined) : undefined;
-  const shown = blocks.flatMap((block, fileIndex) => {
-    if (block.hidden === true) return [];
-    const def = definitions.get(block.type);
-    const items = def?.collection === undefined ? [] : getItems(def.collection);
-    return def?.collection !== undefined && items.length === 0 && def.type !== "post-index" && def.showsWhenEmpty !== true ? [] : [{ block, items, fileIndex }];
-  });
-  // A hidden section is not built. A build that carries Edit mode marks leaves an empty stand-in in its place for the editor's "Hidden" bar.
-  const gone = EDIT_MARKERS ? blocks.flatMap((block, fileIndex) => (block.hidden === true ? [{ fileIndex, name: definitions.get(block.type)?.title ?? block.type }] : [])) : [];
-  const sequence = [...shown.map((entry) => ({ at: entry.fileIndex, entry })), ...gone.map((entry) => ({ at: entry.fileIndex, gone: entry }))].sort((a, b) => a.at - b.at);
+  // Which sections show, judged once at build time in the site's time zone (sequence.ts). A build that carries Edit mode marks keeps an empty stand-in for each section left out, for the editor's bar.
+  const sequence = pageSequence(blocks, definitions, { today: todayIn(siteConfig.business.timeZone, new Date()), marks: EDIT_MARKERS, endedWord: chrome.endedWord, itemsOf: own ? own.items : getItems });
   return (
     <div className="relative overflow-x-clip" {...(path === undefined ? {} : pageMark(path))}>
-      {sequence.map((slot, at) => {
-        if ("gone" in slot) return <div key={`gone-${slot.gone.fileIndex}`} {...goneMark(slot.gone.fileIndex, slot.gone.name)} />;
-        const { block, items, fileIndex } = slot.entry;
-        const index = sequence.slice(0, at).filter((earlier) => !("gone" in earlier)).length;
+      {sequence.map((slot) => {
+        if ("gone" in slot) return <div key={`gone-${slot.gone.fileIndex}`} {...goneMark(slot.gone.fileIndex, slot.gone.name, slot.gone.ended)} />;
+        const { block, items, fileIndex, index, previous } = slot.shown;
         return (
           <BlockView
             key={index}
             block={block}
             index={index}
             fileIndex={fileIndex}
-            previous={index > 0 ? definitions.get(shown[index - 1]?.block.type ?? "") : undefined}
+            previous={previous}
             primary={index === 0}
             items={items}
             page={page}
+            business={own?.business}
+            marked={own !== undefined}
             catalog={isCatalogBlock(block.type) ? catalog : undefined}
             giftCards={block.type === GIFT_CARD_BLOCK ? giftCards : undefined}
             booking={block.type === BOOKING_BLOCK ? booking : undefined}
@@ -109,11 +114,15 @@ export function BlockRenderer({ blocks, page, path }: { blocks: readonly BlockIn
       })}
       {EDIT_MARKERS && path !== undefined ? (
         <>
-          <EnterObserver />
+          <WithArrive>
+            <EnterObserver />
+          </WithArrive>
           <LookExamples />
         </>
       ) : (
-        <EnterObserver />
+        <WithArrive>
+          <EnterObserver />
+        </WithArrive>
       )}
     </div>
   );
