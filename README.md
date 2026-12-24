@@ -201,7 +201,7 @@ The form on `/contact-us` (`src/components/hl/ContactForm.tsx`) posts JSON to `P
 
 Both give up after 8 seconds and retry once on a rate limit, server error or network failure. Change the destination or the writer, then run `npm run sync:config` so `wrangler.jsonc` lists the right secret names.
 
-**What the visitor sees.** Success only when the note reached Dylan somewhere: the Sheet row or the Pipeline app lead, or the email. Then the form moves to `/contact-us/thanks`, a static page ("Thanks. Your request is in, and Dylan will reply within 48 hours."); nothing the visitor typed is kept in the URL or in browser storage. Every failure keeps the visitor's answers and shows one of the three B7 send errors. Without JavaScript nothing is sent.
+**What the visitor sees.** Success only when the note reached Dylan somewhere: the Sheet row or the Pipeline app lead, or the email. Then the form moves to `/contact-us/thanks`, a static page ("Thanks. Your request is in, and Dylan will reply soon."); nothing the visitor typed is kept in the URL or in browser storage. Every failure keeps the visitor's answers and shows one of the three B7 send errors. Without JavaScript nothing is sent.
 
 | Sheet or Pipeline app (the destination) | Email to Dylan | Result |
 |---|---|---|
@@ -387,7 +387,7 @@ If a production build itself fails, nothing is deployed and the old version stay
 - [ ] Screenshots supplied with names blurred (or placeholders removed)
 - [ ] Submit `sitemap.xml` to Google Search Console
 - [ ] Copy matches `incoming/sie-site-assets/copy-deck.md` on every page, including the answers to its "Open items for Dylan"
-- [ ] Final claims check: every claim, number and price comes from the copy deck (the 48-hour promise and the ten-year count are still to be confirmed by Dylan), no real client data in images, no invented testimonials
+- [ ] Final claims check: every claim, number and price comes from the copy deck, no real client data in images, no invented testimonials
 
 ## Project structure
 

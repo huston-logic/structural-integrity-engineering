@@ -261,7 +261,8 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
 - **What:** the catalog, gift cards (Stripe and PayPal), booking, ad tracking and lead source, uploads, the site editor, Edit mode
   (tap to edit, the ask box, try-it mode, the tile sheet, looks, the Business tile, easy sign-in) and `editor.signInLink` are in
   the code and all off in `site.config.ts` (`payments`, `booking`, every `tracking` ID are `null`; `editor.enabled`,
-  `editor.uploads.enabled`, `editor.editMode.enabled`, `.ai.enabled`, `.tryIt.enabled`, `.tryIt.previews`, `.tryIt.ai.enabled` and
+  `editor.uploads.enabled`, `editor.editMode.enabled` (the template's default is `true`), `.nudges.enabled` (the same), `.catalog.enabled`,
+  `.reviews`, `timed.rebuild`, every `motion` option, `.ai.enabled`, `.tryIt.enabled`, `.tryIt.previews`, `.tryIt.ai.enabled` and
   `signInLink` are `false`). A production build carries none of their code or markers. No account, bucket, namespace, App or
   secret exists for any of them.
 - **Lead source is left out** (as on hustonlogic.com): the root layout has no `CAPTURE_SCRIPT`, so no cookie is ever set and every
@@ -339,3 +340,18 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
     Nothing new reaches visitors. The contact Worker's monthly count only runs when `EDITOR_KV` is bound, which it is not.
   - The guide cover puts a fixed brand's logo on the brand color (`.logo.on-brand` in `src/handoff/guide.ts`): this site's mark is the light one, drawn for Dusk, and is faint on white paper. The guide's screenshot steps tap Home's `home-hero` as well as the template's `hero` (`scripts/handoff-guide.mjs`).
 - **Re-apply on a port:** keep `fee`, and keep the fixed-brand reading in `guide-data.mjs`.
+
+## D19. Edit mode build 12 (template port, 2026-12-24)
+
+- **What:** everything the template added from its #99 to #141: Edit mode's builds 11 and 12 (the ask line, tap it and change it, Quick
+  changes, hours, days off and announcements, lists on the page, photos and posts, the quick questions, the look check before
+  publishing), catalog editing, the editor's call budget, four new library sections, the sample page (`/blocks/sample`) and the tap
+  counts. All off (D15). `npm run provision` is left in the template: it makes new client sites and belongs on Huston Logic's computer.
+- **The sample page's frame.** `Header`, `HeaderNav`, `Footer`, `Logo` and `directContact` take an optional `own` (a made-up business's
+  words and links), as the template's do. With it the menu shows only its links (no "Request a quote"), the logo shows no mark and the
+  footer no privacy link. Without it, which is every page of this site, they render exactly as before.
+- **The post writer draws links as this site's posts do** (`POST_LOOK.a` in `worker/editor/edit-mode/layers/post.ts` follows
+  `src/components/hl/PostBody.tsx`: an amber underline).
+- **Unit tests that name the menu or `/contact`** read `SITE.menuInPages` and `CONTACT_PATH` (`edit-mode-rows`, `looks-words`,
+  `owner-words-drafts`, `nudges`): a page with no menu entry goes by its title.
+- **CI needs three a11y shards** (docs/STATUS.md, "Needs Grant"): the suite no longer fits one 13-minute job.

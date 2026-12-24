@@ -71,9 +71,10 @@ describe("buildWorkerConfig: try-it mode", () => {
 describe("Edit mode default", () => {
   const withEditor = (enabled: boolean, editMode?: { enabled: boolean }) => buildEditorConfig({ ...siteConfig, editor: { ...siteConfig.editor, enabled, ...(editMode ? { editMode: { ...siteConfig.editor.editMode, ...editMode } } : {}) } });
 
-  test("the template says Edit mode is on, and a site with the editor on gets it, with the ask box and catalog editing still off", () => {
-    assert.equal(siteConfig.editor.editMode.enabled, true);
-    const editor = withEditor(true);
+  // Off on this site (docs/SITE-DIFFERENCES.md, D15); the template's default is on.
+  test("this site says Edit mode is off, and with the editor and Edit mode on it has it, with the ask box and catalog editing still off", () => {
+    assert.equal(siteConfig.editor.editMode.enabled, false);
+    const editor = withEditor(true, { enabled: true });
     assert.equal(editor.editMode, true);
     assert.equal(editor.ask.enabled, false);
     assert.equal(editor.catalog, false);

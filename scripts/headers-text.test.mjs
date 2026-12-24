@@ -21,8 +21,8 @@ describe("headersText", () => {
     assert.match(policy(headersText(siteConfig)), /microphone=\(\),/);
     const edit = (editMode, editorOn = true) => ({ ...siteConfig, editor: { ...siteConfig.editor, enabled: editorOn, editMode } });
     assert.match(policy(headersText(edit({ ...siteConfig.editor.editMode, enabled: false }))), /microphone=\(\),/);
-    // Edit mode on is the template default, so it takes the editor on too: with the editor off the microphone stays blocked.
-    assert.equal(siteConfig.editor.editMode.enabled, true);
+    // Edit mode is off on this site (docs/SITE-DIFFERENCES.md, D15). On, it takes the editor on too: with the editor off the microphone stays blocked.
+    assert.equal(siteConfig.editor.editMode.enabled, false);
     assert.match(policy(headersText(edit({ ...siteConfig.editor.editMode, enabled: true }, false))), /microphone=\(\),/);
     const on = policy(headersText(edit({ ...siteConfig.editor.editMode, enabled: true })));
     assert.match(on, /microphone=\(self\),/);

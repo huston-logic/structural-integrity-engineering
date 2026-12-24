@@ -22,7 +22,7 @@ const site = (editMode, enabled = true) => ({
 });
 
 describe("configProblems: editor.editMode.nudges", () => {
-  test("the template ships them on, for the US", () => assert.deepEqual(siteConfig.editor.editMode.nudges, { enabled: true, country: "US" }));
+  test("they are off on this site (docs/SITE-DIFFERENCES.md, D15), set for the US", () => assert.deepEqual(siteConfig.editor.editMode.nudges, { enabled: false, country: "US" }));
 
   test("missing, on or off has no problems, with Edit mode or the editor on or off", () => {
     for (const nudges of [undefined, { enabled: true, country: "US" }, { enabled: false, country: "US" }]) {
