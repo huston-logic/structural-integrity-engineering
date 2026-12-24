@@ -2800,7 +2800,7 @@
         {
           "name": "items",
           "kind": "list",
-          "label": "Cards",
+          "label": "Service cards",
           "required": true,
           "items": {
             "min": 2,

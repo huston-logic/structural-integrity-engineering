@@ -1743,7 +1743,7 @@ A heading with a line beside it, then up to six cards: a tall photo, a title tha
 | --- | --- | --- | --- |
 | `heading` | Heading | yes | up to 60 characters |
 | `intro` | Line beside the heading | yes | up to 240 characters |
-| `items` | Cards | yes | 2 to 6 items |
+| `items` | Service cards | yes | 2 to 6 items |
 | `items[].title` | Title | yes | up to 40 characters |
 | `items[].body` | Text | yes | up to 220 characters |
 | `items[].href` | Page the card opens | yes | a link (see Page rules) |
