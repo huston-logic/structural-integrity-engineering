@@ -32,6 +32,11 @@ export function Footer({ own }: { own?: OwnFrame }) {
             <p className="mt-6 max-w-[12em] text-h3 font-medium">
               <Text>{own?.tagline ?? footer.line}</Text>
             </p>
+            {own ? (
+              <p className="mt-2 text-small text-mist">
+                <Text>{own.brandLine}</Text>
+              </p>
+            ) : null}
           </div>
 
           <nav aria-label="Footer">

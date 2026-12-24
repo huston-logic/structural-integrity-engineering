@@ -111,6 +111,8 @@ test.describe("Edit mode on a computer, signed in, at 1280 wide", () => {
     // A section behind the panel opens in the same one panel.
     await clickMore(page, hero);
     const wrap = page.locator(`[data-block="${SECOND_TEXT.block}"]`).first();
+    // Its corner on screen: the panel's own thing may be far from it.
+    await wrap.evaluate((n) => window.scrollBy({ top: n.getBoundingClientRect().top - 150, behavior: "instant" }));
     const at = (await wrap.boundingBox())!;
     await page.mouse.click(at.x + 3, at.y + 3);
     await expect(sheet(page, "This part of the page")).toBeVisible();

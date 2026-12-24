@@ -188,6 +188,8 @@ export interface TappableText {
   label: string;
   /** Finds it on the page that has the block (the first one). */
   selector: string;
+  /** The most letters it holds. */
+  max?: number;
 }
 
 type TextField = { label: string; required?: boolean; max?: number; word?: string };
@@ -197,7 +199,7 @@ const textFieldsOf = (block: string): [string, TextField][] => {
   return Object.entries(def.fields).flatMap(([name, field]) => (field.kind === "text" ? [[name, field as TextField] as [string, TextField]] : []));
 };
 
-const tappable = (block: string, pointer: string, field: TextField): TappableText => ({ block, pointer, label: ownerWord({ kind: "text", pointer, ...field }), selector: `[data-block="${block}"] [data-hl-f="${pointer}"]` });
+const tappable = (block: string, pointer: string, field: TextField): TappableText => ({ block, pointer, label: ownerWord({ kind: "text", pointer, ...field }), selector: `[data-block="${block}"] [data-hl-f="${pointer}"]`, max: field.max });
 
 /** The first text field of `block` that is required (a headline), or optional when `optional` (an introduction). */
 export function firstTextOf(block: string, optional = false): TappableText {
@@ -251,6 +253,8 @@ export const SECOND_TEXT: TappableText = firstTextOf(secondBlock.type);
 export const SECOND_LABEL = SECOND_TEXT.label;
 /** The type of Home's last section (the template's closing call to action). */
 export const HOME_LAST: string = String(homeBlocks[homeBlocks.length - 1]?.type);
+/** The words of Home's last section that can still be moved down or not at all: the one just above the closing section (the last). */
+export const ABOVE_LAST: TappableText = firstTextOf(String(homeBlocks[homeBlocks.length - 2]?.type));
 /** Where that section sits on Home (0 is the top one), and its title as the sheet names it. */
 export const SECOND_INDEX = homeBlocks.indexOf(secondBlock);
 /** How the editor names a Home section: its own heading in quotes, cut at 40 letters. */
@@ -291,6 +295,26 @@ if (!otherFile) throw new Error("The specs need a second live page with a sectio
 export const OTHER_PAGE = { file: `src/content/pages/${otherFile.file}`, path: otherFile.path as string, name: otherFile.menu?.label ?? otherFile.title ?? (otherFile.path as string), text: firstTextOf(otherFile.blocks?.[0]?.type as string) };
 /** The address pattern of that page, as a RegExp that allows a trailing slash. */
 export const otherPageUrl = (suffix = ""): RegExp => new RegExp(`${OTHER_PAGE.path.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}/?${suffix}$`);
+
+/** Whether any of this site's pages holds a picture under /images/ (the template's pages hold none), so "Change a photo" is among its jobs. */
+export const HAS_PHOTOS: boolean = readdirSync("src/content/pages").some((name) => name.endsWith(".json") && /"src":\s*"\/images\//.test(readFileSync(`src/content/pages/${name}`, "utf8")));
+
+/**
+ * A job that adds to a list on a page: a question where a live page has a list of questions (the template's /services), else a
+ * service. `page` matches the address of the page with that list; `from` is a live page without it, to start on.
+ */
+export const ADD_JOB: { id: string; page: RegExp; from: string; button: RegExp } = (() => {
+  const serves = (need: "faq" | "services") => (type: unknown) => type === need || registry.find((d) => d.type === type)?.serves?.includes(need) === true;
+  // Home first: it is the first page the editor looks on.
+  const pages = [...liveFiles].sort((a, b) => Number(b.path === "/") - Number(a.path === "/"));
+  const need = pages.some((file) => file.blocks?.some((block) => serves("faq")(block.type))) ? "faq" : "services";
+  const has = (file: PageFile): boolean => file.blocks?.some((block) => serves(need)(block.type)) === true;
+  const on = pages.find(has);
+  const without = pages.find((file) => !has(file));
+  if (!on || !without) throw new Error("The specs need a list of questions or services on a live page, and a live page without it.");
+  const at = on.path === "/" ? "/" : `${(on.path as string).replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}/?`;
+  return { id: need === "faq" ? "question-answer" : "services", page: new RegExp(`^https?://[^/]+${at}(?:[?#].*)?$`), from: without.path as string, button: need === "faq" ? /^Add a question/ : /^Add a service/ };
+})();
 
 /** A live page other than Home that both the header's menu and the footer's link to; null on a site with none, or whose menu is code. */
 const menuFile = SITE.fixedMenu ? undefined : liveFiles.find((file) => file.path !== "/" && ["header", "footer"].every((place) => file.menu?.places?.includes(place)));
