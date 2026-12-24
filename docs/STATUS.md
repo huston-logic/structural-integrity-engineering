@@ -132,7 +132,7 @@ Step 2 of an autonomous run over four repos, in the cloud. One pull request. Opu
 - **This site's sections:** the editor names their items in plain words (a service, a question, a step) and its job list finds them, for the day the editor is on. No section here has a price.
 - **Off:** everything new (`docs/SITE-DIFFERENCES.md`). The editor still refuses brand and menu changes.
 - **Proof:** the pages at 390 and 1440 wide are pixel-identical to `main`; the comparison is in the pull request.
-- **Dependabot:** #43 (npm) is inside this pull request, so close it if GitHub does not. #42 (GitHub Actions versions) changes owner-only workflow files, so it is yours.
+- **Dependabot:** #42 and #43 merged on 24 December and are inside this pull request. None is open.
 - **Lines corrected in this file:** the port point, and Needs Grant A (rewritten as one list; the old text is in the history file).
 
 | Measure | Value |
