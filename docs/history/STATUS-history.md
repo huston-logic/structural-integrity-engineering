@@ -420,3 +420,20 @@ no storefront).
   connector `https://structural-integrity-engineering.com/mcp`; ask for one heading change, say yes, ask "is it live yet?"
   until `live` and check `/site-version.json` names the merge commit; ask for a preview of one change; "undo that"; check
   `https://structural-integrity-engineering.com/blocks` is a 404. Note the yes-to-live time.
+
+## Last run of 15 December 2026 (moved out of STATUS.md on 2026-12-24, unchanged)
+
+**Logo blue, 15 December** (site change run, branch `feat/logo-blue`, one PR). Sonnet inline; Haiku-class reads not needed.
+
+- **Change:** the Dusk colors moved from teal to the blue of Dylan's earlier logo (chosen Dec 14 from a side-by-side demo): dusk `#274861`,
+  dusk-deep `#1F3C51`, night `#152838`, snow `#EEF3F7`, mist `#C4D4E1`, rule `#4A7590`; amber and error unchanged. Palette, `site.config.ts`,
+  email colors, icon and apple icon, one test's expected values, STYLE-GUIDE §2 and SITE-DIFFERENCES D11 updated; no old value is left.
+- **Proof:** `npm run check`; `test:a11y` 726 passed, 0 failed (86 skipped by design); every page 390 and 1440 wide has the same height
+  before and after (color only); hero fade and contact band blend into the blue. review-code and review-a11y: nothing flagged.
+
+| Measure | Result |
+|---|---|
+| Wall-clock time | about 45 minutes (estimate) |
+| Commits | 1 plus this STATUS commit |
+| Time in checks | about 12 minutes (full check, a11y 8.2, screenshots) |
+| Time waiting on CI | see the PR |

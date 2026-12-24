@@ -11,7 +11,7 @@ Updated 24 December 2026, at the end of the build 12 port.
 - **Site:** Structural Integrity Engineering (Dylan Gassmann, structural engineer, Colorado), replacing his Wix site at the
   same addresses. Design: option G, "Dusk", now in the blue of Dylan's earlier logo (was teal; 15 December). Pages: `/`, `/services` and its three service pages,
   `/about-us`, `/contact-us`, `/contact-us/thanks` (noindex), `/privacy`, the 404.
-- **At the template's newest code (its #141, 24 December):** the last port before it really stood at the template's #98 (this page said #83).
+- **At the template's newest code (its #142, 24 December):** the last port before it really stood at the template's #98 (this page said #83).
   Every page is a JSON page file built from 20 site blocks. The site editor, Edit mode through build 12, uploads, collections, owner-built
   forms, the catalog, gift cards, booking, ad tracking, the owner home and the monthly note are in the code and all **off**
   (`docs/SITE-DIFFERENCES.md`, D15). Every page is pixel-identical to `main` before the port at 390 and 1440 wide. No account, secret,
@@ -81,7 +81,9 @@ Values with an account stay with you: they go into a dashboard or a hidden promp
    Manrope TTF files are added to `src/assets/og`.
 
 **One file only you can copy (the accessibility check needs it).** The suite now takes about 28 minutes in all and this repo's CI stops one
-job at 13, so the a11y job is split in three, as in the template. See "Last run".
+job at 13, so the a11y job is split in three, as in the template (the required check keeps its name). In Terminal, in this repo's folder:
+`git fetch`, `git switch claude/awesome-wozniak-n3w9e3`, `cp docs/proposals/a11y-shards/ci.yml.proposed .github/workflows/ci.yml`, `git add .github/workflows/ci.yml`,
+`git commit -m "Run the accessibility check in three parts"`, `git push`. The pull request then turns green and merges itself.
 
 **B. Forms (from the forms port).** In Dylan's Sheet: update the Apps Script from `docs/apps-script/contact-sheet.gs`, add
 two tabs "Forms" and "Forms preview" with the header row `Received (UTC) | Form | Name | Email | Answers | Mode | Came from | Campaign | Click ID | First seen (UTC) | Days to note`
@@ -123,19 +125,19 @@ Earlier lines moved to `docs/history/STATUS-history.md` on 2026-12-11; the maste
 - Line drawings are off the photos on Dylan's site; only About and Contact keep one, on plain background.
 - Dylan's site uses his new light logo, with no badge behind it.
 
-## Last run
+## Last run: the template's build 12, everything off (2026-12-24)
 
-**Logo blue, 15 December** (site change run, branch `feat/logo-blue`, one PR). Sonnet inline; Haiku-class reads not needed.
+Step 2 of an autonomous run over four repos, in the cloud. One pull request. Opus led and reviewed; Sonnet and Opus builders did the port, the sections and the browser tests.
+- **The real starting point:** the template's #98, not #83 as this page said (worked out from the code, file by file). Now at its #142.
+- **This site's sections:** plain names for the owner on every field, and marks for the Add and price taps, for the day the editor is on.
+- **Off:** everything new (`docs/SITE-DIFFERENCES.md`). The editor still refuses brand and menu changes.
+- **Proof:** the pages at 390 and 1440 wide are pixel-identical to `main`; the comparison is in the pull request.
+- **Dependabot:** #43 (npm) is inside this pull request, so close it if GitHub does not. #42 (GitHub Actions versions) changes owner-only workflow files, so it is yours.
+- **Lines corrected in this file:** the port point, and Needs Grant A (rewritten as one list; the old text is in the history file).
 
-- **Change:** the Dusk colors moved from teal to the blue of Dylan's earlier logo (chosen Dec 14 from a side-by-side demo): dusk `#274861`,
-  dusk-deep `#1F3C51`, night `#152838`, snow `#EEF3F7`, mist `#C4D4E1`, rule `#4A7590`; amber and error unchanged. Palette, `site.config.ts`,
-  email colors, icon and apple icon, one test's expected values, STYLE-GUIDE §2 and SITE-DIFFERENCES D11 updated; no old value is left.
-- **Proof:** `npm run check`; `test:a11y` 726 passed, 0 failed (86 skipped by design); every page 390 and 1440 wide has the same height
-  before and after (color only); hero fade and contact band blend into the blue. review-code and review-a11y: nothing flagged.
-
-| Measure | Result |
+| Measure | Value |
 |---|---|
-| Wall-clock time | about 45 minutes (estimate) |
-| Commits | 1 plus this STATUS commit |
-| Time in checks | about 12 minutes (full check, a11y 8.2, screenshots) |
-| Time waiting on CI | see the PR |
+| Wall-clock time | started about 23:20 UTC on 23 December; the merge time is on the pull request |
+| Commits | see the pull request |
+| Time in checks | about 1 hour of machine time, side by side with the building |
+| Time waiting on CI | in the pull request |
