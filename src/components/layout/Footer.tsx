@@ -29,9 +29,21 @@ export function Footer({ own }: { own?: OwnFrame }) {
         <div className="grid gap-x-12 gap-y-10 md:grid-cols-2 md:gap-y-14 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]">
           <div className="md:col-span-2 lg:col-span-1">
             <Logo own={own} />
-            <p className="mt-6 max-w-[12em] text-h3 font-medium">
-              <Text>{own?.tagline ?? footer.line}</Text>
-            </p>
+            {/* A branch, not a second child: the site's own footer keeps the same output, byte for byte. */}
+            {own ? (
+              <>
+                <p className="mt-6 max-w-[12em] text-h3 font-medium">
+                  <Text>{own.tagline}</Text>
+                </p>
+                <p className="mt-2 text-small text-mist">
+                  <Text>{own.brandLine}</Text>
+                </p>
+              </>
+            ) : (
+              <p className="mt-6 max-w-[12em] text-h3 font-medium">
+                <Text>{footer.line}</Text>
+              </p>
+            )}
           </div>
 
           <nav aria-label="Footer">

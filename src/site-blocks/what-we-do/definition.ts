@@ -6,11 +6,13 @@ export const whatWeDoDefinition = defineBlock({
   title: "What we do",
   description: "A deep band with a heading and a ruled list of the work, each with an optional line of detail, and one or two photos beside it.",
   source: "site",
+  serves: ["services"],
   fields: {
     heading: { kind: "text", label: "Heading", max: 40 },
     items: {
       kind: "list",
       label: "Work",
+      itemWord: "Service",
       min: 1,
       max: 10,
       of: {
@@ -25,6 +27,7 @@ export const whatWeDoDefinition = defineBlock({
     photos: {
       kind: "list",
       label: "Photos",
+      itemWord: "Photo",
       min: 1,
       max: 2,
       of: {

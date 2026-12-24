@@ -10,6 +10,7 @@ export const policySectionsDefinition = defineBlock({
     sections: {
       kind: "list",
       label: "Sections",
+      itemWord: "Section",
       min: 1,
       max: 14,
       of: {

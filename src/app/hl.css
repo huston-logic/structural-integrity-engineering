@@ -319,6 +319,13 @@
     background-size: 100% 1.5px;
   }
 
+  /* Edit mode only (the editor adds data-hl-editable while an owner edits): a photo card's title link covers the whole
+     card, so the card's photo and words sit above it there, or a tap could never reach them. */
+  [data-block="service-cards"] [data-hl-editable]:not(.hl-u) {
+    position: relative;
+    z-index: 1;
+  }
+
   /* §7.10 arrows: inline SVG; the arrow alone nudges 3px in its direction. */
   .hl-arrow {
     display: inline-block;

@@ -2877,7 +2877,7 @@ export const RAW_SCRIPT = String.raw`"use strict";
     var link = t.closest("a[href]");
     var sameLink = link && sameSite(link) ? link : null;
     var hours = t.closest('[data-hl-doc="settings:business"] [data-hl-f="/hours"],[data-hl-doc="settings:business"] [data-hl-f="/specialHours"]');
-    if (link && link.hasAttribute("data-hl-logo") && link.querySelector("img") && brandOf()) {
+    if (link && link.hasAttribute("data-hl-logo") && link.querySelector("img") && brandOf() && !slot) {
       ctx.kind = "logo";
       ctx.mark = link;
       ctx.node = link;

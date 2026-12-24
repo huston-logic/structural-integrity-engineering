@@ -6,11 +6,13 @@ export const serviceChoicesDefinition = defineBlock({
   title: "Service choices",
   description: "A deep band with a heading and up to six linked cards, each a photo, a title and a short text.",
   source: "site",
+  serves: ["services"],
   fields: {
     heading: { kind: "text", label: "Heading", max: 60 },
     items: {
       kind: "list",
       label: "Choices",
+      itemWord: "Service",
       min: 2,
       max: 6,
       of: {
