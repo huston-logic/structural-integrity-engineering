@@ -213,7 +213,9 @@ test("an add on another page goes there, opens the list's Add once, and is never
   // The new item is walked line by line, as the list's own Add does it.
   const card = page.locator("dialog.card[open]");
   await expect(card.locator(":focus")).toHaveCount(1);
-  await expect(page.getByRole("button", { name: ADD_JOB.button })).toBeInViewport();
+  // The new item is drawn in its place, in sight (the list's Add follows it, past the fold where the items are tall).
+  await expect(page.locator('[data-hl-item="new"]')).toBeInViewport();
+  await expect(page.getByRole("button", { name: ADD_JOB.button })).toHaveCount(1);
   await axeClean(page);
   await page.keyboard.press("Escape");
   await expect(card).toHaveCount(0);
@@ -233,7 +235,8 @@ test("a pointing job closes the screen, rings the things and says what to tap, u
   await expect(line).toBeVisible();
   const ringed = page.locator("[data-hl-point]");
   expect(await ringed.count()).toBeGreaterThan(3);
-  if (!touch) await expect(page.locator("[data-hl-point]:focus")).toHaveCount(1);
+  // Words inside a link (the business name beside the logo) are reached through that link.
+  if (!touch) await expect(page.locator("[data-hl-point]:focus, a:focus:has([data-hl-point])")).toHaveCount(1);
   await axeClean(page);
   const heading = headline(page);
   await activate(page, heading, touch);
