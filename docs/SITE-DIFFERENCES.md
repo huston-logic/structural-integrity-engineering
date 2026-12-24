@@ -343,7 +343,7 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
 
 ## D19. Edit mode build 12 (template port, 2026-12-24)
 
-- **What:** everything the template added from its #99 to #145: Edit mode's builds 11 and 12 (the ask line, tap it and change it, Quick
+- **What:** everything the template added from its #99 to #147: Edit mode's builds 11 and 12 (the ask line, tap it and change it, Quick
   changes, hours, days off and announcements, lists on the page, photos and posts, the quick questions, the look check before
   publishing), catalog editing, the editor's call budget, four new library sections, the sample page (`/blocks/sample`) and the tap
   counts. All off (D15). `npm run provision` is left in the template: it makes new client sites and belongs on Huston Logic's computer.
