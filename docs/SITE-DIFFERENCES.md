@@ -360,4 +360,4 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
 - **Specs that read what this site lacks** (a list of questions, a menu in page files, a brand that can change): `ADD_JOB`, `ABOVE_LAST`,
   `HAS_PHOTOS` and a text's `max` in `tests/a11y/edit-sheet-support.ts`, and the `fixedMenu` and `fixedBrand` answers in
   `tests/a11y/taps/scripts.ts` and `ceilings.ts`. `tests/a11y/taps/words-sweep-site.spec.ts` reads every screen on this site's own pages.
-- **CI needs three a11y shards** (docs/STATUS.md, "Needs Grant"): the suite no longer fits one 13-minute job.
+- **CI needs five a11y shards** (docs/STATUS.md, "Needs Grant"): the suite no longer fits one 13-minute job.

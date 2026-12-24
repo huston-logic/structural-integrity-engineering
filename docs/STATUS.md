@@ -81,9 +81,9 @@ Values with an account stay with you: they go into a dashboard or a hidden promp
    Manrope TTF files are added to `src/assets/og`.
 
 **One file only you can copy (the accessibility check needs it).** The suite now takes about 28 minutes in all and this repo's CI stops one
-job at 13, so the a11y job is split in three, as in the template (the required check keeps its name). In Terminal, in this repo's folder:
-`git fetch`, `git switch claude/awesome-wozniak-n3w9e3`, `cp docs/proposals/a11y-shards/ci.yml.proposed .github/workflows/ci.yml`, `git add .github/workflows/ci.yml`,
-`git commit -m "Run the accessibility check in three parts"`, `git push`. The pull request then turns green and merges itself.
+job at 13, so the a11y job is split in five (the template has three; the first of three would take about 10 of its 13 minutes here, too close for a slow machine) (the required check keeps its name). In Terminal, in this repo's folder:
+`git fetch`, `git switch claude/awesome-wozniak-n3w9e3`, `git pull`, `cp docs/proposals/a11y-shards/ci.yml.proposed .github/workflows/ci.yml`, `git add .github/workflows/ci.yml`,
+`git commit -m "Run the accessibility check in five parts"`, `git push`. The pull request then turns green and merges itself.
 
 **B. Forms (from the forms port).** In Dylan's Sheet: update the Apps Script from `docs/apps-script/contact-sheet.gs`, add
 two tabs "Forms" and "Forms preview" with the header row `Received (UTC) | Form | Name | Email | Answers | Mode | Came from | Campaign | Click ID | First seen (UTC) | Days to note`
