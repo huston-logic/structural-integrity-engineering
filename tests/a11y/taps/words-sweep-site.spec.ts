@@ -78,3 +78,15 @@ test("the home page is Home in the list of pages, not its search title", async (
   // Home's search title is the business name, which other pages' titles hold too: no row is the home title itself.
   expect(names.map((name) => name.split("\n")[0].trim())).not.toContain((homePage as { title: string }).title);
 });
+
+// The link of a service card covers the whole card (ServiceCards.tsx); hl.css lifts what can be changed above it while the owner edits.
+test("a service card's title and words are typed when tapped, though the card's link covers them", async ({ page, browserName }) => {
+  await webkitHeaders(page, browserName);
+  await page.goto("/?try-it");
+  await demoReady(page);
+  for (const field of ["/items/0/title", "/items/0/body"]) {
+    await page.locator(`[data-block="service-cards"] [data-hl-f="${field}"]`).tap();
+    await expect(page.locator("dialog.card[open] [contenteditable]"), field).toBeFocused();
+    await close(page);
+  }
+});

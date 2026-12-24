@@ -343,7 +343,7 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
 
 ## D19. Edit mode build 12 (template port, 2026-12-24)
 
-- **What:** everything the template added from its #99 to #141: Edit mode's builds 11 and 12 (the ask line, tap it and change it, Quick
+- **What:** everything the template added from its #99 to #145: Edit mode's builds 11 and 12 (the ask line, tap it and change it, Quick
   changes, hours, days off and announcements, lists on the page, photos and posts, the quick questions, the look check before
   publishing), catalog editing, the editor's call budget, four new library sections, the sample page (`/blocks/sample`) and the tap
   counts. All off (D15). `npm run provision` is left in the template: it makes new client sites and belongs on Huston Logic's computer.
@@ -354,4 +354,10 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
   `src/components/hl/PostBody.tsx`: an amber underline).
 - **Unit tests that name the menu or `/contact`** read `SITE.menuInPages` and `CONTACT_PATH` (`edit-mode-rows`, `looks-words`,
   `owner-words-drafts`, `nudges`): a page with no menu entry goes by its title.
+- **This site's sections:** `serves` and `itemWord` in six `src/site-blocks/*/definition.ts`, so the editor's job list finds them and names
+  an item in plain words. In `src/app/hl.css` a service card's photo and words sit above the link that covers the card, only while the owner
+  edits.
+- **Specs that read what this site lacks** (a list of questions, a menu in page files, a brand that can change): `ADD_JOB`, `ABOVE_LAST`,
+  `HAS_PHOTOS` and a text's `max` in `tests/a11y/edit-sheet-support.ts`, and the `fixedMenu` and `fixedBrand` answers in
+  `tests/a11y/taps/scripts.ts` and `ceilings.ts`. `tests/a11y/taps/words-sweep-site.spec.ts` reads every screen on this site's own pages.
 - **CI needs three a11y shards** (docs/STATUS.md, "Needs Grant"): the suite no longer fits one 13-minute job.
