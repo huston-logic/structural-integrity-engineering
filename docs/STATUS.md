@@ -11,7 +11,7 @@ Updated 24 December 2026, at the end of the build 12 port.
 - **Site:** Structural Integrity Engineering (Dylan Gassmann, structural engineer, Colorado), replacing his Wix site at the
   same addresses. Design: option G, "Dusk", now in the blue of Dylan's earlier logo (was teal; 15 December). Pages: `/`, `/services` and its three service pages,
   `/about-us`, `/contact-us`, `/contact-us/thanks` (noindex), `/privacy`, the 404.
-- **At the template's newest code (its #142, 24 December):** the last port before it really stood at the template's #98 (this page said #83).
+- **At the template's newest code (its #143, 24 December):** the last port before it really stood at the template's #98 (this page said #83).
   Every page is a JSON page file built from 20 site blocks. The site editor, Edit mode through build 12, uploads, collections, owner-built
   forms, the catalog, gift cards, booking, ad tracking, the owner home and the monthly note are in the code and all **off**
   (`docs/SITE-DIFFERENCES.md`, D15). Every page is pixel-identical to `main` before the port at 390 and 1440 wide. No account, secret,
@@ -128,7 +128,7 @@ Earlier lines moved to `docs/history/STATUS-history.md` on 2026-12-11; the maste
 ## Last run: the template's build 12, everything off (2026-12-24)
 
 Step 2 of an autonomous run over four repos, in the cloud. One pull request. Opus led and reviewed; Sonnet and Opus builders did the port, the sections and the browser tests.
-- **The real starting point:** the template's #98, not #83 as this page said (worked out from the code, file by file). Now at its #142.
+- **The real starting point:** the template's #98, not #83 as this page said (worked out from the code, file by file). Now at its #143.
 - **This site's sections:** plain names for the owner on every field, and marks for the Add and price taps, for the day the editor is on.
 - **Off:** everything new (`docs/SITE-DIFFERENCES.md`). The editor still refuses brand and menu changes.
 - **Proof:** the pages at 390 and 1440 wide are pixel-identical to `main`; the comparison is in the pull request.
