@@ -1,5 +1,7 @@
 // Tests for PayPal as the payment provider (docs/superpowers/specs/2026-11-30-paypal-provider-design.md). The whole Worker runs against
 // a mocked PayPal and the real Apps Script over a fake Sheet (worker/payments/fake-paypal-world.ts). Every value is fake.
+import { readCounts } from "./counts.ts";
+import { countCtx, FakeCountKv } from "./fake-count-kv.ts";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import type { CheckoutAnswer } from "../src/booking/api.ts";
@@ -18,6 +20,9 @@ import { sessionState } from "./payments/session-state.ts";
 import { FakePayPal, FakeSheet } from "./payments/fake-paypal-world.ts";
 import { resetPayPalToken } from "./payments/paypal.ts";
 import type { Outcome } from "./payments/types.ts";
+
+/** The counting test sends its requests with this context, as Cloudflare does. */
+const counts = countCtx();
 
 const ORIGIN = "https://example.test";
 const PREVIEW = "https://branch-example-site.example.workers.dev";
@@ -510,6 +515,19 @@ async function runTimer(w: W): Promise<void> {
 }
 
 describe("a booking paid with PayPal", () => {
+  test("the confirm route, a reload and the timer count the booking once", async () => {
+    const store = new FakeCountKv();
+    const counting = env({ EDITOR_KV: store.asKv() });
+    const w = worker();
+    await book(w, at(1));
+    paypal.approve();
+    assert.equal((await w.fetch(get(`/api/booking/confirm?session_id=${returned()}`), counting, counts.ctx)).status, 200);
+    await w.fetch(get(`/api/booking/confirm?session_id=${returned()}`), counting, counts.ctx);
+    await w.scheduled({} as ScheduledController, counting);
+    await counts.settled();
+    assert.equal((await readCounts(store.asKv(), new Date(clock).toISOString().slice(0, 7)))?.booking, 1);
+  });
+
   test("the holds become the booking, the row is keyed by the order, and a reload changes nothing", async () => {
     const w = worker();
     const started = await book(w, at(1));

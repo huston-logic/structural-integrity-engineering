@@ -4,6 +4,8 @@
 // is a fake that returns `%PDF-1.7 fake`. Nothing leaves the process and every value is obviously fake.
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
+import { readCounts } from "./counts.ts";
+import { countCtx, FakeCountKv } from "./fake-count-kv.ts";
 import { isGiftCode } from "../src/gift-cards/code.ts";
 import type { GiftCardSettings } from "../src/gift-cards/schema.ts";
 import { buildWorkerConfig, type WorkerSiteConfig } from "./config.ts";
@@ -12,6 +14,9 @@ import type { ContactEnv } from "./env.ts";
 import type { CertificateInput } from "./gift-cards/certificate-types.ts";
 import { FakeStripeLedger } from "./payments/fake-stripe-ledger.ts";
 import { signStripePayload } from "./payments/webhook.ts";
+
+/** The helpers below send their requests with this context, as Cloudflare does. */
+const counts = countCtx();
 
 const ORIGIN = "https://example.test";
 const WEBHOOK_URL = "https://script.google.com/macros/s/EXAMPLE_DEPLOYMENT_ID/exec";
@@ -318,7 +323,7 @@ const emailsOf = (kind: string): Email[] => emails.filter((email) => kindOf(emai
 const decode = (content: string): string => Buffer.from(content, "base64").toString("utf8");
 
 async function deliver(w: ReturnType<typeof worker>, session: Session, type = "checkout.session.completed", environment: ContactEnv = env()): Promise<Response> {
-  return w.fetch(await webhookRequest(type, session.id), environment);
+  return w.fetch(await webhookRequest(type, session.id), environment, counts.ctx);
 }
 
 describe("the walk: checkout, payment, one signed webhook", () => {
@@ -432,6 +437,40 @@ describe("the walk: checkout, payment, one signed webhook", () => {
     assert.equal(first.unit_amount, 7500);
     assert.equal(second.unit_amount, 2500);
     assert.notEqual(first.metadata["code"], second.metadata["code"]);
+  });
+});
+
+describe("the monthly count of orders", () => {
+  const store = new FakeCountKv();
+  const kv = store.asKv();
+  const counted = async (): Promise<number> => {
+    await counts.settled();
+    return (await readCounts(kv, new Date(clock).toISOString().slice(0, 7)))?.order ?? -1;
+  };
+  beforeEach(() => store.data.clear());
+
+  test("a paid sale is one count however often the webhook comes, and a buyer email that fails does not hide or repeat it", async () => {
+    const w = worker();
+    await w.fetch(checkoutRequest(valid), env());
+    const [session] = sessions;
+    assert.ok(session);
+    pay(session);
+    resendFails = () => true;
+    await deliver(w, session, "checkout.session.completed", env({ EDITOR_KV: kv }));
+    assert.equal(await counted(), 1);
+    resendFails = () => false;
+    await deliver(w, session, "checkout.session.completed", env({ EDITOR_KV: kv }));
+    await deliver(w, session, "checkout.session.async_payment_succeeded", env({ EDITOR_KV: kv }));
+    assert.equal(await counted(), 1);
+  });
+
+  test("a sale that was never paid is zero", async () => {
+    const w = worker();
+    await w.fetch(checkoutRequest(valid), env());
+    const [session] = sessions;
+    assert.ok(session);
+    await deliver(w, session, "checkout.session.completed", env({ EDITOR_KV: kv }));
+    assert.equal(await counted(), 0);
   });
 });
 

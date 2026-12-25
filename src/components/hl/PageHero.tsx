@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { heroStep } from "@/motion/attrs";
 import { Text } from "@/components/ui/Text";
 import type { FieldMark } from "@/edit-mode/markers";
 import { Container } from "./Container";
@@ -33,15 +34,15 @@ export function HeroCopy({ eyebrow, title, intro, children, headingLevel = "h1",
   return (
     <div>
       {eyebrow ? (
-        <Eyebrow mark={marks?.eyebrow}>
+        <Eyebrow mark={marks?.eyebrow} motion={heroStep(0)}>
           {asText(eyebrow)}
         </Eyebrow>
       ) : null}
-      <Heading id={headingId} {...marks?.title} className={`${eyebrow ? "mt-4 " : ""}max-w-em-16 text-title`}>
+      <Heading id={headingId} {...marks?.title} {...heroStep(1)} className={`${eyebrow ? "mt-4 " : ""}max-w-em-16 text-title`}>
         {asText(title)}
       </Heading>
-      {intro ? <p className="mt-6 max-w-em-38 text-mist" {...marks?.intro}>{asText(intro)}</p> : null}
-      {children ? <div className="mt-10">{children}</div> : null}
+      {intro ? <p className="mt-6 max-w-em-38 text-mist" {...marks?.intro} {...heroStep(2)}>{asText(intro)}</p> : null}
+      {children ? <div className="mt-10" {...heroStep(3)}>{children}</div> : null}
     </div>
   );
 }

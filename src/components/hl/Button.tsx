@@ -1,6 +1,7 @@
 import type { FieldMark, LookMark } from "@/edit-mode/markers";
 import { Text } from "@/components/ui/Text";
 import { Marked } from "@/edit-mode/Marked";
+import { pressClass } from "@/motion/attrs";
 import { HlLink } from "./HlLink";
 
 export type ButtonVariant = "primary" | "secondary";
@@ -44,7 +45,7 @@ type ButtonProps = ButtonStyle & {
 /** A link that looks like a button: primary (amber) or secondary (outlined). */
 export function Button({ href, children, variant, size, fullWidthOnMobile, className = "", onClick, mark, look }: ButtonProps) {
   return (
-    <HlLink href={href} onClick={onClick} look={look} className={`${buttonClass({ variant, size, fullWidthOnMobile })} ${className}`}>
+    <HlLink href={href} onClick={onClick} look={look} className={`${buttonClass({ variant, size, fullWidthOnMobile })} ${className}${pressClass}`}>
       <Marked mark={mark ?? {}}>
         <Text>{children}</Text>
       </Marked>

@@ -19,10 +19,15 @@ import type { ContactEnv } from "./env.ts";
 import { openAccount, readBalance, type LedgerContext } from "./gift-cards/redemption.ts";
 import { copyCertificateUse } from "./gift-cards/sheet-copy.ts";
 import { FakeStripeLedger } from "./payments/fake-stripe-ledger.ts";
+import { readCounts } from "./counts.ts";
+import { countCtx, FakeCountKv } from "./fake-count-kv.ts";
 import { MARK_KEYS } from "./payments/marks.ts";
 import type { Outcome } from "./payments/types.ts";
 import { signStripePayload } from "./payments/webhook.ts";
 import { resetTokenCache } from "./sheets.ts";
+
+/** The helpers below send their requests with this context, as Cloudflare does. */
+const counts = countCtx();
 
 const ORIGIN = "https://example.test";
 const WEBHOOK_URL = "https://script.google.com/macros/s/EXAMPLE_DEPLOYMENT_ID/exec";
@@ -462,7 +467,7 @@ function checkoutRequest(body: unknown): Request {
 }
 
 async function checkout(w: ReturnType<typeof worker>, body: unknown, environment: ContactEnv = env()): Promise<{ status: number; body: CheckoutAnswer }> {
-  const response = await w.fetch(checkoutRequest(body), environment);
+  const response = await w.fetch(checkoutRequest(body), environment, counts.ctx);
   return { status: response.status, body: (await response.json()) as CheckoutAnswer };
 }
 
@@ -484,7 +489,7 @@ async function webhookRequest(type: string, sessionId: string): Promise<Request>
   return new Request(`${ORIGIN}/api/payments/stripe`, { method: "POST", headers: { "stripe-signature": signature, "content-type": "application/json" }, body: raw });
 }
 async function deliver(w: ReturnType<typeof worker>, session: Session, type = "checkout.session.completed", environment: ContactEnv = env()): Promise<Response> {
-  return w.fetch(await webhookRequest(type, session.id), environment);
+  return w.fetch(await webhookRequest(type, session.id), environment, counts.ctx);
 }
 function pay(session: Session, at = clock): void {
   session.status = "complete";
@@ -706,6 +711,16 @@ describe("a certificate pays part, the card pays the rest", () => {
 });
 
 describe("a certificate pays all of it", () => {
+  test("a covered booking is one count in the month's booking count", async () => {
+    const fake = new FakeCountKv();
+    const kv = fake.asKv();
+    await issue(CODE, 49_800);
+    const result = await checkout(worker(), withGift([at(1)], 24_900), env({ EDITOR_KV: kv }));
+    assert.ok(result.body.ok && result.body.kind === "booked");
+    await counts.settled();
+    assert.equal((await readCounts(kv, new Date(clock).toISOString().slice(0, 7)))?.booking, 1);
+  });
+
   test("no Stripe page: booked at once, marked spent, one email each, the Sheet copy, the answer says so", async () => {
     const accountId = await issue(CODE, 49_800);
     const w = worker();

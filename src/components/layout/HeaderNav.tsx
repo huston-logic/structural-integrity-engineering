@@ -38,9 +38,10 @@ function Chevron() {
  * From 1024px: a row of links. The Services submenu opens on hover and while keyboard focus is inside it (CSS, so it
  * works without JavaScript; `.hl-sub` in hl.css). Escape closes it; it reopens when the pointer leaves or focus moves
  * on. Below 1024px: a Menu button opens a panel with every link and the button. Without JavaScript the footer still
- * links every page.
+ * links every page. `own` is the menu of a frame that is not the site's (the sample page): only its links, no quote button.
  */
-export function HeaderNav() {
+export function HeaderNav({ own }: { own?: readonly NavGroup[] }) {
+  const items = own ?? headerNav;
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [openedAt, setOpenedAt] = useState(pathname);
@@ -110,12 +111,14 @@ export function HeaderNav() {
     <>
       <nav aria-label="Main" className="hidden justify-self-end lg:block">
         <ul className="flex items-center gap-9">
-          {headerNav.map(desktopItem)}
-          <li className="ml-1">
-            <Button href={requestQuote.href} size="compact">
-              {requestQuote.label}
-            </Button>
-          </li>
+          {items.map(desktopItem)}
+          {own ? null : (
+            <li className="ml-1">
+              <Button href={requestQuote.href} size="compact">
+                {requestQuote.label}
+              </Button>
+            </li>
+          )}
         </ul>
       </nav>
 
@@ -142,7 +145,7 @@ export function HeaderNav() {
       <nav id="mobile-menu" aria-label="Mobile" data-open={menuOpen} inert={!menuOpen} className="panel col-span-full lg:hidden">
         <div className="panel-inner">
           <ul className="border-t border-rule pt-2">
-            {headerNav.map((item) => (
+            {items.map((item) => (
               <li key={item.href} className="border-b border-rule py-1">
                 <HlLink href={item.href} {...linkState(pathname, item.href)} className={mobileLink} onClick={() => setOpen(false)}>
                   <Text>{item.label}</Text>
@@ -161,11 +164,13 @@ export function HeaderNav() {
               </li>
             ))}
           </ul>
-          <div className="pb-8 pt-7">
-            <Button href={requestQuote.href} fullWidthOnMobile onClick={() => setOpen(false)}>
-              {requestQuote.label}
-            </Button>
-          </div>
+          {own ? null : (
+            <div className="pb-8 pt-7">
+              <Button href={requestQuote.href} fullWidthOnMobile onClick={() => setOpen(false)}>
+                {requestQuote.label}
+              </Button>
+            </div>
+          )}
         </div>
       </nav>
     </>

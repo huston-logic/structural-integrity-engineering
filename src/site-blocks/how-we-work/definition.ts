@@ -11,6 +11,7 @@ export const howWeWorkDefinition = defineBlock({
     steps: {
       kind: "list",
       label: "Steps",
+      itemWord: "Step",
       min: 2,
       max: 8,
       of: {
