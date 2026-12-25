@@ -80,11 +80,6 @@ Values with an account stay with you: they go into a dashboard or a hidden promp
    light mark, which can vanish on white (use the dark app icon instead?); the link-preview picture uses the font Outfit until two
    Manrope TTF files are added to `src/assets/og`.
 
-**One file only you can copy (the accessibility check needs it).** The suite now takes about 28 minutes in all and this repo's CI stops one
-job at 13, so the a11y job is split in five (the template has three; the first of three would take about 10 of its 13 minutes here, too close for a slow machine) (the required check keeps its name). In Terminal, in this repo's folder:
-`git fetch`, `git switch claude/awesome-wozniak-n3w9e3`, `git pull`, `cp docs/proposals/a11y-shards/ci.yml.proposed .github/workflows/ci.yml`, `git add .github/workflows/ci.yml`,
-`git commit -m "Run the accessibility check in five parts"`, `git push`. The pull request then turns green and merges itself.
-
 **B. Forms (from the forms port).** In Dylan's Sheet: update the Apps Script from `docs/apps-script/contact-sheet.gs`, add
 two tabs "Forms" and "Forms preview" with the header row `Received (UTC) | Form | Name | Email | Answers | Mode | Came from | Campaign | Click ID | First seen (UTC) | Days to note`
 (the last five hold "Not known" until lead-source capture is on, item G.2), and deploy a new version of the same web app. The contact
@@ -131,13 +126,14 @@ Step 2 of an autonomous run over four repos, in the cloud. One pull request. Opu
 - **The real starting point:** the template's #98, not #83 as this page said (worked out from the code, file by file). Now at its #148.
 - **This site's sections:** the editor names their items in plain words (a service, a question, a step) and its job list finds them, for the day the editor is on. No section here has a price.
 - **Off:** everything new (`docs/SITE-DIFFERENCES.md`). The editor still refuses brand and menu changes.
+- **Browser tests run in five groups** (Grant copied the workflow file); one job no longer fit them.
 - **Proof:** the pages at 390 and 1440 wide are pixel-identical to `main`; the comparison is in the pull request.
-- **Dependabot:** #42 and #43 merged on 24 December and are inside this pull request. None is open.
+- **Dependabot:** #42 and #43 merged on 24 December and are in `main`. None is open.
 - **Lines corrected in this file:** the port point, and Needs Grant A (rewritten as one list; the old text is in the history file).
 
 | Measure | Value |
 |---|---|
-| Wall-clock time | started about 23:20 UTC on 23 December; the merge time is on the pull request |
+| Wall-clock time | started about 23:20 UTC on 23 December; built by 04:20, merged 00:06 UTC on 25 December |
 | Commits | see the pull request |
 | Time in checks | about 1 hour of machine time, side by side with the building |
-| Time waiting on CI | in the pull request |
+| Time waiting on CI | 8 minutes for the last run, in five test groups |
