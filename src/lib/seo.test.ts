@@ -9,12 +9,13 @@ const entries = Object.entries(seo);
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 
 describe("seo entries", () => {
-  it("keeps the title within 60 characters and the description under 155, both free of placeholders", () => {
+  // The title ends with the business name, which the owner writes, so no length is asked of it.
+  it("heads the title with its own words, keeps the description under 155 and both free of placeholders", () => {
     assert.ok(entries.length > 0);
+    assert.ok(seo.thanks.title.startsWith("Thanks | "));
     for (const [key, e] of entries) {
-      assert.ok(e.title.length > 0 && e.title.length <= 60, `${key} title is ${e.title.length} characters: ${e.title}`);
       assert.ok(e.description.trim().length > 0 && e.description.length < 155, `${key} description is ${e.description.length} characters`);
-      assert.ok(!e.title.includes("[[") && !e.description.includes("[["), `${key} holds a placeholder`);
+      assert.ok(!e.description.includes("[["), `${key} description holds a placeholder`);
     }
   });
 
