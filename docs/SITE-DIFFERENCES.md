@@ -371,11 +371,16 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
   `page-hero`, `photo-hero`, `service-hero` and `contact-hero-form` name no region, so their definitions say `noRegion: true`.
   `standard-and-mission` keeps the heading that names it one level down (`standard.heading`), so `regionHeading`
   (`src/blocks/region-heading.ts`) has one line for it; `src/blocks/site-headings.test.ts` checks it.
+- **On a phone the header stays put only while the footer fits the screen** (`src/components/layout/Header.tsx`). With a
+  business name over 34 letters, an email over 48 or any social link, the header no longer follows the page down on a phone.
+  The busy owner found it: a taller footer put its links under the header, which fails the accessibility scan, and adding
+  social links is enough. Today's business details are under all three, so nothing a visitor gets changes. From 1024px up
+  the header always follows.
 - **The busy owner passes no thank-you page links** (`worker/editor/busy-owner/player.ts`, as `factory.ts` does; D5).
 - **`src/lib/seo.test.ts` reads no page file.** It was this site's own test, and it pinned the eight pages, their names and lengths
   stricter than the content check. It now judges only the thank-you page's own words. The content check in the build judges the
   page files (at most 70 and 170 characters).
 - **`tests/site-snapshot/`** is this site's content as it was when last taken. After a change to content by a developer, or a port,
   run `npm run snapshot:site` and commit it.
-- **Re-apply on a port:** `player.ts`, the `labelId` lines, the four `noRegion` lines, the line in `region-heading.ts` and its test, `seo.test.ts`, the fixture post's link, then
+- **Re-apply on a port:** `player.ts`, the `labelId` lines, the four `noRegion` lines, the line in `region-heading.ts` and its test, the header rule, `seo.test.ts`, the fixture post's link, then
   `npm run snapshot:site`.
