@@ -30,6 +30,7 @@ const ALLOWED: readonly { file: string; why: string }[] = [
   { file: "src/forms/registry.test.ts", why: "consistency: the generated form registry lists exactly the form files there are" },
   { file: "src/edit-mode/try-it-pages.test.ts", why: "validity: every page file, whatever it holds, builds its try-it data" },
   { file: "src/lib/routes.test.ts", why: "consistency: the route lists agree with each other and with the live page files" },
+  { file: "src/lib/seo.test.ts", why: "validity: no live page's title or description holds a placeholder" },
   { file: "src/lib/built-routes.test.ts", why: "imports ownerRoutes, which reads only the folder it is given; its module also lists the pages" },
   { file: "tests/a11y/site.a11y.spec.ts", why: "validity: scans whatever pages the site has for accessibility" },
   { file: "tests/a11y/", why: "the editor's browser specs: on a site with owners they run against a frozen snapshot of the content (design 4.2)" },

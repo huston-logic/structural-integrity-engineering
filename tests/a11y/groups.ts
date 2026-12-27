@@ -4,7 +4,7 @@
 // change what they see. Read by playwright.config.ts and scripts/test-a11y.mjs. Import-free.
 
 /** A site adds a spec here only when it scans whatever pages there are. */
-export const SITE_SPECS: readonly string[] = ["site.a11y.spec.ts"];
+export const SITE_SPECS: readonly string[] = ["site.a11y.spec.ts", "menu.a11y.spec.ts"];
 
 export type SpecGroup = "site" | "editor";
 export const groupOf = (file: string): SpecGroup => (SITE_SPECS.includes(file) ? "site" : "editor");
