@@ -5,6 +5,7 @@ import { DEFAULT_ASK_SETTINGS } from "./edit-mode/ask/contract.ts";
 import { registry as libraryRegistry } from "../../src/blocks/definitions.ts";
 import { CONTACT_PATH, fileForPath, type AnyBlockDefinition } from "../../src/blocks/schema.ts";
 import { COLLECTION_KINDS } from "../../src/collections/schema.ts";
+import { REGISTRY_PATH, registrySource } from "../../src/forms/registry.ts";
 import { siteConfig as realSiteConfig } from "../../site.config.ts";
 import { FakeGitHub } from "./fake-github.ts";
 import { createEditor } from "./service.ts";
@@ -136,38 +137,28 @@ export class FakeAssets implements AssetsLike {
   }
 }
 
+// From the working directory, not import.meta.url: Playwright loads this file as CommonJS (tests/a11y/edit-mode*.spec.ts).
 const REPO = pathToFileURL(`${process.cwd()}/`);
-const template = (path: string): string => readFileSync(new URL(path, REPO), "utf8");
+// The settings files, example items and /blog page the tests seed come from worker/editor/fixtures (the template's own
+// examples), not from src/content: a site's real settings and items are its owner's to change, and the tests must not depend on them.
+const FIXTURES = new URL("worker/editor/fixtures/", REPO);
+const template = (path: string): string => readFileSync(new URL(path, FIXTURES), "utf8");
+const repoFile = (path: string): string => readFileSync(new URL(path, REPO), "utf8");
 
-/**
- * The example items are shipped "archived" on this site (docs/SITE-DIFFERENCES.md, D12), so a seeded site takes them as
- * "live", the way the template ships them: the tests then exercise the same states the template's tests do.
- */
-const asShipped = (text: string): string => text.replace('"status": "archived"', '"status": "live"');
-
-/**
- * Generic business details and notice, so the tests do not depend on this site's real ones, and the template's own brand
- * (src/brand/fixtures/template-brand.json): this site's fixed brand (D11) is not what the template's brand tests are about.
- */
-const SEED_SETTINGS = {
-  "src/content/business.json": JSON.stringify({ name: "[[Business name]]", phone: "[[Phone number]]", email: "", address: [], hours: null, social: [] }, null, 2) + "\n",
-  "src/content/notice.json": JSON.stringify({ text: "", endsOn: null }) + "\n",
-  "src/content/brand.json": readFileSync(new URL("src/brand/fixtures/template-brand.json", pathToFileURL(`${process.cwd()}/`)), "utf8"),
-};
-
-/** The example items, so the seeded site tracks the real ones. Posts are left out (see blogFiles). */
+/** The template's own settings files and example items, from the fixtures. Posts are left out (see blogFiles). */
 function templateDocuments(): Record<string, string> {
-  const files: Record<string, string> = { ...SEED_SETTINGS };
-  for (const name of ["catalog", "pricing", "gift-cards", "booking", "voice"]) files[`src/content/${name}.json`] = template(`src/content/${name}.json`);
-  files["src/content/forms/contact.json"] = template("src/content/forms/contact.json");
+  const files: Record<string, string> = {};
+  for (const name of ["business", "brand", "notice", "catalog", "pricing", "gift-cards", "booking", "voice"]) files[`src/content/${name}.json`] = template(`src/content/${name}.json`);
+  files["src/content/forms/contact.json"] = repoFile("src/content/forms/contact.json");
   files["src/content/forms/quote.json"] = template("src/content/forms/quote.json");
   files["src/content/forms/booking.json"] = template("src/content/forms/booking.json");
-  files["src/forms/registry.generated.ts"] = template("src/forms/registry.generated.ts");
+  // The registry of the three forms above, not the site's own: an owner may have added a form.
+  files[REGISTRY_PATH] = registrySource(["booking", "contact", "quote"]);
   for (const kind of COLLECTION_KINDS) {
     if (kind === "posts") continue;
     const dir = `src/content/collections/${kind}`;
-    if (!existsSync(new URL(dir, REPO))) continue;
-    for (const file of readdirSync(new URL(dir, REPO))) if (file.endsWith(".json")) files[`${dir}/${file}`] = asShipped(template(`${dir}/${file}`));
+    if (!existsSync(new URL(dir, FIXTURES))) continue;
+    for (const file of readdirSync(new URL(dir, FIXTURES))) if (file.endsWith(".json")) files[`${dir}/${file}`] = template(`${dir}/${file}`);
   }
   // Example items may hold photos; the seeded site needs those image files to exist, as blogFiles does for posts.
   for (const text of Object.values(files)) {
@@ -180,12 +171,12 @@ function templateDocuments(): Record<string, string> {
 export function blogFiles(): Record<string, string> {
   const files: Record<string, string> = {};
   const dir = "src/content/collections/posts";
-  if (existsSync(new URL(dir, REPO))) for (const file of readdirSync(new URL(dir, REPO))) if (file.endsWith(".json")) files[`${dir}/${file}`] = asShipped(template(`${dir}/${file}`)).replace('"status": "draft"', '"status": "live"');
+  if (existsSync(new URL(dir, FIXTURES))) for (const file of readdirSync(new URL(dir, FIXTURES))) if (file.endsWith(".json")) files[`${dir}/${file}`] = template(`${dir}/${file}`).replace('"status": "draft"', '"status": "live"');
   for (const text of Object.values(files)) {
     for (const [, src] of text.matchAll(/"src": "(\/images\/[^"]+)"/g)) files[`public${src}`] = "image-bytes";
   }
-  files["src/content/pages/blog.json"] = existsSync(new URL("src/content/pages/blog.json", REPO))
-    ? asShipped(template("src/content/pages/blog.json"))
+  files["src/content/pages/blog.json"] = existsSync(new URL("src/content/pages/blog.json", FIXTURES))
+    ? template("src/content/pages/blog.json")
     : JSON.stringify(
         {
           path: "/blog",

@@ -12,6 +12,7 @@ export const pageHeroDefinition = defineBlock({
     drawing: { kind: "choice", label: "Line drawing", options: ["about"], required: false, help: "Leave out for a page with no drawing." },
   },
   variants: [{ name: "default", description: "Left-aligned text; the drawing sits under it on phones and beside it from 1024 px wide." }],
+  noRegion: true,
   placement: { position: "first", maxPerPage: 1, rhythm: "none" },
   motion: ownReveals,
   example: {

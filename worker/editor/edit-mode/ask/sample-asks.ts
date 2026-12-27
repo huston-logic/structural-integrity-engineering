@@ -15,11 +15,12 @@ const OWNER = { email: "owner@example.test" };
 
 /**
  * The editor's seeded site with the template's own page files (placeholders filled with sample words) and the photo page.
- * On this site the template's example pages are kept in ./sample-pages (the 30 samples name them, and this site's own pages
- * are not what they are about; docs/SITE-DIFFERENCES.md, D17).
+ * The pages are the fixtures' (worker/editor/fixtures): the 30 samples name them, and this site's own pages are not what
+ * they are about.
  */
-export function sampleSiteFiles(dir = fileURLToPath(new URL("./sample-pages", import.meta.url))): Record<string, string> {
+export function sampleSiteFiles(root = fileURLToPath(new URL("../../fixtures", import.meta.url))): Record<string, string> {
   const files = Object.fromEntries(Object.entries(seedFiles()).filter(([path]) => !path.startsWith("src/content/pages/")));
+  const dir = `${root}/src/content/pages`;
   for (const name of readdirSync(dir)) if (name.endsWith(".json")) files[`src/content/pages/${name}`] = fillPlaceholders(readFileSync(`${dir}/${name}`, "utf8"));
   files["src/content/pages/our-shop.json"] = JSON.stringify(SAMPLE_PHOTO_PAGE, null, 2) + "\n";
   return files;
@@ -34,10 +35,22 @@ export interface RunOptions {
   onAsk?: (row: SampleRow) => void;
 }
 
+/** Where a sample asks on the site as it is today: its owner may have taken out the part it names (then the whole page is meant) or the page (then Home). */
+function whereNow(sample: SampleAsk, files: Record<string, string>): { page: string; block: number | null } {
+  const live = Object.values(files).flatMap((text) => {
+    const page = text.startsWith("{") ? (JSON.parse(text) as { path?: string; status?: string; blocks?: { hidden?: boolean }[] }) : {};
+    return page.path === sample.page && page.status === "live" ? [page] : [];
+  })[0];
+  if (live === undefined) return { page: "/", block: null };
+  const part = sample.block === null ? undefined : live.blocks?.[sample.block];
+  return { page: sample.page, block: part === undefined || part.hidden === true ? null : sample.block };
+}
+
 /** Every sample, one after another, each from a fresh draft and a minute later (the per-minute cap is the service's own). */
 export async function runModel(options: RunOptions): Promise<ModelReport> {
   const samples = options.samples ?? SAMPLE_ASKS;
-  const t = makeTestEditor({ github: new FakeGitHub(options.files ?? sampleSiteFiles()) });
+  const files = options.files ?? sampleSiteFiles();
+  const t = makeTestEditor({ github: new FakeGitHub(files) });
   const clock = { at: t.now.value.getTime() };
   const ask = createAsk({
     editor: t.editor,
@@ -51,8 +64,9 @@ export async function runModel(options: RunOptions): Promise<ModelReport> {
   const rows: SampleRow[] = [];
   for (const sample of samples) {
     clock.at += 61_000;
-    const page = sample.page === "/contact" ? CONTACT_PATH : sample.page; // the samples name the template's contact page
-    const answer = await ask.ask(OWNER, { page, block: sample.block, ask: sample.ask });
+    const { page: named, block } = whereNow(sample, files);
+    const page = named === "/contact" ? CONTACT_PATH : named; // the samples name the template's contact page
+    const answer = await ask.ask(OWNER, { page, block, ask: sample.ask });
     const state = await t.editor.editState(OWNER, page);
     const draftText = (state.data?.draft.edits ?? []).map((edit) => JSON.stringify(edit.value)).join("\n");
     const row = judge(sample, answer.body.outcome, draftText);

@@ -6,9 +6,9 @@ import { Text } from "@/components/ui/Text";
 import { field } from "@/edit-mode/markers";
 import type { splitListDefinition } from "./definition";
 
-export function SplitListBlock({ content, variant, headingId }: BlockProps<ContentOf<typeof splitListDefinition.fields>>) {
+export function SplitListBlock({ content, variant, headingId, labelId }: BlockProps<ContentOf<typeof splitListDefinition.fields>>) {
   return (
-    <SplitSection id={headingId} tone={variant === "deep" ? "deep" : "dusk"} heading={<Text>{content.heading}</Text>} headingMark={field("/heading")}>
+    <SplitSection id={headingId} labelId={labelId} tone={variant === "deep" ? "deep" : "dusk"} heading={<Text>{content.heading}</Text>} headingMark={field("/heading")}>
       <DotList items={content.items} className="max-w-em-40 space-y-5 text-body" />
     </SplitSection>
   );

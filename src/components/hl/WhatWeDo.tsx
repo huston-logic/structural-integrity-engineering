@@ -9,14 +9,16 @@ type WhatWeDoProps = {
   /** Small crops shown beside the list: one, or a pair. */
   photos: readonly { src: string; alt: string; width: number; height: number }[];
   headingId: string;
+  /** The id that names the section's region; empty when a section above already has this heading. */
+  labelId?: string;
 };
 
 /** "What we do" on a service page: the list of work with its photos beside it. Only the photos move (`.reveal-zoom`). */
-export function WhatWeDo({ heading, items, photos, headingId }: WhatWeDoProps) {
+export function WhatWeDo({ heading, items, photos, headingId, labelId }: WhatWeDoProps) {
   const pair = photos.length > 1;
   const titlesOnly = items.every((item) => !item.body);
   return (
-    <Section tone="deep" labelledBy={headingId} className="grid gap-14 lg:grid-cols-[1fr_0.8fr] lg:gap-20">
+    <Section tone="deep" labelledBy={labelId} className="grid gap-14 lg:grid-cols-[1fr_0.8fr] lg:gap-20">
       <div>
         <h2 id={headingId} className="max-w-em-22 text-h2" {...field("/heading")}>
           <Text>{heading}</Text>

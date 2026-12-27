@@ -13,6 +13,8 @@ type ContactBandProps = {
   body: string;
   /** The Request a quote button. */
   action: { label: string; href: string; style?: ActionStyle };
+  /** False when a section above already has this heading, so the band is not a second region with one name. */
+  named?: boolean;
 };
 
 /**
@@ -21,11 +23,11 @@ type ContactBandProps = {
  * With `contactBand.photo` (shared.ts) set, the photo sits behind a dusk wash dense enough to keep the text at AA.
  * One per page (its heading id is fixed).
  */
-export function ContactBand({ heading, body, action }: ContactBandProps) {
+export function ContactBand({ heading, body, action, named = true }: ContactBandProps) {
   const { phone, tel, email } = directContact();
   const { photo } = contactBand;
   return (
-    <section aria-labelledby="contact-band-title" className="relative isolate overflow-hidden bg-dusk">
+    <section aria-labelledby={named ? "contact-band-title" : undefined} className="relative isolate overflow-hidden bg-dusk">
       {photo ? (
         <>
           <Image

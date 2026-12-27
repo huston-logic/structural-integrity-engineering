@@ -8,12 +8,14 @@ type StandardAndMissionProps = {
   standard: { heading: string; line: string; photo: { src: string; alt: string; width: number; height: number } };
   mission: { heading: string; body: string };
   headingId: string;
+  /** The id that names the section's region; empty when a section above already has this heading. */
+  labelId?: string;
 };
 
 /** About: the one place the site lists licensing, over a wide Colorado photo, then the mission under a divider. */
-export function StandardAndMission({ standard, mission, headingId }: StandardAndMissionProps) {
+export function StandardAndMission({ standard, mission, headingId, labelId }: StandardAndMissionProps) {
   return (
-    <section aria-labelledby={headingId} className="bg-dusk-deep py-20 md:py-26">
+    <section aria-labelledby={labelId} className="bg-dusk-deep py-20 md:py-26">
       <Container>
         <h2 id={headingId} className="max-w-em-16 text-h2" {...field("/standard/heading")}>
           <Text>{standard.heading}</Text>

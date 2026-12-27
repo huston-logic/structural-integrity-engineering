@@ -9,14 +9,16 @@ type HowWeWorkProps = {
   steps: readonly { title: string; body: string }[];
   where: { heading: string; body: string };
   headingId: string;
+  /** The id that names the section's region; empty when a section above already has this heading. */
+  labelId?: string;
   tone?: "dusk" | "deep";
 };
 
 /** The numbered steps (the one real sequence on the site), then "Where we work" under a divider in the same column grid as the sections around it. */
-export function HowWeWork({ heading, steps, where, headingId, tone = "dusk" }: HowWeWorkProps) {
+export function HowWeWork({ heading, steps, where, headingId, labelId, tone = "dusk" }: HowWeWorkProps) {
   const whereId = `${headingId}-where`;
   return (
-    <Section tone={tone} labelledBy={headingId}>
+    <Section tone={tone} labelledBy={labelId}>
       <h2 id={headingId} className="max-w-em-22 text-h2" {...field("/heading")}>
         <Text>{heading}</Text>
       </h2>

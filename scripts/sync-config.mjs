@@ -9,7 +9,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { CONTACT_PATH_FILE, brandGenerated, configProblems, contactPathSource, driftedFiles, fixedBrandFileProblems, wranglerText } from "./config-rules.mjs";
+import { CONTACT_PATH_FILE, brandGenerated, configProblems, configWarnings, contactPathSource, driftedFiles, fixedBrandFileProblems, wranglerText } from "./config-rules.mjs";
 import { headersText } from "./headers-text.mjs";
 import { SHARED_FILE, sharedSource } from "./shared-rules.mjs";
 
@@ -26,6 +26,8 @@ if (problems.length > 0) {
   console.error("");
   process.exit(1);
 }
+
+for (const warning of configWarnings(c)) console.warn(`Warning: ${warning}`);
 
 const wrangler = () => wranglerText(c);
 
@@ -71,27 +73,10 @@ const generated = {
   [SHARED_FILE]: sharedSource(),
 };
 
-function diff(expected, actual) {
-  const a = actual.split("\n");
-  const e = expected.split("\n");
-  const out = [];
-  for (let i = 0; i < Math.max(a.length, e.length) && out.length < 12; i++) {
-    if (a[i] !== e[i]) {
-      out.push(`    line ${i + 1}`, `      committed: ${a[i] ?? "(missing)"}`, `      generated: ${e[i] ?? "(missing)"}`);
-    }
-  }
-  return out.join("\n");
-}
-
 if (process.argv.includes("--check")) {
-  const drifted = [];
-  for (const [path, expected] of Object.entries(generated)) {
-    const file = join(root, path);
-    const actual = existsSync(file) ? readFileSync(file, "utf8") : "";
-    if (actual !== expected) drifted.push(`  - ${path}\n${diff(expected, actual)}`);
-  }
+  const drifted = driftedFiles(generated, (path) => (existsSync(join(root, path)) ? readFileSync(join(root, path), "utf8") : null));
   if (drifted.length > 0) {
-    console.error(`\nConfig check failed: ${drifted.length} generated file(s) differ from site.config.ts, src/content/forms/ or the shared rules\n`);
+    console.error(`\nConfig check failed: ${drifted.length} generated file(s) differ from site.config.ts, src/content/brand.json, src/content/forms/ or the shared rules\n`);
     console.error(drifted.join("\n\n"));
     console.error("\nRun `npm run sync:config` and commit the result.\n");
     process.exit(1);

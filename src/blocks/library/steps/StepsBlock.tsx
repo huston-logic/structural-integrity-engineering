@@ -9,10 +9,10 @@ import type { BlockProps } from "@/blocks/types";
 import type { ContentOf } from "@/blocks/schema";
 import type { stepsDefinition } from "./definition";
 
-export function StepsBlock({ content, anchor, headingId }: BlockProps<ContentOf<typeof stepsDefinition.fields>>) {
+export function StepsBlock({ content, anchor, headingId, labelId }: BlockProps<ContentOf<typeof stepsDefinition.fields>>) {
   const { email } = directContact();
   return (
-    <section id={anchor} aria-labelledby={headingId} className="scroll-mt-24">
+    <section id={anchor} aria-labelledby={labelId} className="scroll-mt-24">
       <Container>
         <h2 id={headingId} className="font-ui text-h2 font-bold" {...field("/heading")} {...arrive("rise")}>
           <Text>{content.heading}</Text>

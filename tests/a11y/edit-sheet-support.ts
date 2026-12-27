@@ -208,7 +208,7 @@ export function firstTextOf(block: string, optional = false): TappableText {
   return tappable(block, `/${found[0]}`, found[1]);
 }
 
-const homeFile: { blocks?: { type?: unknown; content?: Record<string, unknown> }[] } = JSON.parse(readFileSync("src/content/pages/home.json", "utf8"));
+const homeFile: { blocks?: { type?: unknown; hidden?: boolean; content?: Record<string, unknown> }[] } = JSON.parse(readFileSync("src/content/pages/home.json", "utf8"));
 const homeFirst = homeFile.blocks?.[0]?.type;
 if (typeof homeFirst !== "string") throw new Error("src/content/pages/home.json has no first block.");
 /** The words the owner taps first: the first required text field of the Home page's first section (the template's hero headline). */
@@ -238,23 +238,28 @@ export const HEADLINE_BLOCK_TITLE: string = registry.find((d) => d.type === home
 /** An optional line the Home page actually shows (the template's hero introduction): the first optional text field that has words in home.json; null when Home has none. */
 export const OPTIONAL_LINE: TappableText | null = (() => {
   for (const block of homeFile.blocks ?? []) {
-    if (typeof block.type !== "string") continue;
+    if (typeof block.type !== "string" || block.hidden === true) continue;
     const field = textFieldsOf(block.type).find(([name, f]) => f.required === false && typeof block.content?.[name] === "string" && block.content[name] !== "");
     if (field) return tappable(block.type, `/${field[0]}`, field[1]);
   }
   return null;
 })();
 
-/** The next thing on Home with words of its own: the first later section's first required text field (the template's highlights heading). */
-const homeBlocks = (homeFile.blocks ?? []) as { type: string; variant?: string; content?: unknown }[];
-const secondBlock = homeBlocks.slice(1).find((b) => textFieldsOf(b.type).some(([, f]) => f.required !== false));
+/** The next thing on Home with words of its own: the first later section's first required text field (the template's highlights heading). One that is hidden is passed over, and one a link leads to is the last choice: the specs take it out, which the editor refuses while a link needs it. */
+const homeBlocks = (homeFile.blocks ?? []) as { type: string; variant?: string; anchor?: string; hidden?: boolean; content?: unknown }[];
+const pagesText = readdirSync("src/content/pages").filter((name) => name.endsWith(".json")).map((name) => readFileSync(`src/content/pages/${name}`, "utf8")).join("\n");
+const seconds = homeBlocks.slice(1).filter((b) => b.hidden !== true && textFieldsOf(b.type).some(([, f]) => f.required !== false));
+const linkedTo = (b: { anchor?: string }): boolean => b.anchor !== undefined && pagesText.includes(`"/#${b.anchor}"`);
+const secondBlock = seconds.find((b) => !linkedTo(b)) ?? seconds[0];
 if (!secondBlock) throw new Error("src/content/pages/home.json needs a second section with a required text field for the specs to tap.");
 export const SECOND_TEXT: TappableText = firstTextOf(secondBlock.type);
 export const SECOND_LABEL = SECOND_TEXT.label;
-/** The type of Home's last section (the template's closing call to action). */
-export const HOME_LAST: string = String(homeBlocks[homeBlocks.length - 1]?.type);
-/** The words of Home's last section that can still be moved down or not at all: the one just above the closing section (the last). */
-export const ABOVE_LAST: TappableText = firstTextOf(String(homeBlocks[homeBlocks.length - 2]?.type));
+/** A link leads to it, so the signed-in editor refuses to take it out: there is then no part to take out in the specs that do. */
+export const SECOND_LINKED: boolean = linkedTo(secondBlock);
+/** The type of the last section Home shows (the template's closing call to action). */
+export const HOME_LAST: string = String(homeBlocks.filter((b) => b.hidden !== true).at(-1)?.type);
+/** The words of the section just above Home's closing one: the last that can still be moved down or not at all. */
+export const ABOVE_LAST: TappableText = firstTextOf(String(homeBlocks.filter((b) => b.hidden !== true).at(-2)?.type));
 /** Where that section sits on Home (0 is the top one), and its title as the sheet names it. */
 export const SECOND_INDEX = homeBlocks.indexOf(secondBlock);
 /** How the editor names a Home section: its own heading in quotes, cut at 40 letters. */
@@ -275,7 +280,7 @@ export const asText = (words: string): string => words.replace(/[.*+?^${}()|[\]\
 /** How the sheet names a design: the variant's name in words (the Design screen's own rule). */
 export const designName = (variant: string): string => variant.charAt(0).toUpperCase() + variant.slice(1).replace(/-/g, " ");
 /** A Home section (after the first) that lists two or more designs and has words to tap; null when this site's Home has none. */
-const variedBlock = homeBlocks.slice(1).find((b) => (registry.find((d) => d.type === b.type)?.variants.length ?? 0) >= 2 && textFieldsOf(b.type).some(([, f]) => f.required !== false));
+const variedBlock = homeBlocks.slice(1).find((b) => b.hidden !== true && (registry.find((d) => d.type === b.type)?.variants.length ?? 0) >= 2 && textFieldsOf(b.type).some(([, f]) => f.required !== false));
 export const DESIGNED: { text: TappableText; now: string; others: string[] } | null = variedBlock
   ? (() => {
       const names = (registry.find((d) => d.type === variedBlock.type)?.variants ?? []).map((v) => v.name);
@@ -324,17 +329,27 @@ export const MENU_PAGE: { path: string; label: string } | null = menuFile ? { pa
 export const BLOG_BUILT = existsSync("out/blog/example.html");
 
 /**
- * The site's own brand colors as the Style screen offers them: the live brand color and another of the approved ones to change to,
- * read from src/content/brand.json (a fixed-brand site has none and never reaches a color pick: it shows the refusal instead).
+ * The brand colors as the Style screen offers them: the live one, and another to change to. The demo ("site") reads this site's
+ * brand.json, whose colors are its owner's to change; the signed-in owner's editor in these specs ("owner") reads the test rig's
+ * (worker/editor/fixtures). A fixed-brand site has none and never reaches a color pick: it shows the refusal instead.
  */
-export function brandColors(): { current: string; other: string; currentName: RegExp; otherName: RegExp } {
-  const brand = JSON.parse(readFileSync("src/content/brand.json", "utf8")) as { colors: { green: string }; approved?: { brand?: string[] } };
+export function brandColors(from: "site" | "owner" = "site"): { current: string; other: string; currentName: RegExp; otherName: RegExp; otherApproved: boolean } {
+  const file = `${from === "owner" ? "worker/editor/fixtures/" : ""}src/content/brand.json`;
+  const brand = JSON.parse(readFileSync(file, "utf8")) as { colors: { green: string }; approved?: { brand?: string[] } };
   const current = brand.colors.green.toLowerCase();
-  const other = (brand.approved?.brand ?? []).map((c) => c.toLowerCase()).find((c) => c !== current);
-  if (!other) throw new Error("src/content/brand.json needs a second approved brand color for the specs to pick.");
-  const named = (hex: string): RegExp => new RegExp(`^Brand color: .*\\(${hex}\\), approved$`);
-  return { current, other, currentName: named(current), otherName: named(other) };
+  const approvedOther = (brand.approved?.brand ?? []).map((c) => c.toLowerCase()).find((c) => c !== current);
+  // With nothing else approved, the Style screen still offers its other swatches; slate reads well on every site, and picking it warns.
+  const other = approvedOther ?? "#334155";
+  if (other === current) throw new Error("The Style screen offers no other brand color for the specs to pick.");
+  const named = (hex: string, end: string): RegExp => new RegExp(`^Brand color: .*\\(${hex}\\)${end}$`);
+  return { current, other, currentName: named(current, "(, approved)?"), otherName: named(other, approvedOther ? ", approved" : ""), otherApproved: approvedOther !== undefined };
 }
+
+/** A headings font to change to in the demo: never the one the site has now, which its owner may change. */
+export const OTHER_FONT: string = (JSON.parse(readFileSync("src/content/brand.json", "utf8")) as { fonts: { display: string } }).fonts.display === "manrope" ? "Sora" : "Manrope";
+
+/** The business name the built pages show, as a pattern: its owner may change it, so no spec writes it out. */
+export const SITE_NAME: string = asText((JSON.parse(readFileSync("src/content/business.json", "utf8")) as { name: string }).name);
 
 /** The first section of a page the editor makes (a block placed "first" in the registry) and its headline. */
 const newPageFirst = registry.find((d) => d.placement.position === "first");
@@ -758,7 +773,7 @@ export async function comesIntoSight(page: Page, things: Locator, edge: Locator,
 }
 /** A page of the demo or the rig with one part made taller than the screen, scrolled so that its top is well above it. */
 export async function midwayDownATallPart(page: Page): Promise<void> {
-  await page.locator("[data-hl-page] > [data-hl-b]").nth(1).evaluate((n) => {
+  await page.locator("[data-hl-page] > [data-hl-b]:not([data-hl-gone])").nth(1).evaluate((n) => {
     (n as HTMLElement).style.minHeight = "2000px";
     window.scrollBy({ top: n.getBoundingClientRect().top + 700, behavior: "instant" });
   });

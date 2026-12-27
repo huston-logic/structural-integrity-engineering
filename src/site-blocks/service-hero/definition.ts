@@ -13,6 +13,7 @@ export const serviceHeroDefinition = defineBlock({
     photo: { kind: "image", shape: "3:2", label: "Hero photo", help: "A 3:2 photo." },
   },
   variants: [{ name: "default", description: "Phones: headline, photo, overview. From 1024 px wide: text on the left, photo beside it." }],
+  noRegion: true,
   placement: { position: "first", maxPerPage: 1, rhythm: "none" },
   motion: ownReveals,
   example: {

@@ -4,7 +4,7 @@ import { HomeHero } from "@/components/hl/HomeHero";
 import { photoFile } from "@/lib/photo-files";
 import type { homeHeroDefinition } from "./definition";
 
-export function HomeHeroBlock({ content, headingId, primary }: BlockProps<ContentOf<typeof homeHeroDefinition.fields>>) {
+export function HomeHeroBlock({ content, headingId, labelId, primary }: BlockProps<ContentOf<typeof homeHeroDefinition.fields>>) {
   const { width, height, small, phone } = photoFile(content.photo.src);
   return (
     <HomeHero
@@ -16,6 +16,7 @@ export function HomeHeroBlock({ content, headingId, primary }: BlockProps<Conten
       phone={phone}
       headingLevel={primary ? "h1" : "h2"}
       headingId={headingId}
+      labelId={labelId}
     />
   );
 }

@@ -11,13 +11,16 @@ type HowWeWorkTeaserProps = {
   stepTitle: string;
   stepBody: string;
   headingId: string;
+  /** The id that names the section's region; empty when a section above already has this heading. */
+  labelId?: string;
 };
 
 /** The short How we work on a service page: step 1 of the six, under a heading that links to the full list. */
-export function HowWeWorkTeaser({ heading, href, stepTitle, stepBody, headingId }: HowWeWorkTeaserProps) {
+export function HowWeWorkTeaser({ heading, href, stepTitle, stepBody, headingId, labelId }: HowWeWorkTeaserProps) {
   return (
     <SplitSection
       id={headingId}
+      labelId={labelId}
       tone="deep"
       spacing="compact"
       heading={

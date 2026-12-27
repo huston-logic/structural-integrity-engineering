@@ -5,10 +5,10 @@ import { ServiceChoices } from "@/components/hl/ServiceChoices";
 import { photoFile } from "@/lib/photo-files";
 import type { serviceChoicesDefinition } from "./definition";
 
-export function ServiceChoicesBlock({ content, headingId }: BlockProps<ContentOf<typeof serviceChoicesDefinition.fields>>) {
+export function ServiceChoicesBlock({ content, headingId, labelId }: BlockProps<ContentOf<typeof serviceChoicesDefinition.fields>>) {
   const items = content.items.map((item) => {
     const { width, height } = photoFile(item.photo);
     return { title: item.title, body: item.body, href: resolveHref(item.href), photo: { src: item.photo, width, height } };
   });
-  return <ServiceChoices heading={content.heading} items={items} headingId={headingId} />;
+  return <ServiceChoices heading={content.heading} items={items} headingId={headingId} labelId={labelId} />;
 }

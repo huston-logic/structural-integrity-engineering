@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { seedFiles } from "./test-support.ts";
 import { GitHubError } from "./github.ts";
 import { accessToken, makeOwnerRig, RIG_SITE, type OwnerRig } from "./edit-mode-rig.ts";
 
@@ -109,8 +109,10 @@ test("a GET is a 405 and the route is a 404 while Edit mode is off", async () =>
   assert.equal(off.t.github.issues.length, 0);
 });
 
-// The seeded example pages, not this site's own (its photos are not in the fake repository, and its pages are not what these tests are about).
-const sitePages = (): Record<string, string> => Object.fromEntries(Object.entries(seedFiles()).filter(([path]) => path.startsWith("src/content/pages/")));
+// The template's own pages from the fixtures, never the site's: an owner's photo or link must not decide these two tests.
+const FIXTURE_PAGES = "worker/editor/fixtures/src/content/pages";
+const sitePages = (): Record<string, string> =>
+  Object.fromEntries(readdirSync(FIXTURE_PAGES).filter((name) => name.endsWith(".json") && name !== "blog.json").map((name) => [`src/content/pages/${name}`, readFileSync(`${FIXTURE_PAGES}/${name}`, "utf8")]));
 
 const post = async (rig: OwnerRig, path: string, body: unknown): Promise<{ status: number; body: Record<string, unknown> }> => {
   const response = await rig.handle(

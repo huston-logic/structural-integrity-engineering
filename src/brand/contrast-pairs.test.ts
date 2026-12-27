@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import brand from "./fixtures/template-brand.json" with { type: "json" };
+import brand from "../../worker/editor/fixtures/src/content/brand.json" with { type: "json" };
 import { CONTRAST_PAIRS, COLOR_TOKENS, failingPairs, type Palette } from "./contrast-pairs.ts";
 
 const template = brand.colors as Palette;

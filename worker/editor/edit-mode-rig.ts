@@ -136,7 +136,8 @@ function planReply(body: unknown): Response {
   const outline: unknown = JSON.parse(/<site_outline>(.*?)<\/site_outline>/s.exec(user)?.[1] ?? "{}");
   const pages = isRecord(outline) && Array.isArray(outline.pages) ? outline.pages.filter(isRecord) : [];
   const home = pages.find((page) => page.page === "/") ?? pages[0] ?? {};
-  const sections = Array.isArray(home.sections) ? home.sections.filter(isRecord) : [];
+  // A hidden section is offered to the AI too, but its words are not on the page for a spec to see.
+  const sections = Array.isArray(home.sections) ? home.sections.filter(isRecord).filter((section) => section.hidden !== true) : [];
   const fields = sections.flatMap((section) => (Array.isArray(section.fields) ? section.fields.filter(isRecord) : [])).filter((field) => field.kind === "text");
   // The headline is the field the specs tap; where it sits among the home page's text fields depends on the site's first section.
   const headlineAt = Math.max(0, fields.findIndex((field) => field.label === "Headline"));

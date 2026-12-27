@@ -12,6 +12,7 @@ export const photoHeroDefinition = defineBlock({
     photo: { kind: "image", shape: "3:2", label: "Photo", help: "A 3:2 photo." },
   },
   variants: [{ name: "default", description: "Text and photo side by side from 1024 px wide, stacked on phones." }],
+  noRegion: true,
   placement: { position: "first", maxPerPage: 1, rhythm: "none" },
   motion: ownReveals,
   example: {

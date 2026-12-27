@@ -11,6 +11,7 @@ export const contactHeroFormDefinition = defineBlock({
     intro: { kind: "text", label: "Line under the headline", max: 240 },
   },
   variants: [{ name: "default", description: "From 900 px wide the text stays in the left column while the form fills the right; on phones they stack." }],
+  noRegion: true,
   placement: { position: "first", maxPerPage: 1, rhythm: "none" },
   motion: ownReveals,
   example: {
