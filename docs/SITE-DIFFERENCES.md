@@ -196,9 +196,8 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
   when no live page has the path `/blog`. `src/lib/routes.ts` already leaves an archived page out of the sitemap, the a11y
   scan and Lighthouse. The validator does not force `/blog` live: it asks for a live `/blog` only when a post is live.
   Residue: each page's embedded route tree (`"s":["blocks","blog",...]`, invisible) names `blog` as a route.
-- **Tests:** `scripts/finish-build.test.mjs`, `src/lib/routes.test.ts`, `src/lib/seo.test.ts` (live pages only),
-  `src/collections/validate.test.ts` (the shipped examples are `archived`), and the editor's `test-support.ts` seeds the examples
-  as `live` (`asShipped`) so the template's tests keep exercising the same states.
+- **Tests:** `scripts/finish-build.test.mjs`, `src/lib/routes.test.ts` (a consistency check that follows `blog.json`'s status).
+  The editor's tests seed the template's own live examples from `worker/editor/fixtures/`, never this site's archived ones (D20).
 - **To restore:** set `blog.json` to `live` (and add `menu` links in `nav.ts` if wanted), and the posts that are ready to `live`.
 
 ## D13. Business details are in `src/content/business.json`
@@ -293,11 +292,12 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
 
 - The template's tests write a template site: pages with a `menu` and the contact page at `/contact`. This site refuses a `menu`
   (D7) and its contact page is `CONTACT_PATH` (D1). `worker/editor/site-form.ts` (`siteForm`) puts every page file the fake
-  GitHub (`fake-github.ts`) is given, at the start or in `commitToMain`, into this site's form (no `menu`, the contact page moved),
-  and `test-support.ts` seeds the template's own default brand (`src/brand/fixtures/template-brand.json`) and generic business
-  details, not this site's. No test is skipped for the menu any more: the template's tests about a page's menu entry branch on this site's settings
-  (`SITE.fixedMenu`, `SITE.menuInPages`) and check the refusal (D3, D7). The 30 sample asks use the template's example pages, copied to
-  `worker/editor/edit-mode/ask/sample-pages/`. The contact-form parts of `worker/attribution-acceptance.test.ts` and
+  GitHub (`fake-github.ts`) is given, at the start or in `commitToMain`, into this site's form (no `menu`, the contact page moved).
+  What the tests seed is the template's own, from `worker/editor/fixtures/` (settings, brand, example items, example pages).
+  One line of those fixtures is this site's: the example post's link is `/contact-us`. No test is skipped for the menu: the
+  template's tests about a page's menu entry branch on this site's settings (`SITE.fixedMenu`, `SITE.menuInPages`) and check
+  the refusal (D3, D7). The 30 sample asks use the fixtures' pages (`sampleSiteFiles`, whose default is the fixtures folder, and
+  which asks `/contact-us` for the template's `/contact`). The contact-form parts of `worker/attribution-acceptance.test.ts` and
   `src/collections/site-validate.test.ts` and the tracking spec name this site's six fields and `CONTACT_PATH`.
 - `siteForm` also adds a `public/images/...` file to the fake repository for every photo a page file names, so this site's own pages
   (which show real photos) validate in the owner rig. The rig's fake AI (`edit-mode-rig.ts`) puts "A fresh second line" on the
@@ -361,3 +361,21 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
   `HAS_PHOTOS` and a text's `max` in `tests/a11y/edit-sheet-support.ts`, and the `fixedMenu` and `fixedBrand` answers in
   `tests/a11y/taps/scripts.ts` and `ceilings.ts`. `tests/a11y/taps/words-sweep-site.spec.ts` reads every screen on this site's own pages.
 - **CI needs five a11y shards** (docs/STATUS.md, "Needs Grant"): the suite no longer fits one 13-minute job.
+
+## D20. Build 13, part A: an owner's change cannot fail a check (template port, 2026-12-27)
+
+- **What:** the template's pull requests #149 to #152 and the shared page scans (`scripts/test-a11y.mjs`). The editor is still off,
+  and nothing a visitor gets changes.
+- **This site's sections name their region through `labelId`.** The components in `src/components/hl/` take `headingId` for the
+  heading and `labelId` for the section's name; `SplitSection` takes both; `ContactBand` keeps its own fixed id and takes `named`.
+  `page-hero`, `photo-hero`, `service-hero` and `contact-hero-form` name no region, so their definitions say `noRegion: true`.
+  `standard-and-mission` keeps the heading that names it one level down (`standard.heading`), so `regionHeading`
+  (`src/blocks/region-heading.ts`) has one line for it; `src/blocks/site-headings.test.ts` checks it.
+- **The busy owner passes no thank-you page links** (`worker/editor/busy-owner/player.ts`, as `factory.ts` does; D5).
+- **`src/lib/seo.test.ts` reads no page file.** It was this site's own test, and it pinned the eight pages, their names and lengths
+  stricter than the content check. It now judges only the thank-you page's own words. The content check in the build judges the
+  page files (at most 70 and 170 characters).
+- **`tests/site-snapshot/`** is this site's content as it was when last taken. After a change to content by a developer, or a port,
+  run `npm run snapshot:site` and commit it.
+- **Re-apply on a port:** `player.ts`, the `labelId` lines, the four `noRegion` lines, the line in `region-heading.ts` and its test, `seo.test.ts`, the fixture post's link, then
+  `npm run snapshot:site`.

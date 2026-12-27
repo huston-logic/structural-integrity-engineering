@@ -21,5 +21,7 @@ export function regionHeading(block: BlockInstance, def: AnyBlockDefinition | un
   if (block.type === BOOKING_BLOCK) return either(views.bookingOpen, bookingWords.closed.heading);
   if (block.type === GIFT_CARD_BLOCK) return either(views.giftCardsOpen, giftCardWords.closedHeading);
   if (block.type === "form" && views.formDraws?.(block.content.form) !== true) return "";
+  // This site's section keeps the heading that names it one level down (docs/SITE-DIFFERENCES.md, D20).
+  if (block.type === "standard-and-mission") return headingWords((block.content.standard ?? {}) as Record<string, unknown>);
   return headingWords(block.content);
 }
