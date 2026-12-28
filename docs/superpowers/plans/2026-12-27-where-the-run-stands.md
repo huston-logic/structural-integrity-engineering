@@ -43,3 +43,12 @@ Things the main session must not lose are in the scratchpad file `followups.md`.
 - Builders' reports land in the scratchpad `reports/` folder; branches named above hold their commits. Unpushed work
   is pushed as `claude/<name>` before any stop.
 - At most four builders at once (docs/CLOUD-RUNS.md).
+
+## 07:20 UTC, 28 December 2026
+
+- #46 (part A, everything off) is open and queued to merge itself. Every check is green except `lighthouse`: an owner's hero photo has no
+  phone-sized copy, so three service pages score 0.75 to 0.87 on the busy owner's copy. The fix is built in the template
+  (`claude/b13-phone-copy`, 6855a7a) and has to be ported here: flag the hero image fields, and give the home hero's picture an object-fit
+  and a phone rule for the 800-wide copy.
+- By Grant's order this site and the jewelry site come last, after ask for anything, the proof round and the film.
+- The full order is in the template's copy of this note, on its branch `claude/sharp-ramanujan-45ld2c`.
