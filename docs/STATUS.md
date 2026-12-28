@@ -33,7 +33,7 @@ Updated 24 December 2026, at the end of the build 12 port.
 
 ## Needs Grant
 
-**A stopgap to know about (decide with the template).** on a phone the header stops following the page if the business name passes 34
+**A stopgap to know about (decide with the template).** On a phone the header stops following the page if the business name passes 34
 letters, the email 48, or any social link is added. Today's details trigger none of it. It exists only because the accessibility scan,
 scrolled to the very end of a page, counts a footer link under the pinned header as too small a target. The lasting fix is in the scan
 (it already makes that exception for one page); that loosens a required check, so it is yours to approve. Then this rule goes.
