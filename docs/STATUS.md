@@ -26,9 +26,17 @@ Updated 24 December 2026, at the end of the build 12 port.
 - **Owner home, guide and note (14 December):** the template's owner home (four tiles, read-only Connections), handoff guide and
   monthly note are ported and off with the editor (D18). `src/content/handoff.json`: Standard, fee "No charge". The guide says Huston
   Logic changes the brand and the menu. Nothing new is built for visitors.
+- **An owner's change cannot fail a check, and a stopped change loses nothing** (28 December; the template's #149 to #154, everything off):
+  no test depends on this site's words; a "busy owner" check makes every change an owner could make in two copies and runs the checks and
+  page scans on each; the content snapshot must be fresh. A visitor's pages are the same (18 screenshots identical; one style rule added).
 - **Live:** nothing yet (production is the workers.dev link from the first Cloudflare build).
 
 ## Needs Grant
+
+**A stopgap to know about (decide with the template).** on a phone the header stops following the page if the business name passes 34
+letters, the email 48, or any social link is added. Today's details trigger none of it. It exists only because the accessibility scan,
+scrolled to the very end of a page, counts a footer link under the pinned header as too small a target. The lasting fix is in the scan
+(it already makes that exception for one page); that loosens a required check, so it is yours to approve. Then this rule goes.
 
 ### A. The launch list (only what is still open, in order)
 
