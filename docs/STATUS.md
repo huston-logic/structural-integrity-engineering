@@ -29,6 +29,8 @@ Updated 29 December 2026, at the end of the port of the template's work after bu
 - **The template's newest work, everything off (29 December):** an owner's change cannot fail a check and a stopped change loses
   nothing; buttons, places, the menu, Format, "ask for anything", Send to a person, Build it for me and a phone copy of an
   uploaded photo (D20, D21). `bigAsks.perMonth` is 0 because the editor is off. A visitor's pages are the same (18 screenshots identical).
+- **On hold (Grant, 29 December 2026):** the port of the template's #163, #164, #166, #167 and #168 (asking for a change as a conversation, with photos). When
+  he says so, a run takes them, everything off, in one pull request. Dependabot #47 is open (a new Next.js among its six: compare the pages first).
 - **Live:** nothing yet (production is the workers.dev link from the first Cloudflare build).
 
 ## Needs Grant
@@ -124,6 +126,7 @@ Earlier lines moved to `docs/history/STATUS-history.md` on 2026-12-11; the maste
 - Dylan's site has the owner home, the handoff guide and the monthly note, off until its editor is on; his plan is Standard with no charge.
 - Dylan's site has everything the template has, through Edit mode build 12; all of it is switched off and no page changed.
 - Dylan's site has the template's newest editor work, including ask for anything; all of it is off and no page changed.
+- The newest part of the editor (the conversation) waits for Dylan's site until Grant says so.
 - Dylan's site is ready for its launch list: one message of questions for Dylan, then ten steps for Grant.
 - Alaska is back: Dylan's site says Colorado and Alaska on Home, About and Services.
 - The time claims are gone: no 48-hour reply, two-day quote or 10 years figure anywhere on Dylan's site.
