@@ -3,7 +3,7 @@
 Business priorities live in the Google Doc "00 Huston Logic: Source of Truth"; this file is the repo's status.
 Rules for keeping it: CLAUDE.md, "Status and source of truth". How sites are built: `docs/PROCESS.md`. Older history:
 `docs/history/STATUS-history.md`. Deliberate differences from the template: `docs/SITE-DIFFERENCES.md`.
-Updated 24 December 2026, at the end of the build 12 port.
+Updated 29 December 2026, at the end of the port of the template's work after build 13, part A.
 
 ## Current state
 
@@ -26,9 +26,9 @@ Updated 24 December 2026, at the end of the build 12 port.
 - **Owner home, guide and note (14 December):** the template's owner home (four tiles, read-only Connections), handoff guide and
   monthly note are ported and off with the editor (D18). `src/content/handoff.json`: Standard, fee "No charge". The guide says Huston
   Logic changes the brand and the menu. Nothing new is built for visitors.
-- **An owner's change cannot fail a check, and a stopped change loses nothing** (28 December; the template's #149 to #154, everything off):
-  no test depends on this site's words; a "busy owner" check makes every change an owner could make in two copies and runs the checks and
-  page scans on each; the content snapshot must be fresh. A visitor's pages are the same (18 screenshots identical; one style rule added).
+- **The template's newest work, everything off (29 December):** an owner's change cannot fail a check and a stopped change loses
+  nothing; buttons, places, the menu, Format, "ask for anything", Send to a person, Build it for me and a phone copy of an
+  uploaded photo (D20, D21). `bigAsks.perMonth` is 0 because the editor is off. A visitor's pages are the same (18 screenshots identical).
 - **Live:** nothing yet (production is the workers.dev link from the first Cloudflare build).
 
 ## Needs Grant
@@ -96,7 +96,8 @@ tab keeps its 8 columns. Set `TAB_FORMS` and `TAB_FORMS_PREVIEW` only if the tab
 **C. Turn the editor on, after launch, on the live domain.** Every step with this site's names (the GitHub App, two KV namespaces, the
 Access application, the `editor` values, the test) is in `docs/history/STATUS-history.md`, "Needs Grant C, in full"; the general guide is
 `docs/EDITING.md`, steps a to g. New since then: `editor.editMode.enabled` and `editor.editMode.nudges.enabled` are `false` here; set both to
-`true` in the same pull request to give Dylan tap-to-edit and the quick questions.
+`true` in the same pull request to give Dylan tap-to-edit and the quick questions. Build it for me stays off
+(`bigAsks.perMonth` 0) until you want it; it then needs the workflow files in `docs/proposals/big-ask-files/`, copied by you.
 
 **D. Turn uploads on (docs/EDITING.md steps h to l), after C.** Bucket `structural-integrity-engineering-uploads`, private,
 31-day inbox expiry; then `editor.uploads` in `site.config.ts`. The full steps with this site's names are in
@@ -122,26 +123,25 @@ Earlier lines moved to `docs/history/STATUS-history.md` on 2026-12-11; the maste
 - Dylan's site moved from teal to the blue of his earlier logo, at his request.
 - Dylan's site has the owner home, the handoff guide and the monthly note, off until its editor is on; his plan is Standard with no charge.
 - Dylan's site has everything the template has, through Edit mode build 12; all of it is switched off and no page changed.
+- Dylan's site has the template's newest editor work, including ask for anything; all of it is off and no page changed.
 - Dylan's site is ready for its launch list: one message of questions for Dylan, then ten steps for Grant.
 - Alaska is back: Dylan's site says Colorado and Alaska on Home, About and Services.
 - The time claims are gone: no 48-hour reply, two-day quote or 10 years figure anywhere on Dylan's site.
 - Line drawings are off the photos on Dylan's site; only About and Contact keep one, on plain background.
 - Dylan's site uses his new light logo, with no badge behind it.
 
-## Last run: the template's build 12, everything off (2026-12-24)
+## Last run: the template after build 13, part A, everything off (2026-12-29)
 
-Step 2 of an autonomous run over four repos, in the cloud. One pull request. Opus led and reviewed; Sonnet and Opus builders did the port, the sections and the browser tests.
-- **The real starting point:** the template's #98, not #83 as this page said (worked out from the code, file by file). Now at its #148.
-- **This site's sections:** the editor names their items in plain words (a service, a question, a step) and its job list finds them, for the day the editor is on. No section here has a price.
-- **Off:** everything new (`docs/SITE-DIFFERENCES.md`). The editor still refuses brand and menu changes.
-- **Browser tests run in five groups** (Grant copied the workflow file); one job no longer fit them.
-- **Proof:** the pages at 390 and 1440 wide are pixel-identical to `main`; the comparison is in the pull request.
-- **Dependabot:** #42 and #43 merged on 24 December and are in `main`. None is open.
-- **Lines corrected in this file:** the port point, and Needs Grant A (rewritten as one list; the old text is in the history file).
+Autonomous, in the cloud, on pull request #46. One three-way merge of the template's range.
+- **This site's sections:** seventeen take a row of buttons, three say why not; two section buttons can be taken out; three
+  top photos ask for a phone copy. No words changed.
+- **Proof:** a production build before and after, every page at 390 and 1440 wide, pixel-identical; no editor code or new script.
+- **The red `lighthouse` job on #46** was the busy owner's copy; the phone copy is the fix.
+- **Left as it was:** the header stopgap (Needs Grant, top).
 
 | Measure | Value |
 |---|---|
-| Wall-clock time | started about 23:20 UTC on 23 December; built by 04:20, merged 00:06 UTC on 25 December |
+| Wall-clock time | about 3 hours |
 | Commits | see the pull request |
-| Time in checks | about 1 hour of machine time, side by side with the building |
-| Time waiting on CI | 8 minutes for the last run, in five test groups |
+| Time in checks | TIMECHECKS |
+| Time waiting on CI | not waited on; the pull request merges by itself when its checks pass |

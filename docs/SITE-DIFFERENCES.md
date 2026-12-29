@@ -389,3 +389,25 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
   run `npm run snapshot:site` and commit it.
 - **Re-apply on a port:** `player.ts`, the `labelId` lines, the four `noRegion` lines, the line in `region-heading.ts` and its test, the header stopgap, `tests/a11y/menu.a11y.spec.ts`, `seo.test.ts`, the fixture post's link, then
   `npm run snapshot:site`.
+
+## D21. The template after build 13, part A: ask for anything, the taps, Build it for me (port, 2026-12-29)
+
+- **What:** the template up to its phone copy of an uploaded photo and the fixes after it. The editor is still off, and a
+  visitor's pages are the same (18 screenshots identical; a shared script grew by about 3 KB, the new marks in words).
+- **Build it for me is off:** `editor.editMode.ai.bigAsks.perMonth` is 0 (the template ships 2), because the editor is off.
+  Its workflow files in `docs/proposals/big-ask-files/` are kept as proposals and nothing is copied into `.github/`.
+- **No accent mark.** `src/brand/second-voice.ts` says `HAS_SECOND_VOICE = false`: this brand has one typeface. The tests
+  that listed the accent mark read that flag (`validate`, `fields`, `edit-mode-format`, `edit-mode-build10-look`,
+  `suggest-acceptance`), as does `tests/a11y/taps/words-sweep.spec.ts`.
+- **This site's sections and buttons.** Seventeen take a row of buttons; the home hero, the contact band and the contact page
+  say why not. The home hero's and the contact band's own buttons can be taken out. With no buttons added, a page's markup is
+  as it was.
+- **Phone copies.** The home hero, photo hero and service hero photos have `phoneCopy: true`. The home hero offers an
+  uploaded photo's copy to phones only, since a photo this site lists no copies of has no wider one.
+- **Long text in this site's own sections takes the one-line marks only** (no lists or new lines): none of them was made a
+  paragraph field.
+- **Tests adapted for the menu and `/contact`:** tests that change a menu branch on `SITE.menuInPages` and expect the
+  refusal; the fake AI and `tests/asks/` use `CONTACT_PATH`; the hand-written answer for one case has this page's field ids.
+- **`CLAUDE.md` is this site's own.** The template's new lines under its "Commands" were not taken.
+- **Re-apply on a port:** `second-voice.ts`, `bigAsks`, the `buttons` lines and `buttonsUnder` calls, the three `phoneCopy`
+  flags with the home hero's `uploadedCopy`, the two optional actions, and the adapted tests.
