@@ -6,6 +6,7 @@ export const pageHeroDefinition = defineBlock({
   title: "Page hero",
   description: "A plain page top on dusk: the headline and a line, with an amber line drawing beside them if the page has one.",
   source: "site",
+  buttons: "row",
   fields: {
     title: { kind: "text", label: "Headline", max: 60, help: "The page's one main heading." },
     intro: { kind: "text", label: "Line under the headline", max: 240, required: false },

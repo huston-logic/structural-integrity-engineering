@@ -10,5 +10,5 @@ export function ServiceChoicesBlock({ content, headingId, labelId }: BlockProps<
     const { width, height } = photoFile(item.photo);
     return { title: item.title, body: item.body, href: resolveHref(item.href), photo: { src: item.photo, width, height } };
   });
-  return <ServiceChoices heading={content.heading} items={items} headingId={headingId} labelId={labelId} />;
+  return <ServiceChoices buttons={content.buttons} heading={content.heading} items={items} headingId={headingId} labelId={labelId} />;
 }

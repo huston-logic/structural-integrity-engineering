@@ -30,7 +30,7 @@ export const CEILINGS: Record<string, Ceiling> = {
   "book-now": within(3),
   "social-links": within(4),
   "add-video": within(3),
-  "replace-pdf": cannot("no PDF on the sample page, and a button cannot go to a file the owner adds"),
+  "replace-pdf": cannot("no PDF on the sample page, and the demo uploads nothing, so it has no file for a button to go to"),
   "hide-and-show": within(3),
   "areas-served": within(4),
   "menu-links": siteConfig.fixedMenu ? cannot("this site's menu is code") : within(3),
@@ -43,4 +43,5 @@ export const CEILINGS: Record<string, Ceiling> = {
   "gift-card-amounts": cannot("gift cards are off, and the editor has no screen for them"),
   "logo-colors": siteConfig.fixedBrand ? cannot("this site's brand is set by Huston Logic") : within(3),
   "search-text": within(4),
+  "add-button": over(5, "the part, Add a button, Where it goes, the page, Save: its words, where it goes and Save are each asked for on purpose"),
 };

@@ -1,29 +1,29 @@
-// The ask box (design A3 to A11): one owner ask in, one outcome out. The AI only ever picks offered field ids; the Worker maps them
-// to build 1's pointers and saves them through the draft path (`editApplyAsk`), so it has no route to publish, to another page, to a
-// pointer the field list did not offer or to any tool beyond the three. Credits are taken before the call and checked in code.
+// The ask box (design A3 to A11; build 13, 5.3): one owner ask in, one outcome out. The AI only proposes steps; steps.ts checks each against this
+// request's own map and runs it through the draft method its tap uses, so an ask has no route to publish and none to anything the map does not
+// name. The Worker, not the AI, decides what lands at once and what is said back first. Credits are taken before the call and checked in code;
+// one ask is one ask however many steps its reply holds, and applying a held one is none.
+import type { Mark } from "../../../../src/lib/marks.ts";
+import { changedLine } from "../../../../src/edit-mode/step-words.ts";
 import { PAGE_PATH_RE } from "../../../../src/blocks/schema.ts";
-import { formatDates, isDay } from "../../../../src/settings/special-hours.ts";
-import { todayIn } from "../../../../src/settings/notice.ts";
 import { log } from "../../../env.ts";
 import { isObject } from "../../json.ts";
 import { ownerKey } from "../../owner-id.ts";
 import type { Editor, Owner } from "../../types.ts";
 import { GITHUB_DOWN } from "../../types.ts";
-import { CATALOG_WARN_PIECES, type ClosureSaveData, type EditStateData, type LayoutInput, type LayoutSaveData, type SectionChoice } from "../drafts.ts";
+import { CATALOG_WARN_PIECES, type EditStateData, type PlanOutline } from "../drafts.ts";
 import { BASE_PIECES_MAX, parsePriceChange, possessive, sayBackLines, type AskCatalog, type PriceChange } from "../price-change.ts";
-import { cleanNote, noteLine, REQUEST_NOTE_MAX, sendRequest } from "../request.ts";
+import type { RequestNotify } from "../../request-email.ts";
+import { cleanAt, cleanNote, noteLine, placeLine, REQUEST_NOTE_MAX, REQUEST_WHAT_MAX, REQUEST_WORDS_MAX, sendRequest } from "../request.ts";
 import {
   ASK_COSTS,
   REACHES,
   type Reach,
   ASK_LIMITS,
-  ASK_SECTION_TOOLS,
-  ASK_TOOLS,
-  HOURS_TOOL,
-  PLAN_TOOL,
   SIZE_TOOL,
   SIZES,
   type AskAnswer,
+  type AskBlank,
+  type LeftPart,
   type AskDropAnswer,
   type AskSendAnswer,
   type AskSettings,
@@ -47,11 +47,13 @@ import { askKey } from "./key.ts";
 import { buildDescribePrompt, describeTools, readDescriptions } from "./describe.ts";
 import { createMeter, monthStamp, type Taken } from "./meter.ts";
 import { RequestKv } from "./request-kv.ts";
-import { buildPlanContext, buildPlanPrompt, filesBlock, planTools, readPlan, runPlan } from "./plan.ts";
-import { buildPrompt, type AskField, type PageSection } from "./prompt.ts";
-import { callAsk, type ProviderInput, type ProviderResult } from "./provider.ts";
+import { buildContext, offerOf, type AskMap } from "./context.ts";
+import { askMessage, askSystem, planMessage, planSystem, type AskContext } from "./prompt.ts";
+import { callAsk, type ProviderInput } from "./provider.ts";
+import { blankOf, empties, filled, listed, pageOfStep, timeProblem, touchedBy, readCalls, noRoom, firstGap, runSteps, withAnswer, type Gap, saidBack, stepLine, type Call, type Run, type Step } from "./steps.ts";
 import { buildSuggestPrompt, checkedOptions, suggestTools, typedWords, type SuggestField } from "./suggest.ts";
 import { buildTidyPrompt, readPost, tidyTools } from "./tidy.ts";
+import { LEAVE_TOOL, QUESTION_TOOL, askTools, inputOf, wholeInput } from "./tools.ts";
 
 /** The page's blocks without the words of list items the owner has taken out: like a removed section's, they are not published. */
 export function withoutTakenOut(data: EditStateData): NonNullable<EditStateData["page"]>["blocks"] {
@@ -68,9 +70,11 @@ export interface AskDeps {
   timeZone: string;
   /** Where the API key is read from (`askKey`): the Worker's environment. */
   env: { ANTHROPIC_API_KEY?: string | undefined };
+  /** Emails a request that is sent on (request-email.ts); absent where no email is ever sent. */
+  notify?: RequestNotify;
   fetch?: typeof fetch;
   now?: () => Date;
-  /** Builds a big ask as a preview (B9). Production injects none, so the big routes answer 404 whatever `settings.bigAsks` says. */
+  /** Builds something new as a preview (ask/big-runner.ts, injected by factory.ts). With none, or `settings.bigAsks.perMonth` 0, the big routes answer 404. */
   bigRunner?: BigBuildRunner;
 }
 
@@ -87,8 +91,11 @@ export interface AskService {
   /** Build, after a say-back: takes the rest of the credits, asks the plan model and puts the plan in the draft as one step (build 9, A3). */
   /** `body.reach` is the owner's choice in the say-back ("page" or "the whole site"); absent keeps what the AI said. */
   build(owner: Owner, body?: Record<string, unknown>): Promise<{ status: number; body: AskAnswer }>;
+  /** Do it, after a say-back with `lines`: applies the held steps, with `body.answer` in the blank. No AI call and no charge. */
+  apply(owner: Owner, body?: Record<string, unknown>): Promise<{ status: number; body: AskAnswer }>;
   /** Cancel or Change my ask: forgets the say-back. Nothing was spent beyond the first ask. */
-  cancel(owner: Owner): Promise<{ status: number; body: AskDropAnswer }>;
+  /** `body.held`: only the say-back with that id. */
+  cancel(owner: Owner, body?: Record<string, unknown>): Promise<{ status: number; body: AskDropAnswer }>;
   drop(owner: Owner): Promise<{ status: number; body: AskDropAnswer }>;
   send(owner: Owner, body?: Record<string, unknown>): Promise<{ status: number; body: AskSendAnswer }>;
   /** The state answer's `ask` key; `lastAsk` is what the draft already reported. */
@@ -98,10 +105,15 @@ export interface AskService {
 
 const UNUSABLE = "That didn't work, and nothing changed. Try saying it another way.";
 const UNAVAILABLE = "The assistant could not be reached, so nothing changed and no ask was used. Try again in a minute.";
-const TAP_FIRST = "That is too much to look at at once. Tap the section you mean first, then ask.";
 const NO_PAGE = "That page can't be changed here.";
 const EXPIRED_QUESTION = "That question has timed out. Say the whole thing again.";
 const NOTHING_TO_SEND = "There is nothing to send. Ask again first.";
+const HELD_GONE = "That timed out. If the page doesn't show your change, say the whole thing again.";
+const HELD_OTHER = "You asked for something else after this, so this was not done. Say the whole thing again.";
+const HELD_MOVED = "Your site changed since you asked, so nothing was done. Say the whole thing again.";
+const NO_TIME = "Pick a time first.";
+const NO_WORDS = "Answer the question first.";
+const ALREADY = "Your site already says that, so nothing changed.";
 const SAY_BACK_GONE = "That timed out, so nothing was spent. Say the whole thing again.";
 const KEPT = "The assistant did answer, so the extra asks are spent.";
 const PLAN_UNUSABLE = `I couldn't make a plan for that, so nothing changed. ${KEPT} Ask again from the start (that takes 1 ask).`;
@@ -133,35 +145,21 @@ interface Body {
   block: number | string | null;
   ask: string;
   answering: boolean;
+  /** With `answering`: the id its question came with. */
+  held?: string;
   /** A string the owner's tap named; whether it is an offered field is decided where the prompt is built. */
   tapped?: string;
 }
 
 function parseBody(raw: unknown): Body | string {
   if (!isObject(raw)) return "That wasn't understood.";
-  const { page, block, ask, answering, tapped } = raw;
+  const { page, block, ask, answering, tapped, held } = raw;
   if (typeof page !== "string" || !PAGE_PATH_RE.test(page)) return "Say which page the ask is about.";
   const section = (typeof block === "number" && Number.isInteger(block) && block >= 0) || (typeof block === "string" && /^@[a-z0-9]{6}$/.test(block));
   if (block !== null && block !== undefined && !section) return "Say which section the ask is about.";
   if (typeof ask !== "string") return "Type what you want changed.";
   if (answering !== undefined && typeof answering !== "boolean") return "That wasn't understood.";
-  return { page, block: block ?? null, ask: ask.trim(), answering: answering === true, ...(typeof tapped === "string" ? { tapped } : {}) };
-}
-
-/** The AI's `change_text` input: a list of { field, text } naming only offered ids, each at most once. Null when it is anything else. */
-function parseChanges(input: unknown, offered: Map<string, AskField>): { field: AskField; text: string }[] | null {
-  if (!isObject(input) || Object.keys(input).length !== 1 || !Array.isArray(input.changes)) return null;
-  if (input.changes.length < 1 || input.changes.length > ASK_LIMITS.maxChanges) return null;
-  const seen = new Set<string>();
-  const out: { field: AskField; text: string }[] = [];
-  for (const change of input.changes) {
-    if (!isObject(change) || Object.keys(change).length !== 2 || typeof change.field !== "string" || typeof change.text !== "string") return null;
-    const field = offered.get(change.field);
-    if (!field || seen.has(field.id)) return null;
-    seen.add(field.id);
-    out.push({ field, text: change.text.trim() });
-  }
-  return out;
+  return { page, block: block ?? null, ask: ask.trim(), answering: answering === true, ...(typeof tapped === "string" ? { tapped } : {}), ...(typeof held === "string" ? { held } : {}) };
 }
 
 const oneLine = (text: unknown, max: number): string | null => {
@@ -175,37 +173,29 @@ function stringField(input: unknown, name: string): string | null {
   return isObject(input) && Object.keys(input).length === 1 ? (typeof input[name] === "string" ? input[name] : null) : null;
 }
 
-/** The page's sections the ask may name, by the number the prompt shows, and the designs it may add. */
-interface Structure {
-  sections: (PageSection & { key: string })[];
-  choices: SectionChoice[];
+/** A hash of what the steps would change, as the site and the draft have it. */
+async function fingerprint(steps: readonly Step[], outline: PlanOutline): Promise<string> {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(touchedBy(steps, outline))));
+  return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-const isCount = (value: unknown, min: number, max: number): value is number => typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
+const newId = (): string => crypto.randomUUID().slice(0, 8);
 
-/** One section tool's input as a layout action, or null when it is anything but exactly what the tool takes. */
-function sectionAction(name: string, input: unknown, structure: Structure): { input: Omit<LayoutInput, "page">; words: string } | null {
-  if (!isObject(input)) return null;
-  const keys = Object.keys(input).sort().join(",");
-  const count = structure.sections.length;
-  if (name === ASK_SECTION_TOOLS.add) {
-    if (keys !== "after,type,variant" || !isCount(input.after, 0, count)) return null;
-    const choice = structure.choices.find((item) => item.type === input.type && item.variant === input.variant);
-    if (!choice) return null;
-    const after = input.after === 0 ? null : structure.sections[input.after - 1].key;
-    return { input: { action: "add", after, type: choice.type, variant: choice.variant }, words: `added a ${choice.title} section` };
-  }
-  if (name === ASK_SECTION_TOOLS.move) {
-    if (keys !== "section,to" || !isCount(input.section, 1, count) || !isCount(input.to, 1, count)) return null;
-    const section = structure.sections[input.section - 1];
-    return { input: { action: "move", block: section.key, to: input.to }, words: `moved the ${section.title} section to place ${input.to}` };
-  }
-  if (name === ASK_SECTION_TOOLS.remove) {
-    if (keys !== "section" || !isCount(input.section, 1, count)) return null;
-    const section = structure.sections[input.section - 1];
-    return { input: { action: "remove", block: section.key }, words: `removed the ${section.title} section` };
-  }
-  return null;
+/** One ask's request to the AI, built from one read of the site: everything but the key. The asks tooling (scripts/asks-cases.mjs) writes the same. */
+export interface BuiltAsk {
+  outline: PlanOutline;
+  map: AskMap;
+  tools: unknown[];
+  system: string;
+  user: string;
+}
+
+/** What was tapped, for the message: numbers and ids only, since words from the site stay inside their tags. */
+function tappedWords(map: AskMap): string | null {
+  const section = map.tapped.section === null ? undefined : map.pages.get(map.page)?.sections.find((entry) => entry.key === map.tapped.section);
+  const { id } = map.tapped;
+  if (section) return `section ${section.number} of <page>${id === null ? "" : `, and in it the thing with the id ${id}`}`;
+  return id === null ? null : `the thing with the id ${id}`;
 }
 
 /**
@@ -227,57 +217,59 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
 
   const refuse = (message: string, withCredits = true) => reply(400, { ok: false, outcome: "refused", message }, withCredits);
 
+  /** A refusal that leaves the ask held: its question stays up, and the reason is said with it. */
+  const stay = (held: string, message: string) => reply(400, { ok: false, outcome: "refused", message, held });
+
   async function voiceGuide(): Promise<string | null> {
     const guide = await editor.guide();
     return !guide.isError && isObject(guide.data) && typeof guide.data.voice === "string" ? guide.data.voice : null;
+  }
+
+  /** The first call's request, from one read of the site; or the refusal, before anything is spent. */
+  async function buildAsk(owner: Owner, body: Pick<Body, "page" | "block" | "ask" | "tapped">): Promise<(Omit<BuiltAsk, "user"> & { message: (earlier?: { ask: string; question: string }) => string; catalog: AskCatalog | undefined }) | { status: number; body: AskAnswer }> {
+    const read = await editor.planOutline(owner);
+    if (read.isError || !read.data) return reply(502, { ok: false, outcome: "unavailable", message: read.isError ? read.text : GITHUB_DOWN });
+    const outline = read.data;
+    const page = outline.pages.find((entry) => entry.path === body.page);
+    const post = outline.docs.some((doc) => doc.kind === "posts" && doc.state === "live" && body.page === `/blog/${doc.key.slice("posts/".length)}`);
+    if (!page && !post) return refuse(NO_PAGE);
+    // A section that is gone is no hint at all: the ask is about the page.
+    const block = body.block !== null && page?.layout?.entries.some((entry) => entry.key === String(body.block) && !entry.removed) ? body.block : null;
+    const offered = await editor.editSections();
+    // Catalog editing: the ids a price_change may name. With it off this answers at once with null and the AI is not told the key exists.
+    const catalogIds = await editor.catalogAskContext(owner);
+    const catalog = !catalogIds.isError && catalogIds.data ? catalogIds.data : undefined;
+    const offer = offerOf(outline, catalog !== undefined);
+    const { map, parts, tags } = buildContext({ outline, choices: !offered.isError && Array.isArray(offered.data) ? offered.data : [], page: body.page, block, ...(body.tapped !== undefined ? { tapped: body.tapped } : {}), ...(catalog ? { catalog } : {}) });
+    const context: AskContext = await editor.aiContext(owner);
+    return { outline, map, catalog, tools: askTools(offer), system: askSystem({ offer, tags, voice: await voiceGuide(), context }), message: (earlier) => askMessage({ ask: body.ask, ...(earlier ? { earlier } : {}), tapped: tappedWords(map), parts, context, room: outline.room }) };
   }
 
   async function ask(owner: Owner, raw: unknown): Promise<{ status: number; body: AskAnswer }> {
     const body = parseBody(raw);
     if (typeof body === "string") return refuse(body, false);
     if (body.ask.length < ASK_LIMITS.minAskChars || body.ask.length > ASK_LIMITS.maxAskChars) {
-      return refuse(`Type between ${ASK_LIMITS.minAskChars} and ${ASK_LIMITS.maxAskChars} characters about what you want changed.`);
+      const message = `Type between ${ASK_LIMITS.minAskChars} and ${ASK_LIMITS.maxAskChars} characters about what you want changed.`;
+      return body.answering && body.held !== undefined ? stay(body.held, message) : refuse(message);
     }
 
-    const state = await editor.editState(owner, body.page);
-    if (state.isError || !state.data) return reply(502, { ok: false, outcome: "unavailable", message: state.isError ? state.text : GITHUB_DOWN });
-    const data: EditStateData = state.data;
-    if (!data.page) return refuse(NO_PAGE);
-    // Sections the owner has removed are not offered: the words in them are not published.
-    const removedKeys = new Set((data.layout?.entries ?? []).filter((entry) => entry.removed).map((entry) => entry.key));
-    const pageBlocks = withoutTakenOut(data).filter((block) => !removedKeys.has(String(block.index)));
-    const inScope = body.block === null ? pageBlocks : pageBlocks.filter((block) => block.index === body.block);
-    if (inScope.length === 0) return refuse(body.block === null ? "There is nothing on this page that can be changed here." : "That section has no words or photo description to change here. Tap another section.");
+    // The answer to "what does this photo show?" or "what should it say?" is the owner's own words: they go in the step that waited, with no AI and no credit.
+    if (body.answering) {
+      const waiting = await heldAsk(await ownerKey(owner.email));
+      if (waiting && waiting.id === body.held) return waiting.done ? again(waiting.done) : answerHeld(owner, waiting, body.ask);
+    }
 
+    const built = await buildAsk(owner, body);
+    if ("status" in built) return built;
     const key = await ownerKey(owner.email);
     let earlier: { ask: string; question: string } | undefined;
     if (body.answering) {
       const held = await kv.get(`askq:${key}`, "json");
-      if (!isObject(held) || held.page !== body.page || typeof held.ask !== "string" || typeof held.question !== "string") return refuse(EXPIRED_QUESTION);
+      if (!isObject(held) || held.id !== body.held || held.page !== body.page || typeof held.ask !== "string" || typeof held.question !== "string") return refuse(EXPIRED_QUESTION);
       earlier = { ask: held.ask, question: held.question };
     }
-
-    const structure = await structureOf(data);
-    // Catalog editing: the ids a price_change may name. With it off this answers at once with null and the AI is not told the key exists.
-    const catalogIds = await editor.catalogAskContext(owner);
-    const catalog = !catalogIds.isError && catalogIds.data ? catalogIds.data : undefined;
-    const files = data.uploads === null || data.uploads === undefined ? null : filesBlock({ pages: [], draftEdits: [], uploads: data.uploads });
-    const prompt = buildPrompt({
-      hours: { today: today() },
-      sizes: { files },
-      ...(catalog ? { catalog } : {}),
-      ask: body.ask,
-      path: body.page,
-      blocks: pageBlocks,
-      draftEdits: data.draft.edits,
-      block: body.block,
-      ...(body.tapped !== undefined ? { tapped: body.tapped } : {}),
-      voice: await voiceGuide(),
-      context: await editor.aiContext(owner),
-      ...(structure ? { structure: { sections: structure.sections.map(({ number, type, title }) => ({ number, type, title })), choices: structure.choices } } : {}),
-      ...(earlier ? { earlier } : {}),
-    });
-    if (prompt.fields.length === 0 || prompt.pageDataChars > ASK_LIMITS.maxPageDataChars) return refuse(TAP_FIRST);
+    const { outline, map, tools, system } = built;
+    const user = built.message(earlier);
 
     const taken = await meter.take(key);
     if (!taken.ok) {
@@ -293,7 +285,7 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
     // A credit is given back only while no answer has come back: once the AI has answered, the ask was paid for (design A9).
     let answered = false;
     try {
-      const result: ProviderResult = await callAsk({ apiKey: askKey(deps.env), model: settings.model, system: prompt.system, user: prompt.user, fieldIds: prompt.fields.map((field) => field.id), size: true, hours: true, ...(catalog ? { priceChange: true } : {}), ...(structure ? { sections: { types: [...new Set(structure.choices.map((choice) => choice.type))], variants: [...new Set(structure.choices.map((choice) => choice.variant))] } } : {}), ...(deps.fetch ? { fetch: deps.fetch } : {}) });
+      const result = await callAsk({ apiKey: askKey(deps.env), model: settings.model, system, user, tools, several: true, ...(deps.fetch ? { fetch: deps.fetch } : {}) });
       if (result.kind === "no-answer") {
         await meter.refund(taken.charged);
         log("ask_no_answer", { status: result.status, reason: result.reason });
@@ -305,11 +297,12 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
       // An answer ends a waiting "send to Huston Logic"; a question back is kept for a retry until the ask is done or sent on.
       await kv.delete(`askout:${key}`);
       await kv.delete(`asksize:${key}`);
-      if (result.kind === "unusable") {
+      await kv.delete(`askheld:${key}`);
+      if (result.kind !== "tools") {
         log("ask_unusable");
         return reply(200, { ok: false, outcome: "unusable", message: UNUSABLE });
       }
-      return await outcome(owner, key, body, earlier, prompt.fields, result, structure, data, catalog);
+      return await outcome(owner, key, body, earlier, result.calls, { outline, map, tools }, built.catalog);
     } catch {
       if (!answered) await meter.refund(taken.charged);
       log("ask_failed");
@@ -332,21 +325,21 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
     const data: EditStateData = state.data;
     if (!data.page) return refused(NO_PAGE);
     const removedKeys = new Set((data.layout?.entries ?? []).filter((entry) => entry.removed).map((entry) => entry.key));
-    let found: { label: string; kind: string; max: number; min: number; live: unknown } | null = null;
+    let found: { label: string; kind: string; max: number; min: number; live: unknown; marks?: readonly Mark[] } | null = null;
     for (const block of withoutTakenOut(data)) {
       if (removedKeys.has(String(block.index))) continue;
       for (const field of block.fields) {
         if (`/blocks/${block.index}/content${field.pointer}` !== pointer) continue;
-        found = { label: field.label, kind: field.kind, max: field.kind === "text" ? field.max : 0, min: field.kind === "text" ? field.min : 0, live: field.value };
+        found = { label: field.label, kind: field.kind, max: field.kind === "text" ? field.max : 0, min: field.kind === "text" ? field.min : 0, live: field.value, marks: field.kind === "text" ? field.format : undefined };
       }
     }
     if (found === null) return refused("Those words can't be changed here.");
     if (found.kind !== "text") return refused(SUGGEST_NOT_TEXT);
     const draft = data.draft.edits.find((edit) => edit.page === page && edit.pointer === pointer);
     const value = draft ? draft.value : found.live;
-    const current = typedWords(typed, found.max) ?? (typeof value === "string" ? value : "");
+    const current = typedWords(typed, found.max, found.marks) ?? (typeof value === "string" ? value : "");
     if (current.trim() === "") return refused(SUGGEST_EMPTY);
-    const field: SuggestField = { label: found.label, max: found.max, min: found.min, current };
+    const field: SuggestField = { label: found.label, max: found.max, min: found.min, current, marks: found.marks };
 
     const prompt = buildSuggestPrompt({ style: style as SuggestStyle, field, voice: await voiceGuide(), context: await editor.aiContext(owner) });
     const key = await ownerKey(owner.email);
@@ -363,7 +356,7 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
 
     let answered = false;
     try {
-      const result = await callAsk({ apiKey: askKey(deps.env), model: settings.model, system: prompt.system, user: prompt.user, fieldIds: [], tools: suggestTools(), ...(deps.fetch ? { fetch: deps.fetch } : {}) });
+      const result = await callAsk({ apiKey: askKey(deps.env), model: settings.model, system: prompt.system, user: prompt.user, tools: suggestTools(), ...(deps.fetch ? { fetch: deps.fetch } : {}) });
       if (result.kind === "no-answer") {
         await meter.refund(taken.charged);
         log("suggest_no_answer", { status: result.status, reason: result.reason });
@@ -376,7 +369,7 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
         log("suggest_unusable");
         return answer(200, { ok: false, outcome: "unusable", message: SUGGEST_UNUSABLE });
       };
-      if (result.kind === "unusable") return unusable();
+      if (result.kind !== "tool") return unusable();
       if (result.name === SUGGEST_TOOLS.cannot) {
         const reason = oneLine(stringField(result.input, "reason"), ASK_LIMITS.maxReasonChars);
         return reason === null ? unusable() : answer(200, { ok: true, outcome: "cannot", message: reason, reason });
@@ -420,7 +413,7 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
   async function paid(
     owner: Owner,
     name: "describe" | "tidy",
-    call: Omit<ProviderInput, "apiKey" | "model" | "fieldIds" | "fetch">,
+    call: Omit<ProviderInput, "apiKey" | "model" | "fetch">,
     unusable: string,
     read: (input: unknown) => { message: string; descriptions?: PhotoDescription[]; post?: TidyPost } | { giveBack: string } | null,
   ): Promise<{ status: number; body: DescribeAnswer & TidyAnswer }> {
@@ -430,7 +423,7 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
     const failed = async (status: number, outcome: "unusable" | "unavailable", message: string) => ({ status, body: { ok: false, outcome, message, credits: await meter.credits() } });
     let answered = false;
     try {
-      const result = await callAsk({ ...call, apiKey: askKey(deps.env), model: settings.model, fieldIds: [], ...(deps.fetch ? { fetch: deps.fetch } : {}) });
+      const result = await callAsk({ ...call, apiKey: askKey(deps.env), model: settings.model, ...(deps.fetch ? { fetch: deps.fetch } : {}) });
       if (result.kind === "no-answer") {
         await meter.refund(taken.charged);
         log(`${name}_no_answer`, { status: result.status, reason: result.reason });
@@ -500,156 +493,207 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
     });
   }
 
-  /** The history step an ask makes: "your ask: <the first words>". */
-  const askLabel = (text: string): string => {
-    const one = text.replace(/\s+/g, " ").trim();
-    return `your ask: ${one.length > 40 ? `${one.slice(0, 39).trimEnd()}\u2026` : one}`;
-  };
+  type Asked = { page: string; ask: string; block: number | string | null };
 
-  async function outcome(
-    owner: Owner,
-    key: string,
-    body: Body,
-    earlier: { ask: string; question: string } | undefined,
-    fields: AskField[],
-    result: Extract<ProviderResult, { kind: "tool" }>,
-    structure: Structure | null,
-    data: EditStateData,
-    catalog: AskCatalog | undefined,
-  ): Promise<{ status: number; body: AskAnswer }> {
+  /** The words of an ask, with the ask its question came from. */
+  const wordsOf = (body: Pick<Body, "ask">, earlier: { ask: string } | undefined): string => (earlier ? `${earlier.ask}\n${body.ask}` : body.ask);
+
+  async function outcome(owner: Owner, key: string, body: Body, earlier: { ask: string; question: string } | undefined, calls: readonly Call[], made: Pick<BuiltAsk, "outline" | "map" | "tools">, catalog: AskCatalog | undefined): Promise<{ status: number; body: AskAnswer }> {
+    const { outline, map, tools } = made;
     const unusable = async () => {
       log("ask_unusable");
       return reply(200, { ok: false, outcome: "unusable", message: UNUSABLE });
     };
+    const asked = { page: body.page, block: body.block, ask: wordsOf(body, earlier) };
 
-    if (result.name === HOURS_TOOL) return hoursOutcome(owner, key, body, earlier, result.input);
-    if (result.name === SIZE_TOOL) return sizeOutcome(owner, key, body, earlier, result.input, data, structure, catalog !== undefined);
-
-    if (result.name === ASK_TOOLS.question) {
-      const question = oneLine(stringField(result.input, "question"), ASK_LIMITS.maxQuestionChars);
-      return question === null ? unusable() : askBack(key, body, earlier, question);
+    // A question or a size stands alone: with anything beside it, only it counts, and nothing changes.
+    const question = calls.find((call) => call.name === QUESTION_TOOL);
+    if (question) {
+      const input = inputOf(tools, QUESTION_TOOL, question.input);
+      if (input === undefined) return unusable();
+      const words = oneLine(input.question, ASK_LIMITS.maxQuestionChars);
+      const choices = (input.choices as string[]).flatMap((choice) => oneLine(choice, ASK_LIMITS.maxChoiceChars) ?? []);
+      return words === null ? unusable() : askBack(key, body, earlier, words, [...new Set(choices)].slice(0, ASK_LIMITS.maxChoices));
     }
+    const size = calls.find((call) => call.name === SIZE_TOOL);
+    if (size) return sizeOutcome(owner, key, body, earlier, size.input, tools, outline, catalog !== undefined);
 
-    if (result.name === ASK_TOOLS.cannot) {
-      const reason = oneLine(stringField(result.input, "reason"), ASK_LIMITS.maxReasonChars);
-      if (reason === null) return unusable();
+    const steps = calls.filter((call) => call.name !== LEAVE_TOOL);
+    const written = steps.reduce((sum, call) => sum + (isObject(call.input) && Array.isArray(call.input.changes) ? call.input.changes.length : 0), 0);
+    if (steps.length > ASK_LIMITS.maxSteps || written > ASK_LIMITS.maxChanges) return unusable();
+    const read = readCalls(calls, tools, map, asked.ask);
+    if (read.question !== undefined) return askBack(key, body, earlier, read.question, read.choices ?? []);
+    if (read.steps.length === 0) {
+      // Nothing it named was there, and it did not say anything was left: that is no answer.
+      if (steps.length === calls.length && read.left.every((part) => part.kind !== undefined)) return unusable();
       await kv.delete(`askq:${key}`);
-      const words = earlier ? `${earlier.ask}\n${body.ask}` : body.ask;
-      await kv.put(`askout:${key}`, JSON.stringify({ page: body.page, ask: words, reason }), { expirationTtl: ASK_LIMITS.holdSeconds });
-      return reply(200, { ok: true, outcome: "needs-us", message: "That needs something Edit mode can't do yet.", reason });
-    }
-
-    if (structure && (Object.values(ASK_SECTION_TOOLS) as string[]).includes(result.name)) return sectionOutcome(owner, key, body, result, structure);
-
-    if (result.name !== ASK_TOOLS.change) return unusable();
-    const changes = parseChanges(result.input, new Map(fields.map((field) => [field.id, field])));
-    if (changes === null) return unusable();
-    const items = changes.map(({ field, text }) => ({
-      pointer: field.pointer,
-      value: field.kind === "image" ? (isObject(field.current) ? { ...field.current, alt: text } : null) : text,
-    }));
-    const applied = await editor.editApplyAsk(owner, body.page, items, { label: askLabel(body.ask) });
-    if (applied.isError) {
-      const problems = isObject(applied.data) && Array.isArray(applied.data.problems) ? applied.data.problems.map(String) : [applied.text];
-      if (problems.length === 1 && problems[0] === GITHUB_DOWN) {
-        return reply(502, { ok: false, outcome: "unavailable", message: GITHUB_DOWN });
-      }
-      return reply(200, { ok: false, outcome: "refused", message: "That change can't be made as asked, so nothing changed.", problems });
+      return leftOnly(key, asked, outline, read.left);
     }
     await kv.delete(`askq:${key}`);
-    const done = applied.data !== null && "changed" in applied.data ? applied.data : { count: 0, changed: [] };
-    const { changed } = done;
-    const message = changed.length === 0 ? "Those words are already on the page, so nothing changed." : `Done: ${plural(changed.length, "change", "changes")}, not yet published.`;
+    return decide(owner, key, asked, outline, read.steps, read.left, saidBack(read.steps, map));
+  }
+
+  /** Steps that are ready: words only the owner has are asked for, then they land at once or are said back. */
+  async function decide(owner: Owner, key: string, asked: Asked, outline: PlanOutline, steps: Step[], before: LeftPart[], back: boolean, was?: string): Promise<{ status: number; body: AskAnswer }> {
+    const gap = firstGap(steps);
+    if (gap) {
+      const held = await hold(key, { ...asked, steps, left: before, blank: null, gap, back, site: await fingerprint(steps, outline) });
+      await meter.recordEnd("question");
+      return reply(200, { ok: true, outcome: "question", held, message: "I have one question before I change anything.", question: gap.question, choices: [], ...(gap.photo ? { photoWords: true as const } : {}) });
+    }
+    if (!back) {
+      const applied = await editor.planApply(owner, async (ops) => { const run = await runSteps(ops, owner, steps, outline); return { landed: run.landed, value: run }; });
+      return finished(key, was, await landed(key, asked, outline, before, applied));
+    }
+
+    // Said back: every step is tried on a copy first, so the lines promise only what will land.
+    const blank = blankOf(steps, outline, asked.ask);
+    let whole = steps;
+    for (let next = blank; next; next = blankOf(whole, outline, asked.ask)) whole = filled(whole, next.choices[0] ?? "12:00");
+    const tried = await editor.planTry(owner, (ops) => runSteps(ops, owner, whole, outline));
+    if (tried.isError || !tried.data) return reply(502, { ok: false, outcome: "unavailable", message: tried.isError ? tried.text : GITHUB_DOWN });
+    const dry = tried.data;
+    const left = [...before, ...dry.left];
+    const kept = steps.flatMap((step, at) => (dry.refused.includes(at) ? [] : [dry.instead.get(at) ?? step]));
+    if (dry.landed === 0) return left.length > 0 ? leftOnly(key, asked, outline, left) : already();
+    const { today } = outline.site;
+    const open = blankOf(kept, outline, asked.ask);
+    const held = await hold(key, { ...asked, steps: kept, left, blank: open, site: await fingerprint(kept, outline) });
+    return reply(200, { ok: true, outcome: "say-back", held, message: "Here is what will change:", lines: listed(kept).map((step) => stepLine(step, today)), ...(open ? { blank: open } : {}), left, ...(await offerFor(left)) });
+  }
+
+  const already = async () => {
     await meter.recordEnd("done");
-    return reply(200, { ok: true, outcome: "done", message, count: done.count, changed });
+    return reply(200, { ok: true, outcome: "done", message: ALREADY, changed: [] });
+  };
+
+  /** The month's allowance, for a part that needs building, while such builds are on. */
+  async function offerFor(left: readonly LeftPart[]): Promise<Pick<AskAnswer, "bigBuild">> {
+    const allowance = deps.big && left.some((part) => part.kind === "build") ? await deps.big.allowance() : null;
+    return allowance ? { bigBuild: allowance } : {};
+  }
+
+  /** Holds the parts no step could do for Send to a person, and for Build it for me where one needs building. */
+  async function holdLeft(key: string, asked: Asked, outline: PlanOutline, left: readonly LeftPart[]): Promise<void> {
+    const page = outline.pages.find((entry) => entry.path === asked.page);
+    const section = asked.block === null ? undefined : page?.layout?.entries.find((entry) => entry.key === String(asked.block))?.title;
+    // A part the owner does here themself (a photo's words, publishing first) is nothing to send.
+    const others = left.filter((part) => part.kind !== undefined);
+    if (others.length === 0) return;
+    const needs = oneLine(others.map((part) => part.what).join(" "), ASK_LIMITS.maxNeedsChars) ?? "";
+    await kv.put(`askout:${key}`, JSON.stringify({ page: asked.page, ask: asked.ask, needs, ...(left.some((part) => part.kind === "build") ? { build: true } : {}), where: `${page?.name ?? asked.page} (${asked.page})${section ? `, the ${section} section` : ""}` }), { expirationTtl: ASK_LIMITS.holdSeconds });
+  }
+
+  const leftLine = (left: readonly LeftPart[]): string => `I couldn't do ${plural(left.length, "part", "parts")}:`;
+
+  /** Nothing could be done, said with what each part needs and never as a refusal of its own. */
+  async function leftOnly(key: string, asked: Asked, outline: PlanOutline, left: LeftPart[]): Promise<{ status: number; body: AskAnswer }> {
+    await holdLeft(key, asked, outline, left);
+    return reply(200, { ok: true, outcome: "nothing", message: leftLine(left), left, words: asked.ask, ...(await offerFor(left)) });
+  }
+
+  /** What changed, in one line: each field by name when they are few and on one page, one other thing by its own name, more counted. */
+  function changedWords(run: Run, label: string | undefined, outline: PlanOutline): string {
+    const pages = [...new Set(run.changed.map((item) => item.page))];
+    const fields = run.did.length === 0 && pages.length === 1 && pages[0] !== undefined && run.changed.length > 0;
+    const line = fields ? changedLine(run.changed.map((item) => item.label), outline.pages.find((page) => page.path === pages[0])?.name ?? "") : run.landed === 1 && label !== undefined ? changedLine([label], "") : `Changed: ${plural(run.landed, "thing", "things")}, not yet published.`;
+    return run.said === undefined ? line : `${line} ${run.said}`;
+  }
+
+  /** The answer once steps have run. */
+  async function landed(key: string, asked: Asked, outline: PlanOutline, before: readonly LeftPart[], applied: Awaited<ReturnType<Editor["planApply"]>>): Promise<{ status: number; body: AskAnswer }> {
+    if (applied.isError || !applied.data) return reply(502, { ok: false, outcome: "unavailable", message: applied.isError ? applied.text : GITHUB_DOWN });
+    const { count, label } = applied.data;
+    const run = applied.data.value as Run;
+    const left = [...before, ...run.left];
+    if (run.landed === 0) return left.length > 0 ? leftOnly(key, asked, outline, left) : already();
+    const done = { count, changed: run.changed, did: run.did, tour: run.tour };
+    const message = changedWords(run, label, outline);
+    if (left.length === 0) {
+      await meter.recordEnd("done");
+      return reply(200, { ok: true, outcome: "done", message, ...done });
+    }
+    await holdLeft(key, asked, outline, left);
+    await meter.recordEnd("partial");
+    return reply(200, { ok: true, outcome: "partial", message, ...done, left, words: asked.ask, ...(await offerFor(left)) });
+  }
+
+  /** An ask that waits for Do it, or for the owner's words (`gap`). Once it is made, `done` is its answer, kept for as long: a reply that was lost can be asked for again. */
+  type Held = Asked & { id: string; steps: Step[]; left: LeftPart[]; blank: AskBlank | null; gap?: Gap; back?: boolean; site: string; done?: AskAnswer };
+
+  async function hold(key: string, what: Omit<Held, "id">): Promise<string> {
+    const id = newId();
+    await kv.put(`askheld:${key}`, JSON.stringify({ id, ...what }), { expirationTtl: ASK_LIMITS.holdSeconds });
+    return id;
+  }
+
+  async function heldAsk(key: string): Promise<Held | null> {
+    const held = await kv.get(`askheld:${key}`, "json");
+    return isObject(held) && typeof held.id === "string" && (isObject(held.done) || (Array.isArray(held.steps) && Array.isArray(held.left) && typeof held.page === "string" && typeof held.ask === "string")) ? (held as unknown as Held) : null;
+  }
+
+  const again = async (done: AskAnswer): Promise<{ status: number; body: AskAnswer }> => ({ status: 200, body: { ...done, credits: await meter.credits() } });
+
+  /** What a held ask leaves once its steps have run: its answer when something changed, and nothing when nothing could. A failure on our side leaves it held. */
+  async function finished(key: string, id: string | undefined, answer: { status: number; body: AskAnswer }): Promise<{ status: number; body: AskAnswer }> {
+    if (answer.status !== 200) return answer;
+    if (id !== undefined && (answer.body.outcome === "done" || answer.body.outcome === "partial")) await kv.put(`askheld:${key}`, JSON.stringify({ id, done: answer.body }), { expirationTtl: ASK_LIMITS.holdSeconds });
+    else await kv.delete(`askheld:${key}`);
+    return answer;
+  }
+
+  /** The owner's words, put in the step that waited; words the site would refuse are asked for again. */
+  async function answerHeld(owner: Owner, held: Held, words: string): Promise<{ status: number; body: AskAnswer }> {
+    const key = await ownerKey(owner.email);
+    const said = words.replace(/\s+/g, " ").trim();
+    const { gap } = held;
+    if (gap === undefined) return refuse(HELD_GONE);
+    if (gap.max !== undefined && said.length > gap.max) return stay(held.id, `Those words are ${said.length} letters. This fits ${gap.max}.`);
+    const read = await editor.planOutline(owner);
+    if (read.isError || !read.data) return reply(502, { ok: false, outcome: "unavailable", message: read.isError ? read.text : GITHUB_DOWN });
+    if (held.site !== (await fingerprint(held.steps, read.data))) {
+      await kv.delete(`askheld:${key}`);
+      return refuse(HELD_MOVED);
+    }
+    return decide(owner, key, { page: held.page, ask: held.ask, block: held.block }, read.data, withAnswer(held.steps, gap, said), held.left, held.back === true, held.id);
+  }
+
+  /** Do it: the held steps, with the blank filled in. They were checked when they were held, and the draft checks each again now. */
+  async function apply(owner: Owner, raw?: Record<string, unknown>): Promise<{ status: number; body: AskAnswer }> {
+    const key = await ownerKey(owner.email);
+    const held = await heldAsk(key);
+    if (!held) return refuse(HELD_GONE);
+    // One ask is held for an owner, whatever screens they have open: only the one this screen showed is made.
+    if (held.id !== raw?.held) return refuse(HELD_OTHER);
+    if (held.done) return again(held.done);
+    const { blank } = held;
+    const answer = raw?.answer;
+    if (held.gap) return typeof answer === "string" && answer.trim() !== "" ? answerHeld(owner, held, answer) : stay(held.id, NO_WORDS);
+    if (blank !== null && !(typeof answer === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(answer))) return stay(held.id, NO_TIME);
+    const read = await editor.planOutline(owner);
+    if (read.isError || !read.data) return reply(502, { ok: false, outcome: "unavailable", message: read.isError ? read.text : GITHUB_DOWN });
+    const outline = read.data;
+    if (held.site !== (await fingerprint(held.steps, outline))) {
+      await kv.delete(`askheld:${key}`);
+      return refuse(HELD_MOVED);
+    }
+    const problem = blank === null ? null : timeProblem(held.steps, String(answer), outline.site.today);
+    if (problem !== null) return stay(held.id, problem);
+    const asked = { page: held.page, ask: held.ask, block: held.block };
+    const steps = blank === null ? held.steps : filled(held.steps, String(answer));
+    // Another day still misses its time: that one is asked for next, and nothing lands before every time is known.
+    if (blank !== null && blankOf(steps, outline, held.ask) !== null) return decide(owner, key, asked, outline, steps, held.left, true);
+    const applied = await editor.planApply(owner, async (ops) => { const run = await runSteps(ops, owner, steps, outline); return { landed: run.landed, value: run }; });
+    return finished(key, held.id, await landed(key, asked, outline, held.left, applied));
   }
 
   /** One question back, held so the owner's answer goes with the first ask. */
-  async function askBack(key: string, body: Body, earlier: { ask: string } | undefined, question: string): Promise<{ status: number; body: AskAnswer }> {
-    await kv.put(`askq:${key}`, JSON.stringify({ page: body.page, ask: earlier?.ask ?? body.ask, question }), { expirationTtl: ASK_LIMITS.holdSeconds });
+  async function askBack(key: string, body: Body, earlier: { ask: string } | undefined, question: string, choices: string[]): Promise<{ status: number; body: AskAnswer }> {
+    await kv.delete(`askheld:${key}`);
+    const held = newId();
+    await kv.put(`askq:${key}`, JSON.stringify({ id: held, page: body.page, ask: earlier?.ask ?? body.ask, question }), { expirationTtl: ASK_LIMITS.holdSeconds });
     await meter.recordEnd("question");
-    return reply(200, { ok: true, outcome: "question", message: "I have one question before I change anything.", question });
-  }
-
-  /** Today (YYYY-MM-DD) in the site's time zone; UTC if the zone is not one Intl knows. */
-  function today(): string {
-    try {
-      return todayIn(deps.timeZone, now());
-    } catch {
-      return now().toISOString().slice(0, 10);
-    }
-  }
-
-  /** A day off or different hours the AI read from the ask (build 12): checked and saved exactly as the closure screen's, as this ask's one step. Its page is not needed: the hours belong to the whole site. */
-  async function hoursOutcome(owner: Owner, key: string, body: Body, earlier: { ask: string } | undefined, input: unknown): Promise<{ status: number; body: AskAnswer }> {
-    const known = isObject(input) && Object.keys(input).every((name) => ["from", "to", "closed", "opens", "closes", "announce"].includes(name));
-    if (!known || typeof input.closed !== "boolean") {
-      log("ask_unusable");
-      return reply(200, { ok: false, outcome: "unusable", message: UNUSABLE });
-    }
-    const { from, to, closed, opens, closes, announce } = input;
-    if (!closed && (typeof opens !== "string" || typeof closes !== "string")) {
-      const days = isDay(from) && isDay(to) && from <= to ? ` on ${formatDates(from, to, today())}` : "";
-      return askBack(key, body, earlier, `What time do you open and close${days}?`);
-    }
-    const saved = await editor.saveClosure(owner, { entry: closed ? { from, to, closed: true } : { from, to, opens, closes }, ...(announce === true ? { announce: {} } : {}) }, { fromAsk: true, label: askLabel(body.ask) });
-    if (saved.isError || saved.data === null || !("closure" in saved.data)) {
-      const problems = isObject(saved.data) && Array.isArray(saved.data.problems) ? saved.data.problems.map(String) : [saved.text];
-      if (problems.length === 1 && problems[0] === GITHUB_DOWN) return reply(502, { ok: false, outcome: "unavailable", message: GITHUB_DOWN });
-      return reply(200, { ok: false, outcome: "refused", message: "That change can't be made as asked, so nothing changed.", problems });
-    }
-    await kv.delete(`askq:${key}`);
-    const done: ClosureSaveData = saved.data;
-    // Each change by the key the editor knows a document's field by ("settings:business/specialHours"); the announcement's words and last day are one.
-    const changed = done.changed.filter((item) => !(item.pointer === "/endsOn" && done.changed.some((other) => other.pointer === "/text"))).map((item) => ({ pointer: `${item.page}${item.pointer}`, label: item.label }));
-    const said = !done.announced ? "" : done.showsHours ? " The announcement at the top of your site says so too." : " Your site doesn't show opening hours, so the announcement at the top says it.";
-    const message = changed.length === 0 ? "Your site already says that, so nothing changed." : `Done: ${done.closure}, not yet published.${said}`;
-    await meter.recordEnd("done");
-    return reply(200, { ok: true, outcome: "done", message, count: done.count, changed });
-  }
-
-  /** The numbered sections and the designs on offer, or null when the page has no sections to number or the editor has nothing to offer. */
-  async function structureOf(data: EditStateData): Promise<Structure | null> {
-    const entries = (data.layout?.entries ?? []).filter((entry) => !entry.removed);
-    if (entries.length === 0) return null;
-    const offered = await editor.editSections();
-    if (offered.isError || !Array.isArray(offered.data) || offered.data.length === 0) return null;
-    return { sections: entries.map((entry, index) => ({ key: entry.key, number: index + 1, type: entry.type, title: entry.title })), choices: offered.data };
-  }
-
-  async function sectionOutcome(
-    owner: Owner,
-    key: string,
-    body: Body,
-    result: Extract<ProviderResult, { kind: "tool" }>,
-    structure: Structure,
-  ): Promise<{ status: number; body: AskAnswer }> {
-    const action = sectionAction(result.name, result.input, structure);
-    if (action === null) {
-      log("ask_unusable");
-      return reply(200, { ok: false, outcome: "unusable", message: UNUSABLE });
-    }
-    const input = action.input as LayoutInput;
-    if (input.action === "move" && structure.sections.find((section) => section.key === input.block)?.number === input.to) {
-      await kv.delete(`askq:${key}`);
-      return reply(200, { ok: true, outcome: "done", message: "That section is already there, so nothing changed.", count: 0, changed: [] });
-    }
-    const saved = await editor.layoutSave(owner, { ...input, page: body.page }, { fromAsk: true, label: askLabel(body.ask) });
-    if (saved.isError) {
-      const problems = isObject(saved.data) && Array.isArray(saved.data.problems) ? saved.data.problems.map(String) : [saved.text];
-      if (problems.length === 1 && problems[0] === GITHUB_DOWN) return reply(502, { ok: false, outcome: "unavailable", message: GITHUB_DOWN });
-      return reply(200, { ok: false, outcome: "refused", message: "That change can't be made as asked, so nothing changed.", problems });
-    }
-    await kv.delete(`askq:${key}`);
-    const done = saved.data as LayoutSaveData;
-    const layout = {
-      action: input.action as "add" | "move" | "remove",
-      ...(done.id === undefined ? {} : { id: done.id }),
-      ...(done.position === undefined ? {} : { position: done.position, total: done.total ?? 0 }),
-    };
-    const message = `Done: ${action.words}, not yet published.`;
-    await meter.recordEnd("done");
-    return reply(200, { ok: true, outcome: "done", message, count: done.count, changed: [], layout });
+    return reply(200, { ok: true, outcome: "question", held, message: "I have one question before I change anything.", question, choices });
   }
 
   interface SizeInput {
@@ -669,12 +713,13 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
 
   const parsed_huston = (value: unknown): string => (typeof value === "string" ? (oneLine(value, ASK_LIMITS.maxHustonPartChars) ?? "") : "");
 
-  /** size_up's input: its five keys (and `huston_part`, `reach`), a size from the list, one to three understood lines; the rest cleaned to what the plan may use. */
-  function parseSize(input: unknown, page: string, withCatalog: boolean): SizeInput | null {
-    if (!isObject(input)) return null;
-    // With catalog editing off the key set is exactly what it was before price_change existed: a size_up that carries the key is unusable.
-    const keys = Object.keys(input).filter((key) => key !== "reach" && key !== "huston_part" && !(withCatalog && key === "price_change")).sort().join(",");
-    if (keys !== "needs,pages,photos,size,understood" || Object.keys(input).length > (withCatalog ? 8 : 7)) return null;
+  /** size_up's input: a size from the list, one to three understood lines; the rest cleaned to what the plan may use. Only a size and those lines must be there. */
+  function parseSize(raw: unknown, tools: readonly unknown[], page: string, withCatalog: boolean): SizeInput | null {
+    const input = wholeInput(tools, SIZE_TOOL, raw);
+    if (!isObject(raw) || input === undefined) return null;
+    const price = raw.price_change ?? null;
+    // With catalog editing off no price can be changed here, so a size_up that carries one is unusable, never a plain medium ask.
+    if (price !== null && !withCatalog) return null;
     const { size, understood, needs, pages, photos, reach } = input;
     if (input.huston_part !== undefined && typeof input.huston_part !== "string") return null;
     if (reach !== undefined && !(REACHES as readonly unknown[]).includes(reach)) return null;
@@ -684,10 +729,13 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
     const unique = (list: unknown[], ok: (value: string) => boolean, max: number): string[] => [...new Set(list.filter((item): item is string => typeof item === "string" && ok(item)))].slice(0, max);
     const listed = unique(pages, (value) => PAGE_PATH_RE.test(value), ASK_LIMITS.maxPlanPages);
     // A price_change that cannot be read is told to the owner in sizeOutcome, never built as a plain medium ask.
-    const priceAsked = withCatalog && size === "medium" && input.price_change !== undefined && input.price_change !== null;
-    const priceChange = priceAsked ? parsePriceChange(input.price_change) : null;
+    const given = withCatalog && size === "medium" ? (input.price_change ?? null) : null;
+    const priceAsked = given !== null && !(isObject(price) && (price.target === "none" || Object.values(price).every((value) => value === null || value === "" || value === 0)));
+    // Money: a key it does not have may be a condition of the owner's, so it is not dropped here as it is elsewhere, and the change is told.
+    const known = isObject(given) && isObject(price) && Object.entries(price).every(([key, value]) => value === null || key in given);
+    const priceChange = priceAsked && known ? parsePriceChange(Object.fromEntries(Object.entries(given).filter(([, value]) => value !== "" && value !== null))) : null;
     return {
-      ...(priceAsked ? { priceAsked } : {}),
+      ...(priceAsked ? { priceAsked: true as const } : {}),
       ...(priceChange ? { priceChange } : {}),
       size: size as SizeInput["size"],
       understood: lines,
@@ -700,8 +748,8 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
   }
 
   /** A medium ask is held for Build; a big or Huston Logic ask is held for Send. */
-  async function sizeOutcome(owner: Owner, key: string, body: Body, earlier: { ask: string; question: string } | undefined, input: unknown, data: EditStateData, structure: Structure | null, withCatalog: boolean): Promise<{ status: number; body: AskAnswer }> {
-    const parsed = parseSize(input, body.page, withCatalog);
+  async function sizeOutcome(owner: Owner, key: string, body: Body, earlier: { ask: string; question: string } | undefined, input: unknown, tools: readonly unknown[], outline: PlanOutline, withCatalog: boolean): Promise<{ status: number; body: AskAnswer }> {
+    const parsed = parseSize(input, tools, body.page, withCatalog);
     if (parsed === null) {
       log("ask_unusable");
       return reply(200, { ok: false, outcome: "unusable", message: UNUSABLE });
@@ -725,11 +773,11 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
       const found = checked.data;
       if (!checked.isError && found.state === "over") {
         // One publish holds at most 10 files (K1, Q1): a base price change over more pieces is offered to Huston Logic, as any ask that needs them.
-        const pageName = data.pages?.find((page) => page.path === body.page)?.name ?? body.page;
+        const pageName = outline.pages.find((page) => page.path === body.page)?.name ?? body.page;
         const seen = [found.line, `This changes the base price of ${found.touched} ${found.itemWord.plural}.`];
         const needs = `${found.line} (${found.touched} ${found.itemWord.plural}).${parsed.hustonPart === "" ? "" : ` Also: ${parsed.hustonPart}.`}`.slice(0, ASK_LIMITS.maxNeedsChars);
         await kv.put(`askout:${key}`, JSON.stringify({ page: body.page, ask: asked, understood: seen, needs, where: `${pageName} (${body.page}), the catalog's prices` }), { expirationTtl: ASK_LIMITS.holdSeconds });
-        return reply(200, { ok: true, outcome: "big", message: overMessage(found.itemWord), understood: seen, needs });
+        return reply(200, { ok: true, outcome: "big", message: overMessage(found.itemWord), words: asked, understood: seen, needs });
       }
       if (checked.isError || found.state !== "ok") return reject(found.state === "invalid" ? found.problem : found.state === "refused" ? (found.problems[0] ?? checked.text) : checked.text);
       const others = parsed.photos.length > 0 || parsed.hustonPart !== "" || parsed.pages.some((path) => path !== found.catalogPath);
@@ -740,11 +788,12 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
       await kv.put(`asksize:${key}`, JSON.stringify({ sid: crypto.randomUUID().slice(0, 8), page: body.page, ask: asked, understood: priced ? understood : parsed.understood, photos: parsed.photos, reach: parsed.reach, ...(priced ? { priceChange: priced } : {}), ...(parsed.hustonPart === "" ? {} : { huston: parsed.hustonPart }) }), { expirationTtl: ASK_LIMITS.sayBackHoldSeconds });
       return reply(200, { ok: true, outcome: "say-back", message: "Here is what I think you want:", understood, cost: ASK_COSTS.medium, reach: parsed.reach, ...(parsed.hustonPart === "" ? {} : { hustonPart: parsed.hustonPart }) });
     }
-    const pageName = data.pages?.find((page) => page.path === body.page)?.name ?? body.page;
-    const section = body.block === null ? undefined : (structure?.sections.find((entry) => entry.key === String(body.block))?.title ?? data.layout?.entries.find((entry) => entry.key === String(body.block))?.title);
-    await kv.put(`askout:${key}`, JSON.stringify({ page: body.page, ask: asked, understood: parsed.understood, needs: parsed.needs, where: `${pageName} (${body.page})${section ? `, the ${section} section` : ""}` }), { expirationTtl: ASK_LIMITS.holdSeconds });
-    const allowance = deps.big ? await deps.big.allowance() : null;
-    return reply(200, { ok: true, outcome: "big", message: "This needs Huston Logic to build.", understood: parsed.understood, ...(parsed.needs === "" ? {} : { needs: parsed.needs }), ...(allowance ? { bigBuild: allowance } : {}) });
+    const page = outline.pages.find((entry) => entry.path === body.page);
+    const pageName = page?.name ?? body.page;
+    const section = body.block === null ? undefined : page?.layout?.entries.find((entry) => entry.key === String(body.block))?.title;
+    await kv.put(`askout:${key}`, JSON.stringify({ page: body.page, ask: asked, understood: parsed.understood, needs: parsed.needs, ...(parsed.size === "big" ? { build: true } : {}), where: `${pageName} (${body.page})${section ? `, the ${section} section` : ""}` }), { expirationTtl: ASK_LIMITS.holdSeconds });
+    const allowance = deps.big && parsed.size === "big" ? await deps.big.allowance() : null;
+    return reply(200, { ok: true, outcome: "big", message: allowance ? "This needs something new built for your site." : "This needs Huston Logic to build.", words: asked, understood: parsed.understood, ...(parsed.needs === "" ? {} : { needs: parsed.needs }), ...(allowance ? { bigBuild: allowance } : {}) });
   }
 
   const toBase64 = (bytes: Uint8Array): string => {
@@ -777,7 +826,56 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
     // A part only Huston Logic can do stays on offer, as after any Build: Send uses the same held write-up.
     if (ends.hustonPart !== "") await kv.put(`askout:${key}`, JSON.stringify({ page: ends.page, ask: ends.asked, understood: ends.understood, needs: ends.hustonPart, where: `${ends.page}, and the catalog's prices` }), { expirationTtl: ASK_LIMITS.holdSeconds });
     await meter.recordEnd("done");
-    return reply(200, { ok: true, outcome: "done", message: `Done: ${found.label}, not yet published.`, count: found.count ?? 0, changed: [], ...(tour.length > 0 ? { tour } : {}), ...(ends.hustonPart === "" ? {} : { hustonPart: ends.hustonPart, addedEvents: false }) });
+    return reply(200, { ok: true, outcome: "done", message: `Changed: ${found.label}, not yet published.`, count: found.count ?? 0, changed: [], ...(tour.length > 0 ? { tour } : {}), ...(ends.hustonPart === "" ? {} : { hustonPart: ends.hustonPart, addedEvents: false }) });
+  }
+
+  /** The plan call's request: the same tools with their page, over every page the owner's choice reaches, and the files to look at. */
+  async function buildPlan(owner: Owner, outline: PlanOutline, input: { page: string; ask: string; understood: string[]; reach: Reach; photos: string[] }): Promise<Omit<BuiltAsk, "outline"> & { images: string[] }> {
+    const offered = await editor.editSections();
+    const pages = input.reach === "page" && outline.pages.some((entry) => entry.path === input.page) ? [input.page] : outline.pages.map((entry) => entry.path);
+    const { map, parts, tags } = buildContext({ outline, choices: !offered.isError && Array.isArray(offered.data) ? offered.data : [], page: input.page, block: null, plan: pages });
+    const images: string[] = [];
+    const sent: string[] = [];
+    for (const id of input.photos.slice(0, ASK_LIMITS.maxPlanPhotos)) {
+      if (map.files.get(id)?.kind !== "photo") continue;
+      const bytes = await editor.planPhoto(id, ASK_LIMITS.planPhotoPx);
+      if (!bytes) continue;
+      images.push(toBase64(bytes));
+      sent.push(id);
+    }
+    const offer = offerOf(outline, false);
+    const context: AskContext = await editor.aiContext(owner);
+    return { map, images, tools: askTools(offer, true), system: planSystem({ offer, tags, voice: await voiceGuide(), context }), user: planMessage({ ask: input.ask, understood: input.understood, reach: input.reach, parts, context, photoIds: sent, room: outline.room, pages: pages.length }) };
+  }
+
+  /** A plan asks nothing, so a time it left open is a part left; and it stays on as many pages as one publish may touch. */
+  function readPlan(read: ReturnType<typeof readCalls>): { steps: Step[]; left: LeftPart[] } {
+    const left = [...read.left, ...(read.question === undefined ? [] : [read.choices ? { what: `${read.question} Ask again with its date.` } : read.own ? { what: `${read.question} Ask again with it.` } : { what: `Your different hours need a time: ${read.question}`, kind: "person" as const }])];
+    const pages = new Set<string>();
+    let over = 0;
+    const steps = read.steps.filter((step) => {
+      if (step.do === "closure" && !step.closed && (step.opens === null || step.closes === null)) {
+        left.push({ what: "Your different hours need a time.", kind: "person" });
+        return false;
+      }
+      const page = pageOfStep(step);
+      if (page === null || pages.has(page)) return true;
+      if (pages.size >= ASK_LIMITS.maxPlanPages) {
+        over += 1;
+        return false;
+      }
+      pages.add(page);
+      return true;
+    });
+    left.push(...noRoom(over, `one publish changes at most ${ASK_LIMITS.maxPlanPages} pages`));
+    // What only the owner can say (what a photo shows, a line the plan left out) is left as its question, one for each step; the rest lands.
+    const ready: Step[] = [];
+    for (const step of steps) {
+      const gap = firstGap([step]);
+      if (gap) left.push({ what: gap.question });
+      else ready.push(step);
+    }
+    return { steps: ready, left };
   }
 
   async function build(owner: Owner, chosen?: Record<string, unknown>): Promise<{ status: number; body: AskAnswer }> {
@@ -831,29 +929,15 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
     try {
       // A price change was checked at the say-back and has its own edits: no plan call, the same scaling as the chat tool, one step of history.
       if (priceChange) return await buildPriceChange(owner, key, priceChange, { giveBack, failed, retry, hustonPart, page, asked, understood });
-      const outline = await editor.planOutline(owner);
-      if (outline.isError || !outline.data) {
+      const read = await editor.planOutline(owner);
+      if (read.isError || !read.data) {
         await giveBack();
         await failed(false);
-        return reply(502, { ok: false, outcome: "unavailable", message: outline.isError ? outline.text : GITHUB_DOWN });
+        return reply(502, { ok: false, outcome: "unavailable", message: read.isError ? read.text : GITHUB_DOWN });
       }
-      const offered = await editor.editSections();
-      const wide = outline.data;
-      // "This page" shows the plan only the page the ask was made on (when the outline holds it), so nothing else can be changed.
-      const shown = reach === "page" && wide.pages.some((entry) => entry.path === page) ? { ...wide, pages: wide.pages.filter((entry) => entry.path === page) } : wide;
-      const ctx = buildPlanContext(shown, !offered.isError && Array.isArray(offered.data) ? offered.data : [], page);
-      const images: string[] = [];
-      const sent: string[] = [];
-      for (const id of photoIds.slice(0, ASK_LIMITS.maxPlanPhotos)) {
-        if (!ctx.photos.has(id)) continue;
-        const bytes = await editor.planPhoto(id, ASK_LIMITS.planPhotoPx);
-        if (bytes) {
-          images.push(toBase64(bytes));
-          sent.push(id);
-        }
-      }
-      const prompt = buildPlanPrompt({ ask: asked, understood, ctx, voice: await voiceGuide(), files: filesBlock(outline.data), reach, context: await editor.aiContext(owner), photoIds: sent });
-      const result = await callAsk({ apiKey: askKey(deps.env), model: settings.planModel, system: prompt.system, user: prompt.user, fieldIds: [], tools: planTools(ctx), forceTool: PLAN_TOOL, maxTokens: ASK_LIMITS.maxPlanOutputTokens, timeoutMs: ASK_LIMITS.planTimeoutMs, images, ...(deps.fetch ? { fetch: deps.fetch } : {}) });
+      const outline = read.data;
+      const plan = await buildPlan(owner, outline, { page, ask: asked, understood, reach, photos: photoIds });
+      const result = await callAsk({ apiKey: askKey(deps.env), model: settings.planModel, system: plan.system, user: plan.user, tools: plan.tools, several: true, mustCall: true, maxTokens: ASK_LIMITS.maxPlanOutputTokens, timeoutMs: ASK_LIMITS.planTimeoutMs, images: plan.images, ...(deps.fetch ? { fetch: deps.fetch } : {}) });
       if (result.kind === "no-answer") {
         await giveBack();
         await failed(false);
@@ -862,19 +946,35 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
         return reply(502, { ok: false, outcome: "unavailable", message: `${UNAVAILABLE_BUILD}${retry}` });
       }
       await meter.addUsage(settings.planModel, result.usage);
-      const plan = result.kind === "tool" && result.name === PLAN_TOOL ? readPlan(result.input, ctx) : null;
-      if (plan === null) {
+      const calls = result.kind === "tools" ? result.calls : [];
+      if (calls.length === 0 || calls.filter((call) => call.name !== LEAVE_TOOL).length > ASK_LIMITS.maxPlanSteps) {
         await failed(true);
         log("plan_unusable");
         return reply(200, { ok: false, outcome: "unusable", message: PLAN_UNUSABLE });
       }
-      if (plan.steps.length === 0) {
+      const planned = readPlan(readCalls(calls, plan.tools, plan.map, asked));
+      const nothing = async (left: readonly LeftPart[], count?: number) => {
         await failed(true);
+        return reply(200, { ok: false, outcome: "refused", message: NOTHING_LANDED, ...(left.length > 0 ? { problems: left.map((part) => part.what) } : {}), ...(count === undefined ? {} : { count }) });
+      };
+      if (planned.steps.length === 0) {
         log("plan_empty");
-        return reply(200, { ok: false, outcome: "refused", message: NOTHING_LANDED, ...(plan.notDone.length > 0 ? { problems: plan.notDone } : {}) });
+        return await nothing(planned.left);
       }
-      const applied = await editor.planApply(owner, askLabel(asked), async (ops) => {
-        const run = await runPlan(ops, owner, plan, ctx);
+      // A plan that takes words out names them first: it is said back once, already paid for, and lands on Do it.
+      if (planned.steps.some(empties)) {
+        const said = await decide(owner, key, { page, ask: asked, block: null }, outline, planned.steps, [...planned.left, ...(hustonPart === "" ? [] : [{ what: `${hustonPart}.`, kind: "person" as const }])], true);
+        if (said.status !== 200) {
+          await giveBack();
+          await failed(false);
+          return reply(502, { ok: false, outcome: "unavailable", message: `${said.body.message}${retry}` });
+        }
+        if (said.body.outcome !== "say-back") return await nothing(said.body.left ?? []);
+        await kv.delete(`asksize:${key}`);
+        return said;
+      }
+      const applied = await editor.planApply(owner, async (ops) => {
+        const run = await runSteps(ops, owner, planned.steps, outline);
         return { landed: run.landed, value: run };
       });
       if (applied.isError || !applied.data) {
@@ -883,23 +983,24 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
         return reply(502, { ok: false, outcome: "unavailable", message: `${applied.isError ? applied.text : GITHUB_DOWN}${retry}` });
       }
       const { value: run, count } = applied.data;
-      if (run.landed === 0) {
-        await failed(true);
-        return reply(200, { ok: false, outcome: "refused", message: NOTHING_LANDED, ...(run.notDone.length > 0 ? { problems: run.notDone } : {}), count });
-      }
+      const left = [...planned.left, ...run.left];
+      if (run.landed === 0) return await nothing(left, count);
       await kv.delete(`asksize:${key}`);
       // The part only Huston Logic can do waits for the owner's choice: Send uses the same held write-up as a big ask.
       const huston = hustonPart === "" ? {} : { hustonPart, addedEvents: run.addedEvents === true };
       if (hustonPart !== "") {
-        const pageName = outline.data.pages.find((entry) => entry.path === page)?.name ?? page;
+        const pageName = outline.pages.find((entry) => entry.path === page)?.name ?? page;
         await kv.put(`askout:${key}`, JSON.stringify({ page, ask: asked, understood, needs: hustonPart, where: `${pageName} (${page}), and what was just built` }), { expirationTtl: ASK_LIMITS.holdSeconds });
       }
-      if (run.notDone.length > 0) {
+      const changed = `Changed: ${plural(run.landed, "thing", "things")}, not yet published.`;
+      if (left.length > 0) {
         await meter.recordEnd("partial");
-        return reply(200, { ok: true, outcome: "partial", message: `I couldn't do ${plural(run.notDone.length, "part", "parts")}:`, count, changed: run.changed, did: run.did, tour: run.tour, notDone: run.notDone, ...huston });
+        // One held write-up: the parts left join the part only a person can set up.
+        await holdLeft(key, { page, ask: asked, block: null }, outline, [...left, ...(hustonPart === "" ? [] : [{ what: `${hustonPart}.`, kind: "person" as const }])]);
+        return reply(200, { ok: true, outcome: "partial", message: changed, count, changed: run.changed, did: run.did, tour: run.tour, left, words: asked, ...(await offerFor(left)), ...huston });
       }
       await meter.recordEnd("done");
-      return reply(200, { ok: true, outcome: "done", message: `Done: ${plural(run.landed, "change", "changes")}, not yet published.`, count, changed: run.changed, did: run.did, tour: run.tour, ...huston });
+      return reply(200, { ok: true, outcome: "done", message: changed, count, changed: run.changed, did: run.did, tour: run.tour, ...huston });
     } catch {
       await giveBack();
       await failed(false);
@@ -914,9 +1015,16 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
     describe,
     tidy,
     build,
+    apply,
+    buildAsk,
+    buildPlan,
 
-    async cancel(owner: Owner): Promise<{ status: number; body: AskDropAnswer }> {
-      await kv.delete(`asksize:${await ownerKey(owner.email)}`);
+    async cancel(owner: Owner, raw?: Record<string, unknown>): Promise<{ status: number; body: AskDropAnswer }> {
+      const key = await ownerKey(owner.email);
+      // A say-back with an id is let go by that id: another screen's stays.
+      const held = typeof raw?.held === "string" ? await heldAsk(key) : null;
+      if (typeof raw?.held !== "string") await kv.delete(`asksize:${key}`);
+      if (!held || held.id === raw?.held) await kv.delete(`askheld:${key}`);
       return { status: 200, body: { ok: true, count: 0, message: "Cancelled. Nothing was changed." } };
     },
 
@@ -930,24 +1038,39 @@ function createSession(deps: AskDeps & { big?: BigDesk }) {
     async send(owner: Owner, body?: Record<string, unknown>): Promise<{ status: number; body: AskSendAnswer }> {
       const note = cleanNote(body?.note);
       if (note === false) return { status: 400, body: { ok: false, message: `Your note can be at most ${REQUEST_NOTE_MAX} characters.` } };
+      // The request screen's own box (build 13): the words the owner read before pressing Send to a person.
+      const typed = typeof body?.words === "string" ? body.words.trim() : "";
+      if (typed.length > REQUEST_WORDS_MAX) return { status: 400, body: { ok: false, message: `Write between 1 and ${REQUEST_WORDS_MAX.toLocaleString("en-US")} characters.` } };
+      const tapped = typeof body?.what === "string" ? body.what.trim().slice(0, REQUEST_WHAT_MAX) : "";
       const key = await ownerKey(owner.email);
-      const held = await kv.get(`askout:${key}`, "json");
-      if (!isObject(held) || typeof held.ask !== "string" || typeof held.page !== "string") return { status: 400, body: { ok: false, message: NOTHING_TO_SEND } };
-      const needs = typeof held.needs === "string" && held.needs !== "" ? held.needs : typeof held.reason === "string" ? held.reason : "";
-      const understood = Array.isArray(held.understood) ? held.understood.filter((line): line is string => typeof line === "string").join("; ") : "";
-      const where = typeof held.where === "string" ? held.where : held.page;
+      const found = await kv.get(`askout:${key}`, "json");
+      const held = isObject(found) && typeof found.ask === "string" && typeof found.page === "string" ? found : null;
+      // With nothing held (it ran out, or it was sent already) the box's words still go, as a plain request.
+      const page = held ? String(held.page) : typeof body?.page === "string" ? body.page : null;
+      const words = typed !== "" ? typed : held ? String(held.ask) : "";
+      if (words === "" || page === null) return { status: 400, body: { ok: false, message: NOTHING_TO_SEND } };
+      const needs = !held ? "" : typeof held.needs === "string" && held.needs !== "" ? held.needs : typeof held.reason === "string" ? held.reason : "";
+      const understood = held && Array.isArray(held.understood) ? held.understood.filter((line): line is string => typeof line === "string").join("; ") : "";
+      const where = held && typeof held.where === "string" ? held.where : page;
       // The write-up (A5): one plain-text request, within the 2,000 characters the editor takes.
-      const writeUp = [
-        `Owner's words: ${held.ask}`,
-        `What the AI understood: ${understood === "" ? "(not given)" : understood}`,
-        `Pages and sections: ${where}`,
-        `What would need building: ${needs === "" ? "(not given)" : needs}`,
-      ].join("\n");
-      const extra = noteLine(note);
-      const sent = await sendRequest(editor, kv, owner, now(), `${writeUp.slice(0, 2000 - extra.length)}${extra}`, `Asked in Edit mode's ask box. ${needs === "" ? "" : `The AI said: ${needs}`}`.trim().slice(0, 500));
+      const writeUp = held
+        ? [
+            `Owner's words: ${words}`,
+            `What the AI understood: ${understood === "" ? "(not given)" : understood}`,
+            `Pages and sections: ${where}`,
+            `What would need building: ${needs === "" ? "(not given)" : needs}`,
+          ].join("\n")
+        : `${words}\nPage: ${page}\nTapped: ${tapped === "" ? "(nothing named)" : tapped}`;
+      const at = cleanAt(body?.at);
+      // A write-up names the thing only when it has a place of its own: which picture, of several that go by one name.
+      const extra = `${held && at !== "" ? `\nTapped: ${tapped === "" ? "(nothing named)" : tapped}` : ""}${placeLine(at)}${noteLine(note)}`;
+      const laneReason = (held ? `Asked in Edit mode's ask box. ${needs === "" ? "" : `The AI said: ${needs}`}` : "Sent from Edit mode's sheet.").trim().slice(0, 500);
+      const from = { page: typeof body?.page === "string" ? body.page : page, what: tapped, at };
+      // KV itself, not the request's buffer: a second press while the emails go must find the count and the repeat guard.
+      const sent = await sendRequest(editor, real, owner, now(), { words: `${words}${noteLine(note)}`, text: `${writeUp.slice(0, 2000 - extra.length)}${extra}`, laneReason, page, what: tapped === "" && held ? where : tapped, from, missing: needs }, deps.notify);
       if (!sent.ok) return { status: sent.status, body: { ok: false, message: sent.message } };
-      await kv.delete(`askout:${key}`);
-      await meter.recordEnd("sent");
+      if (held) await kv.delete(`askout:${key}`);
+      if (!sent.repeat) await meter.recordEnd("sent");
       return { status: 200, body: { ok: true, message: sent.message, ...(sent.request === undefined ? {} : { request: sent.request }) } };
     },
 
@@ -980,7 +1103,8 @@ export function createAsk(given: AskDeps): AskService {
     describe: (owner, body) => within((session) => session.describe(owner, body)),
     tidy: (owner, body) => within((session) => session.tidy(owner, body)),
     build: (owner, body) => within((session) => session.build(owner, body)),
-    cancel: (owner) => within((session) => session.cancel(owner)),
+    apply: (owner, body) => within((session) => session.apply(owner, body)),
+    cancel: (owner, body) => within((session) => session.cancel(owner, body)),
     drop: (owner) => within((session) => session.drop(owner)),
     send: (owner, body) => within((session) => session.send(owner, body)),
     state: (lastAsk) => within((session) => session.state(lastAsk)),

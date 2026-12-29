@@ -1,6 +1,7 @@
 // Tidy rough notes into a post (Edit mode, build 12, spec 7.4 and 9): one call that turns the owner's notes into a title, a summary and a
 // body of headings, paragraphs and lists. The notes go inside a tag, as data. The answer is judged by the posts collection's own rules and
 // refused whole when it breaks one; a web address becomes a link only when the owner wrote it out in the notes.
+import { INLINE_MARKS, plainText } from "../../../../src/lib/marks.ts";
 import type { BodyPart } from "../../../../src/blocks/schema.ts";
 import { validateFields } from "../../../../src/blocks/validate.ts";
 import { collectionFor } from "../../../../src/collections/definitions.ts";
@@ -35,9 +36,7 @@ export function buildTidyPrompt(input: { title: string; notes: string; voice: st
   return { system: system(input.voice, context.length > 0), user: [`<owner_title>${safe(input.title)}</owner_title>`, `<owner_notes>${safe(input.notes)}</owner_notes>`, ...context].join("\n") };
 }
 
-const nullable = (type: string, description: string): Record<string, unknown> => ({ type: [type, "null"], description });
-
-/** The call's one tool. A strict schema takes no lengths or counts, so the Worker enforces those; what a part does not use is null. */
+/** The call's one tool. A strict schema takes no lengths or counts, so the Worker enforces those; what a part does not use is empty. */
 export function tidyTools(): unknown[] {
   return [
     {
@@ -56,9 +55,9 @@ export function tidyTools(): unknown[] {
               type: "object",
               properties: {
                 type: { type: "string", enum: ["heading", "paragraph", "list"], description: "Which kind of part." },
-                text: nullable("string", "heading (at most 120 letters) and paragraph: the words. Null for a list."),
-                style: { type: ["string", "null"], enum: ["bullet", "number", null], description: "list: bullets, or numbers for steps in order. Null otherwise." },
-                items: { type: ["array", "null"], items: { type: "string" }, description: "list: its lines, at most 30. Null otherwise." },
+                text: { type: "string", description: "heading (at most 120 letters) and paragraph: the words. \"\" for a list." },
+                style: { type: "string", enum: ["none", "bullet", "number"], description: "list: bullets, or numbers for steps in order. none otherwise." },
+                items: { type: "array", items: { type: "string" }, description: "list: its lines, at most 30. Empty otherwise." },
               },
               required: ["type", "text", "style", "items"],
               additionalProperties: false,
@@ -110,7 +109,7 @@ function linked(run: BodyRun): BodyRun[] {
 }
 
 const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
-const plain = (text: string): string => oneLine(text.replace(/\*\*/g, ""));
+const plain = (text: string): string => oneLine(plainText(text, INLINE_MARKS));
 
 /** One part of the tool's input as a line of the post, or null when it is not one. */
 function readPart(raw: unknown): BodyNode | null {

@@ -21,6 +21,8 @@ export const QUICK_SCRIPT = `
     button: "Tap the button you want to change.",
     section: "Tap the part of the page you want to hide."
   };
+  /* A job that asks for a part of the page for something other than hiding it says what for. */
+  var QUICK_SAYS = { "add-button": "Tap the part of the page that needs a button." };
   /* The label and the grey words are the same, so saying what is shown finds the box. */
   var QUICK_NAME = "Say it in a sentence";
   var QUICK_NONE = "That can't be added here.";
@@ -82,6 +84,16 @@ export const QUICK_SCRIPT = `
     head.id = "hl-else-label";
     other.appendChild(head);
     moreTiles(ctx, other);
+    /* The ask line is on this screen too, so the way to a person has its line, and takes along what is typed there. */
+    var foot = el("div", "personfoot");
+    var us = personButton("act askrow", function () { sh.lastAct = "send"; sh.tile = "send"; sendView(ctx, "", line.box.value.trim()); });
+    us.setAttribute("data-act", "send");
+    us.setAttribute("aria-describedby", "hl-quick-person");
+    var says = el("p", "help", PERSON_LINE);
+    says.id = "hl-quick-person";
+    foot.appendChild(us);
+    foot.appendChild(says);
+    other.appendChild(foot);
     body.appendChild(other);
     if (!chosen && quick.tile) chosen = other.querySelector('[data-act="' + quick.tile + '"]');
     var err = el("p", "err");
@@ -192,7 +204,9 @@ export const QUICK_SCRIPT = `
     var inPart = function (n) { return !part || !!n.closest('[data-block="' + part + '"]'); };
     if (kind === "section") {
       var parts = pageEl ? Array.prototype.slice.call(pageEl.querySelectorAll("[data-hl-b]")) : [];
-      return parts.filter(function (n) { return isShowable(n) && (!part || n.getAttribute("data-block") === part); });
+      /* A part that takes no button, or no more of them, is not offered for one. */
+      var takes = function (n) { var row = rowOf(n.getAttribute("data-hl-b")); return !!row && row.canAdd; };
+      return parts.filter(function (n) { return isShowable(n) && (!part || n.getAttribute("data-block") === part) && (job.id !== "add-button" || takes(n)); });
     }
     var found = slots.filter(function (s) {
       /* An offer's last day is a date on the page: it is pointed at with the offer's words. */
@@ -250,9 +264,10 @@ export const QUICK_SCRIPT = `
     if (go.screen === "style") styleView(ctx);
     /* A list of the pieces, which the keyboard and a screen reader reach, in place of rings on the cards. */
     else if (go.screen === "catalog") catalogView(ctx);
-    else if (go.screen === "menu" || go.screen === "search-text") {
-      /* This page's menu name or search title, in its box; a page with neither gets the list of pages. */
-      if (!quickMeta(go.screen === "menu" ? "/menu/label" : "/title")) pageView(ctx);
+    else if (go.screen === "menu") menuScreen("");
+    else if (go.screen === "search-text") {
+      /* This page's search title, in its box; a page without one gets the list of pages. */
+      if (!quickMeta("/title")) pageView(ctx);
     } else if (go.screen === "new-page") {
       if (st && st.layout) newPageView();
       else newView(ctx);
@@ -270,7 +285,7 @@ export const QUICK_SCRIPT = `
 
   function quickNothing(cols) {
     var told = cols.filter(function (c) { return !!c.why; })[0];
-    var send = button("Send this to Huston Logic", "act askrow", function () { sendView(sh.ctx); });
+    var send = personButton("act askrow", function () { sendView(sh.ctx); });
     send.setAttribute("data-act", "send");
     showView({ id: "quick-none", title: PART, sub: sh.ctx.sectionName, nodes: [el("p", "snote", told ? told.why : QUICK_NONE), send] });
     sh.base = "quick";
@@ -282,7 +297,7 @@ export const QUICK_SCRIPT = `
     var key = job.where ? String(job.where.block) : "";
     var wrap = key ? wrapOf(key) : null;
     if (!wrap) { newView(sh.ctx); return; }
-    var list = listsOf(key).filter(function (l) { return l.canAdd; })[0];
+    var list = listsOf(key).filter(function (l) { return l.canAdd && !l.row; })[0];
     var cols = collectionsOf(key);
     var col = cols.filter(function (c) { return c.canAdd; })[0];
     var name = col ? key + col.kind : list ? list.block + list.pointer : "";
@@ -350,7 +365,7 @@ export const QUICK_SCRIPT = `
     quick.nodes = nodes;
     nodes.forEach(function (n) { n.setAttribute("data-hl-point", ""); });
     ui.saved.textContent = "";
-    ui.point.textContent = QUICK_POINT[kind];
+    ui.point.textContent = QUICK_SAYS[job.id] || QUICK_POINT[kind];
     fitBody();
     hintPlace();
     var first = quickFirst(nodes);

@@ -5,5 +5,5 @@ import type { figuresAndReasonsDefinition } from "./definition";
 
 export function FiguresAndReasonsBlock({ content, headingId, labelId }: BlockProps<ContentOf<typeof figuresAndReasonsDefinition.fields>>) {
   const figures = content.figures.map((figure) => ({ value: Number(figure.value), unit: figure.unit, body: figure.body }));
-  return <FiguresAndReasons figures={figures} heading={content.heading} items={content.items} headingId={headingId} labelId={labelId} />;
+  return <FiguresAndReasons buttons={content.buttons} figures={figures} heading={content.heading} items={content.items} headingId={headingId} labelId={labelId} />;
 }

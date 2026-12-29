@@ -6,6 +6,7 @@ export const profileDefinition = defineBlock({
   title: "Profile",
   description: "A portrait photo beside a heading and a paragraph about a person.",
   source: "site",
+  buttons: "row",
   fields: {
     heading: { kind: "text", label: "Heading", max: 60 },
     body: { kind: "text", label: "Paragraph", max: 600 },

@@ -4,12 +4,16 @@
 // the owner's words in it are kept apart, as draft edits at /blocks/<n>/content<list>/@<id><field>, and fold into the item at publish.
 // It turns that into the editor's own `remove_item` and `insert_item` operations, which run after the sets and before the section moves.
 import type { AnyBlockDefinition, ListField, ObjectField } from "../../../src/blocks/schema.ts";
-import { PAGE_PATH_RE } from "../../../src/blocks/schema.ts";
+import { ACTION_STYLES, PAGE_PATH_RE, rowRoom } from "../../../src/blocks/schema.ts";
+import { vagueLinkProblem } from "../../../src/blocks/validate.ts";
 import { editableFields, valueAt, type EditableField } from "../../../src/edit-mode/fields.ts";
 import { checkNewItem, needsPhoto, newItemFields, type NewItemField } from "../../../src/edit-mode/new-item.ts";
-import { UNFIT, itemWord, itemWords, distinctNames, ownerNames, type OwnerNames } from "../../../src/edit-mode/owner-words.ts";
+import { UNFIT, itemWord, itemWords, distinctNames, ownerNames, tooLong, type OwnerNames } from "../../../src/edit-mode/owner-words.ts";
 import { isObject } from "../json.ts";
+import { asksForPhoneCopy } from "../uploads.ts";
+import { PHONE_TWICE } from "./files-cap.ts";
 import { has, isNewEntry, own, setPointer, type EditLike, type Layouts } from "./layout.ts";
+import { RULE_WORDS } from "./own-rules.ts";
 
 export interface AddedItem {
   /** Counted up per list; never reused while the item is in the draft. */
@@ -73,7 +77,8 @@ export interface ListView {
   max: number;
   live: number;
   removed: number[];
-  added: { id: number; fields: ValuedField[] }[];
+  /** `href` and `style`: an added button, whose place and look are not words. */
+  added: { id: number; fields: ValuedField[]; href?: string; style?: string }[];
   /** The items the list shows, in the owner's order (taken out ones left out; hidden ones in): an original index or "@<id>". */
   refs: (number | string)[];
   /** True when the owner moved an item (the order is not the page file's). */
@@ -87,6 +92,44 @@ export interface ListView {
   needsPhoto: boolean;
   /** What one item holds, for the new-item flow. */
   fields: NewItemField[];
+  /** The section's row of buttons (build 13): a new one brings its words and where it goes, and the editor draws no on-page Add for it. */
+  row?: true;
+  /** How many files a publish carries for each new photo here, when that is more than one: these photos bring a phone copy (files-cap.ts). */
+  filesEach?: 2;
+  /** Why, in the owner's words; with `filesEach`. */
+  filesWhy?: string;
+}
+
+/** The row of buttons a library section has (`buttons: "row"`): a list `defineBlock` adds, absent in a page file until used. */
+export const BUTTON_LIST = "buttons";
+export const isButtonRow = (spec: ListSpec): boolean => spec.name === BUTTON_LIST && spec.item.fields.action?.kind === "action";
+
+/** The list in a block's content, or undefined when it has none. A button row that is not there yet is empty. */
+export function liveListOf(definition: AnyBlockDefinition, spec: ListSpec, content: unknown): unknown[] | undefined {
+  if (!isObject(content)) return undefined;
+  const found = content[spec.name];
+  if (Array.isArray(found)) return found;
+  return found === undefined && definition.buttons === "row" && isButtonRow(spec) ? [] : undefined;
+}
+
+const NEW_BUTTON = "Write what the button says and where it goes.";
+export const NO_BUTTON_WORDS = "Write what the button says.";
+export const NO_BUTTON_PLACE = "Choose where the button goes.";
+
+/** A new button as the owner filled it in: its words and where it goes (the draft judges the place against the site), or the first thing wrong. */
+export function checkNewButton(spec: ListSpec, content: unknown): { ok: true; item: { action: { label: string; href: string; style?: string } } } | { ok: false; problem: string } {
+  if (!isObject(content) || Object.keys(content).some((key) => key !== "action") || !isObject(content.action)) return { ok: false, problem: NEW_BUTTON };
+  const { label, href, style } = content.action;
+  if (Object.keys(content.action).some((key) => key !== "label" && key !== "href" && key !== "style")) return { ok: false, problem: UNFIT };
+  if (typeof label !== "string" || label.trim() === "") return { ok: false, problem: NO_BUTTON_WORDS };
+  const words = label.replace(/[\r\n\u2028\u2029]+/g, " ").trim();
+  const action = spec.item.fields.action;
+  const long = action.kind === "action" ? tooLong("Button", words.length, action.labelMax) : null;
+  if (long !== null) return { ok: false, problem: long };
+  if (vagueLinkProblem(words, "") !== null) return { ok: false, problem: RULE_WORDS.button };
+  if (typeof href !== "string" || href === "") return { ok: false, problem: NO_BUTTON_PLACE };
+  if (style !== undefined && !ACTION_STYLES.some((entry) => entry === style)) return { ok: false, problem: "That isn't one of this site's button looks." };
+  return { ok: true, item: { action: { label: words, href, ...(style === undefined ? {} : { style: String(style) }) } } };
 }
 
 export const listKey = (block: number, pointer: string): string => `${block}|${pointer}`;
@@ -99,12 +142,14 @@ export function parseListKey(key: string): { block: number; pointer: string } | 
   return match ? { block: Number(match[1]), pointer: match[2] } : null;
 }
 
-/** The lists of a block definition the owner may add to and take from: top-level lists of objects (never a collection's block). */
+/** Whether a list of a section is the owner's to add to and take from: every one, but only its row of buttons in a section that lists a collection. */
+export const listIsOffered = (definition: AnyBlockDefinition, name: string): boolean => definition.collection === undefined || (name === BUTTON_LIST && definition.buttons === "row");
+
+/** The lists of a block definition the owner may add to and take from: top-level lists of objects. */
 export function listSpecs(definition: AnyBlockDefinition): ListSpec[] {
-  if (definition.collection !== undefined) return [];
   const out: ListSpec[] = [];
   for (const [name, field] of Object.entries(definition.fields)) {
-    if (field.kind === "list" && field.of.kind === "object" && LIST_POINTER_RE.test(`/${name}`)) out.push({ name, pointer: `/${name}`, field: { ...field, of: field.of }, item: field.of, itemWord: itemWord({ label: field.label, itemLabel: field.of.label, type: definition.type, word: field.itemWord }), type: definition.type });
+    if (listIsOffered(definition, name) && field.kind === "list" && field.of.kind === "object" && LIST_POINTER_RE.test(`/${name}`)) out.push({ name, pointer: `/${name}`, field: { ...field, of: field.of }, item: field.of, itemWord: itemWord({ label: field.label, itemLabel: field.of.label, type: definition.type, word: field.itemWord }), type: definition.type });
   }
   return out;
 }
@@ -269,6 +314,16 @@ export function addedFields(spec: ListSpec, id: number, place: number, content: 
   })));
 }
 
+/**
+ * A list as it is now: a section's row of buttons takes two once the section's own button is out, here or on the live page
+ * (`rowRoom`). `block` is the live block; every other list is as its design says.
+ */
+export function specNow(definition: AnyBlockDefinition, spec: ListSpec, content: unknown, page: string, block: number, edits: readonly EditLike[]): ListSpec {
+  if (!isButtonRow(spec) || definition.buttons !== "row") return spec;
+  const max = rowRoom(definition.fields, content, (name) => edits.some((edit) => edit.page === page && edit.pointer === `/blocks/${block}/content/${name}` && edit.value === null));
+  return { ...spec, field: { ...spec.field, max } };
+}
+
 /** The block's lists as the owner sees them. `blocks` is the live page file's blocks; a block the layout removed has no lists. */
 export function listViews(
   blocks: readonly unknown[],
@@ -284,9 +339,11 @@ export function listViews(
     if (!isObject(block) || typeof block.type !== "string" || !isObject(block.content) || blockRemoved(layouts, page, index)) return;
     const definition = registry.find((entry) => entry.type === block.type);
     if (!definition) return;
-    for (const spec of listSpecs(definition)) {
-      const live = block.content[spec.name];
-      if (!Array.isArray(live)) continue;
+    for (const asDesigned of listSpecs(definition)) {
+      const spec = specNow(definition, asDesigned, block.content, page, index, edits);
+      const live = liveListOf(definition, spec, block.content);
+      if (!live) continue;
+      const row = isButtonRow(spec);
       const draft = listDraftFor(lists, page, index, spec.pointer);
       const shown = shownItems(live, draft, page, index, spec.pointer, edits);
       const visible = shown.filter((item) => !isHiddenContent(item.content)).length;
@@ -307,8 +364,10 @@ export function listViews(
         added: (draft?.added ?? []).map((item) => {
           const place = shown.findIndex((entry) => entry.ref === `@${item.id}`);
           const content = shown[place].content;
+          const action = row && isObject(content) && isObject(content.action) ? content.action : null;
           return {
             id: item.id,
+            ...(action ? { href: String(action.href), ...(typeof action.style === "string" ? { style: action.style } : {}) } : {}),
             fields: addedFields(spec, item.id, place + 1, content).map((field) => ({
               ...field,
               pointer: `/blocks/${index}/content${field.pointer}`,
@@ -320,6 +379,8 @@ export function listViews(
         canRemove: !publishing && visible > spec.field.min,
         needsPhoto: needsPhoto(spec.field, shown.map((item) => item.content)),
         fields: newItemFields(spec.type, spec.field, isObject(definition.example) ? definition.example[spec.name] : undefined),
+        ...(row ? { row: true as const } : {}),
+        ...(asksForPhoneCopy(spec.item) ? { filesEach: 2 as const, filesWhy: PHONE_TWICE } : {}),
       });
     }
   });
@@ -356,7 +417,7 @@ export function applyListAction(current: ListDraft | undefined, action: ListActi
   };
 
   if (action.action === "add-item") {
-    if (shown.length >= spec.field.max) return no(`This section can show at most ${spec.field.max} ${noun}. Take one out before adding another.`);
+    if (shown.length >= spec.field.max) return no(`This section can show at most ${spec.field.max} ${spec.field.max === 1 ? one : noun}. Take one out before adding another.`);
     const nextId = (): number => draft.added.reduce((top, item) => Math.max(top, item.id), 0) + 1;
     const push = (content: unknown, batch?: number): number => {
       const id = nextId();
@@ -364,6 +425,11 @@ export function applyListAction(current: ListDraft | undefined, action: ListActi
       if (draft.order) draft.order.push(`@${id}`);
       return id;
     };
+    // A button is never a copy of another: it brings its own words and place.
+    if (isButtonRow(spec)) {
+      const made = checkNewButton(spec, "content" in action ? action.content : undefined);
+      return made.ok ? finish(`@${push(made.item)}`) : no(made.problem);
+    }
     if ("items" in action) {
       const items = action.items;
       if (!Array.isArray(items) || items.length === 0) return no(UNFIT);
@@ -462,6 +528,11 @@ export function listOperations(lists: Lists, layouts: Layouts, skipPages: (page:
       const named = parseListKey(key);
       if (!named || blockRemoved(layouts, page, named.block)) continue;
       const pointer = `/blocks/${named.block}/content${named.pointer}`;
+      // A row of buttons that was not in the file yet is written whole: there is no list to put an item into.
+      if (draft.base.length === 0 && named.pointer === `/${BUTTON_LIST}`) {
+        ops.push({ op: "set", page, pointer, value: shownItems([], draft, page, named.block, named.pointer, edits).map((item) => item.content) });
+        continue;
+      }
       for (const index of [...draft.removed].sort((a, b) => b - a)) ops.push({ op: "remove_item", page, pointer, at: index + 1 });
       draft.added.forEach((item, at) => {
         ops.push({ op: "insert_item", page, pointer, at: draft.base.length - draft.removed.length + at + 1, value: foldedItem(item, page, named.block, named.pointer, edits) });

@@ -6,6 +6,7 @@ export const whatWeDoDefinition = defineBlock({
   title: "What we do",
   description: "A deep band with a heading and a ruled list of the work, each with an optional line of detail, and one or two photos beside it.",
   source: "site",
+  buttons: "row",
   serves: ["services"],
   fields: {
     heading: { kind: "text", label: "Heading", max: 40 },

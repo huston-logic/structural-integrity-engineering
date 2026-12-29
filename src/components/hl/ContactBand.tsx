@@ -12,7 +12,7 @@ type ContactBandProps = {
   heading: string;
   body: string;
   /** The Request a quote button. */
-  action: { label: string; href: string; style?: ActionStyle };
+  action?: { label: string; href: string; style?: ActionStyle };
   /** False when a section above already has this heading, so the band is not a second region with one name. */
   named?: boolean;
 };
@@ -50,7 +50,7 @@ export function ContactBand({ heading, body, action, named = true }: ContactBand
           <Text>{body}</Text>
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-2">
-          <ActionLink action={action} fallback="button" mark={field("/action/label")} />
+          {action ? <ActionLink action={action} fallback="button" mark={field("/action/label")} /> : null}
           {tel ? <TextLink href={tel}>{phone}</TextLink> : null}
           {email ? (
             <TextLink href={`mailto:${email}`} className="wrap-anywhere">

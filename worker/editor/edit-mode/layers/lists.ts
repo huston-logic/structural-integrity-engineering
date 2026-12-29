@@ -387,6 +387,7 @@ export const LISTS_SCRIPT = String.raw`  /* ---------- lists, on the page (build
   function drawTop(c, image) {
     var img = c.querySelector("img");
     var bare = c.querySelector("[data-hl-bare]");
+    if (img) dropSources(img);
     if (image && img) {
       ["srcset", "sizes", "loading"].forEach(function (a) { img.removeAttribute(a); });
       img.setAttribute("src", previewUrl(image.src));
@@ -593,32 +594,36 @@ export const LISTS_SCRIPT = String.raw`  /* ---------- lists, on the page (build
     group.setAttribute("aria-labelledby", "hl-item-label");
     var here = itemHere(ctx);
     var doc = here ? null : docItemOf(ctx.slot);
-    if (!here && !doc) return;
-    var head = el("h3", "part", here ? here.list.itemWord : cap(doc.word));
+    if (!here && !doc && !ctx.slot.field.ownButton) return;
+    var head = el("h3", "part", here ? here.list.itemWord : doc ? cap(doc.word) : "Button");
     head.id = "hl-item-label";
     group.appendChild(head);
-    var thing = thingAt(ctx.slot.node);
+    var thing = here || doc ? thingAt(ctx.slot.node) : null;
     var words1 = thing ? firstWordsOf(thing) : "";
     if (words1) group.appendChild(el("p", "partsub", words1));
     if (itemPairs(group, ctx)) body.appendChild(group);
   }
-  function moveItem(list, ref, dir) {
+  function moveItem(list, ref, dir, after) {
     return layoutCall({ action: "move-item", block: list.block, list: list.pointer, index: ref, direction: dir }, function () {
       var thing = null;
       fur.things.forEach(function (t) { if (t.list && t.list.block === list.block && t.list.pointer === list.pointer && t.ref === ref) thing = t; });
-      announce("Moved this " + itemOne(list) + " " + dir + (thing ? ", now " + thing.place + " of " + thing.total : "") + ", not published.");
+      if (list.row) announce("Moved this button " + (dir === "up" ? "first" : "second") + ", not published.");
+      else announce("Moved this " + itemOne(list) + " " + dir + (thing ? ", now " + thing.place + " of " + thing.total : "") + ", not published.");
+      if (after && sh.open) { after(); return; }
       var stays = sh.open && (sh.view === "more" || (sh.view === "main" && sh.ctx.kind === "item"));
       if (stays) {
         if (thing) thing.el.scrollIntoView({ block: "center", behavior: "auto" });
         /* The sheet stays, so an item can go up twice. */
         if (sh.ctx.kind === "item" && thing) { sh.ctx = itemCtx(thing); sh.opener = thing.btn; setTarget(thing.el); }
-        sh.keepFocus = "item-" + dir;
+        sh.keepFocus = list.row ? "button-move" : "item-" + dir;
         if (sh.view === "more") moreView(sh.ctx); else renderMain();
         return;
       }
       closeSheet({ noFocus: true });
       if (thing) afterPop(function () { if (thing.el.isConnected) bringTo(thing.el); });
+      var moved = list.row ? slots.filter(function (s) { return s.target === pagePath && s.ptr === "/blocks/" + list.block + "/content" + list.pointer + "/" + ref + "/action/label" && s.node.isConnected; })[0] : null;
       if (thing) thing.btn.focus({ preventScroll: true });
+      else if (moved) stopOf(moved.node).focus({ preventScroll: true });
       else focusMark(list.block);
     }, sheetSay);
   }
@@ -1133,7 +1138,7 @@ export const LISTS_SCRIPT = String.raw`  /* ---------- lists, on the page (build
       var f = wanted[(m[3] || "").slice(1)];
       if (!f) { n.remove(); return; }
       pend.nodes[f.name] = n;
-      if (f.kind === "image") Array.prototype.forEach.call(n.querySelectorAll("img"), function (i) { i.removeAttribute("srcset"); i.removeAttribute("sizes"); i.style.visibility = "hidden"; });
+      if (f.kind === "image") Array.prototype.forEach.call(n.querySelectorAll("img"), function (i) { dropSources(i); i.removeAttribute("srcset"); i.removeAttribute("sizes"); i.style.visibility = "hidden"; });
       else bare.push(n);
     });
     last.parentNode.insertBefore(node, last.nextSibling);
@@ -1167,7 +1172,9 @@ export const LISTS_SCRIPT = String.raw`  /* ---------- lists, on the page (build
   function pendSlot(f) {
     var node = pend.nodes[f.name];
     var full = "/blocks/" + pend.list.block + "/content" + pend.list.pointer + "/@0/" + f.name;
-    return { node: node || pend.el, nowhere: !node, field: { pointer: full, kind: "text", word: f.word, label: f.word, max: f.max || 200, min: 1, required: f.required, value: pend.values[f.name] || "" }, full: full, target: pagePath, ptr: full, orig: null, painted: false, arrow: "", hrefOrig: null, lookOrig: null, pending: f };
+    /* A long text is drawn with its new lines and lists as it is typed, as it will be on the page. */
+    if (node) formatBox(node, f);
+    return { node: node || pend.el, nowhere: !node, field: { format: f.format, pointer: full, kind: "text", word: f.word, label: f.word, max: f.max || 200, min: 1, required: f.required, value: pend.values[f.name] || "" }, full: full, target: pagePath, ptr: full, orig: null, painted: false, arrow: "", hrefOrig: null, lookOrig: null, pending: f };
   }
   /* What a card of a new item is part of, read before its own name: "New question, step 1 of 2:". */
   function stepLead() {
@@ -1190,15 +1197,17 @@ export const LISTS_SCRIPT = String.raw`  /* ---------- lists, on the page (build
       openCard(slot);
       session.card.querySelector("#hl-card-label").textContent = boxLabel(step.line);
       session.done.textContent = word;
-      if (back) session.done.parentNode.insertBefore(backButton(function () { back(function () { pend.values[step.line.name] = readRaw(session.ta).trim(); }); }), session.done.nextSibling);
+      if (back) session.done.parentNode.insertBefore(backButton(function () { back(function () { pend.values[step.line.name] = fmClean(readRaw(session.ta)).trim(); }); }), session.done.nextSibling);
       session.card.querySelector(".quietrow").remove();
-      session.ta.setAttribute("enterkeyhint", word === "Next" ? "next" : "done");
+      session.ta.setAttribute("enterkeyhint", allows(slot, "newline") ? "enter" : word === "Next" ? "next" : "done");
       session.cancel = dropPend;
       session.finish = function (next, outside) {
-        var raw = readRaw(session.ta).trim();
+        var raw = fmClean(readRaw(session.ta)).trim();
         /* A number alone is written the way the list writes its other prices. */
         if (step.line.word === "Price") raw = HLPrice.newPrice(raw, neighborSign() || { before: "", after: "" }, neighborCents());
-        if (raw.length > room(slot)) { cardWrong(TOO_LONG, session.ta); return; }
+        if (HLMarks.visibleLength(raw, marksOf(slot.field)) > room(slot)) { cardWrong(TOO_LONG, session.ta); return; }
+        var leak = fmLeak(session.ta);
+        if (leak) { cardWrong(leak, session.ta); return; }
         if (step.line.word === "Price" && raw !== "" && !slot.nowhere) { typedIn(slot.node); renderText(slot.node, raw); }
         keepLine(step.line, raw, outside, next);
       };

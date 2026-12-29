@@ -2,9 +2,9 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { siteConfig } from "../../site.config";
 import { sampleSite } from "../../src/content/sample-site";
 import { todayIn } from "../../src/settings/notice";
-import { activate, axeClean, expectNoWrites, fromChanges, isTouch, openAsk, openMore, press, sheet, typingBox, watch, webkitHeaders, demoHeadline } from "./edit-sheet-support";
+import { activate, axeClean, demoHeadline, expectNoWrites, fromChanges, isTouch, openAsk, openMore, press, sheet, typingBox, watch, webkitHeaders } from "./edit-sheet-support";
 import { shortDate } from "../../src/settings/special-hours";
-import { announcement, closed, closureNotice, dayAfter, days, expectFits, laterLine, openClosure, openHours, SAMPLE, save, says, special, weekly } from "./hours-support";
+import { announcement, askWhichDay, closed, closureNotice, dayAfter, days, expectFits, laterLine, openClosure, openHours, SAMPLE, save, says, special, weekly } from "./hours-support";
 
 // Edit mode build 12, PR 4 in the demo: hours, days off and the announcement on the sample page, answered in the tab. Nothing is
 // asked of /owner/ and nothing is written anywhere.
@@ -130,12 +130,12 @@ test("a sentence saves the day off with no AI and no credit, and its Undo takes 
   const ask = await openAsk(page, page.locator('[data-block="hero"] [data-hl-f="/title"]'), touch);
   const box = ask.getByLabel("Ask for a change");
   await box.fill("We're closed February 30");
-  await press(ask.getByRole("button", { name: "Send", exact: true }), touch);
+  await press(ask.getByRole("button", { name: "Ask AI", exact: true }), touch);
   await expect(ask.getByText("That date doesn't exist.")).toBeVisible();
   await box.fill("We're closed tomorrow");
-  await press(ask.getByRole("button", { name: "Send", exact: true }), touch);
+  await press(ask.getByRole("button", { name: "Ask AI", exact: true }), touch);
   const tomorrow = dayAfter(TODAY, 1);
-  await expect(says(ask, `Done: closed ${days(tomorrow, tomorrow, TODAY)}. That one didn't use a credit.`)).toBeVisible();
+  await expect(says(ask, `Done: closed ${days(tomorrow, tomorrow, TODAY)}.`)).toBeVisible();
   await expect(special(page).locator("dt")).toHaveText([days(tomorrow, tomorrow, TODAY)]);
   await expectFits(page);
   await axeClean(page);
@@ -144,9 +144,19 @@ test("a sentence saves the day off with no AI and no credit, and its Undo takes 
   await expect(special(page)).toBeHidden();
   await expect(ask.getByRole("button", { name: "Undo", exact: true })).toHaveCount(0);
   await box.fill("We're closed the week of the 4th");
-  await press(ask.getByRole("button", { name: "Send", exact: true }), touch);
+  await press(ask.getByRole("button", { name: "Ask AI", exact: true }), touch);
   await expect(ask.locator("#hl-line-status")).toHaveText("You can do that yourself:");
   await expect(ask.locator('[data-act="own-job"]')).toHaveText("We're closed or have different hours for a day");
+});
+
+test("next Friday is asked about, with the two dates to tap, and nothing is said about asks", async ({ page }, testInfo) => {
+  const touch = isTouch(testInfo);
+  await page.locator('[data-block="hero"] [data-hl-f="/title"]').scrollIntoViewIfNeeded();
+  const ask = await openAsk(page, page.locator('[data-block="hero"] [data-hl-f="/title"]'), touch);
+  const { from, note } = await askWhichDay(page, ask, touch, TODAY);
+  await expect(note).toBeVisible();
+  await expect(ask.locator("#hl-line-status")).not.toContainText(/free|your asks/);
+  await expect(special(page).locator("dt")).toContainText([days(from, from, TODAY)]);
 });
 
 test("the announcement types at once, with its last day beside Done: one save, one step; Take back on the words takes the day too", async ({ page }, testInfo) => {

@@ -6,11 +6,12 @@ export const serviceHeroDefinition = defineBlock({
   title: "Service page hero",
   description: "The top of a service page: the headline and a line, the overview paragraph, and a hero photo.",
   source: "site",
+  buttons: "row",
   fields: {
     title: { kind: "text", label: "Headline", max: 50, help: "The page's one main heading." },
     intro: { kind: "text", label: "Line under the headline", max: 200 },
     overview: { kind: "text", label: "Overview paragraph", max: 500 },
-    photo: { kind: "image", shape: "3:2", label: "Hero photo", help: "A 3:2 photo." },
+    photo: { kind: "image", phoneCopy: true, shape: "3:2", label: "Hero photo", help: "A 3:2 photo." },
   },
   variants: [{ name: "default", description: "Phones: headline, photo, overview. From 1024 px wide: text on the left, photo beside it." }],
   noRegion: true,

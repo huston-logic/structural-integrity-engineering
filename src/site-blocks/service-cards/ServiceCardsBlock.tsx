@@ -6,6 +6,7 @@ import { SectionIntro } from "@/components/hl/SectionIntro";
 import { ServiceCards } from "@/components/hl/ServiceCards";
 import { photoFile } from "@/lib/photo-files";
 import type { serviceCardsDefinition } from "./definition";
+import { buttonsUnder } from "@/components/hl/ButtonRow";
 
 export function ServiceCardsBlock({ content, headingId, labelId }: BlockProps<ContentOf<typeof serviceCardsDefinition.fields>>) {
   const items = content.items.map((item) => {
@@ -15,7 +16,7 @@ export function ServiceCardsBlock({ content, headingId, labelId }: BlockProps<Co
   return (
     <Section labelledBy={labelId}>
       <SectionIntro id={headingId} heading={content.heading} intro={content.intro} />
-      <ServiceCards items={items} />
+      {buttonsUnder(<ServiceCards items={items} />, content.buttons)}
     </Section>
   );
 }

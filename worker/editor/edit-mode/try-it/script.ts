@@ -38,6 +38,9 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
   BOOT.catalog = !!document.querySelector('[data-hl-doc^="item:catalog/"]');
   var TRY_DRAFT = "hl-try-draft";
   var SEND_NOTE = "On your own site, this sends your request to Huston Logic.";
+  var SENT_NOTE = "Nothing was sent, because this is a demo. " + SEND_NOTE;
+  /* No ask is counted here, so nothing is said about one. */
+  freeNote = function () { return ""; };
   var BRAND_PAGE = "settings:brand";
   var BUSINESS_PAGE = "settings:business";
   var VOICE_PAGE = "settings:voice";
@@ -52,6 +55,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
   var WHY_TITLE = "Search results show about 60 characters of a title, so a longer one gets cut off.";
   var WHY_DESCRIPTION = "Search results show about 160 characters of a description, so a longer one gets cut off. Under 50 doesn't tell searchers enough about the page.";
   SEND_HELP = SEND_NOTE;
+  PERSON_LINE = SEND_NOTE;
   /* A move to another of the site's pages keeps the demo's draft and its count: the tab's own storage holds it, never anything sent anywhere. */
   pageHref = function (path) {
     return path + "?" + TRY_PARAM;
@@ -87,7 +91,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
     ["undo", "redo"].forEach(function (k) {
       if (!h || !Array.isArray(h[k])) return;
       h[k].forEach(function (x) {
-        if (x && typeof x.label === "string" && typeof x.page === "string" && typeof x.snap === "string" && x.snap.length < 600000) out[k].push({ label: x.label.slice(0, 120), page: x.page, snap: x.snap });
+        if (x && typeof x.label === "string" && typeof x.page === "string" && typeof x.snap === "string" && x.snap.length < 600000) out[k].push({ label: x.label.slice(0, 120), page: x.page, at: typeof x.at === "string" ? x.at.slice(0, 20) : "", snap: x.snap });
       });
       out[k] = out[k].slice(-40);
     });
@@ -317,10 +321,12 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
       if (i === 0 || e.position === "first") {
         up = "The top section stays at the top of the page.";
         down = up;
+      } else if (e.position === "last") {
+        up = "This section closes the page, so it stays last.";
+        down = up;
       } else {
         if (i === 1) up = "Nothing can go above the top section.";
-        if (e.position === "last") down = "This section closes the page, so it stays last.";
-        else if (i === live.length - 1) down = "It is already the last section.";
+        if (i === live.length - 1) down = "It is already the last section.";
         else if (live[i + 1].position === "last") down = "The closing section stays last.";
       }
       return { up: up, down: down };
@@ -1087,8 +1093,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
   function tryRequest(body) {
     var text = body && typeof body.words === "string" ? body.words.trim() : "";
     if (text.length < 1 || text.length > 1000) return tryRefuse("Type what you need, in up to 1000 characters.");
-    if (body.note !== undefined && (typeof body.note !== "string" || body.note.length > 500)) return tryRefuse("Your note can be at most 500 characters.");
-    return { ok: true, message: SEND_NOTE, left: 5 };
+    return { ok: true, message: SENT_NOTE, left: 5 };
   }
   var TRY_HIDDEN = /^\/blocks\/(\d+)\/(?:hidden|content(\/[A-Za-z][A-Za-z0-9_-]*)\/(\d+)\/hidden)$/;
   /* Hide or show a section or one item of a list in this tab: the same checks as the Worker's (hidden is true, or null to show again; the top section and the last entries a list needs stay). */
@@ -1312,6 +1317,31 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
     });
     return out;
   }
+  /* A row of buttons takes one more once the section's own button is out, as rowRoom (src/blocks/schema.ts) has it. */
+  function tryOwnOut(list) {
+    if (!list.row || !list.own) return false;
+    var e = T.edits[tryEditKey("/blocks/" + list.block + "/content" + list.own)];
+    return !!e && e.value === null;
+  }
+  function tryRoom(list) { return list.max + (tryOwnOut(list) ? 1 : 0); }
+  /* A section's own button taken out, where its design may do without one. */
+  function tryOwnButton(page, body) {
+    var ptr = String(body.pointer);
+    var field = tryField(page, ptr + "/label");
+    if (!field || !field.ownButton) return tryRefuse("That can't be changed on this page.");
+    if (field.ownButton === "needed") return tryRefuse(HLWords.neededButton(true));
+    Object.keys(T.edits).forEach(function (k) { if (k.indexOf(tryEditKey(ptr + "/")) === 0) delete T.edits[k]; });
+    tryKeep(ptr, { word: "Button", label: "Button", value: { label: field.value } }, null);
+    return { ok: true, count: tryCount() };
+  }
+  /* It comes back only where its row left it room. */
+  function tryOwnBack(page, body) {
+    var full = null;
+    (page.lists || []).forEach(function (l) {
+      if (l.row && l.own && body.pointer === "/blocks/" + l.block + "/content" + l.own && tryOwnOut(l) && tryShownRefs(l, tryItemDraft(l)).length > l.max) full = l;
+    });
+    return full ? tryRefuse(HLWords.OWN_BUTTON_FULL) : null;
+  }
   function tryListView(page, list) {
     var d = tryItemDraft(list);
     var shown = tryShownRefs(list, d).length;
@@ -1320,7 +1350,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
       pointer: list.pointer,
       itemWord: list.itemWord,
       min: list.min,
-      max: list.max,
+      max: tryRoom(list),
       live: list.live,
       removed: d.removed.slice(),
       moved: !!d.order,
@@ -1334,7 +1364,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
           return Object.assign({}, f, { pointer: full, value: edit ? edit.value : f.value });
         }) };
       }),
-      canAdd: shown < list.max,
+      canAdd: shown < tryRoom(list),
       needsPhoto: list.needsPhoto === true,
       fields: list.fields || [],
       canRemove: tryShownRefs(list, d).filter(function (r) { return !tryItemHidden(list, r); }).length > list.min
@@ -1398,7 +1428,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
       return answer();
     }
     if (body.action === "add-item") {
-      if (refs.length >= list.max) return tryRefuse("This section can show at most " + list.max + " " + noun + ". Take one out before adding another.");
+      if (refs.length >= tryRoom(list)) return tryRefuse("This section can show at most " + tryRoom(list) + " " + noun + ". Take one out before adding another.");
       if (refs.length === 0) return tryRefuse("There is no " + one + " here to start from, so one can't be added.");
       var id = d.nextId;
       d.nextId += 1;
@@ -1421,7 +1451,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
     }
     if (body.action === "restore-item") {
       if (typeof body.index !== "number" || d.removed.indexOf(body.index) < 0) return tryRefuse("That " + one + " isn't taken out.");
-      if (refs.length >= list.max) return tryRefuse("This section can show at most " + list.max + " " + noun + ". Take one out before taking another back.");
+      if (refs.length >= tryRoom(list)) return tryRefuse("This section can show at most " + tryRoom(list) + " " + noun + ". Take one out before taking another back.");
       d.removed = d.removed.filter(function (i) { return i !== body.index; });
       return answer();
     }
@@ -1451,7 +1481,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
   function tryLower(text) { return text.charAt(0).toLowerCase() + text.slice(1); }
   function tryUpper(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
   function tryQuote(v) {
-    var one = String(v).replace(/\s+/g, " ").trim();
+    var one = HLMarks.plainText(String(v)).replace(/\s+/g, " ").trim();
     return one.length > 50 ? one.slice(0, 49).replace(/\s+$/, "") + "…" : one;
   }
   function tryWhere(target) {
@@ -1506,7 +1536,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
     var old = photo ? e.before.alt : e.before;
     if (typeof old !== "string" || old === (photo ? e.value.alt : e.value)) return undefined;
     if (tryIsDay(e, old) || HLWords.isEnding(String(e.label))) return HLWhen.whenWords(old, tryToday());
-    var one = old.replace(/\s+/g, " ").trim();
+    var one = HLMarks.plainText(old).replace(/\s+/g, " ").trim();
     return one === "" ? undefined : one.length > 120 ? one.slice(0, 119).trimEnd() + "…" : one;
   }
   function tryRows() {
@@ -1590,7 +1620,8 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
   function tryLabels() {
     var u = T.hist.undo.length ? T.hist.undo[T.hist.undo.length - 1].label : null;
     var r = T.hist.redo.length ? T.hist.redo[T.hist.redo.length - 1].label : null;
-    return { undo: u, redo: r };
+    var at = T.hist.undo.length ? T.hist.undo[T.hist.undo.length - 1].at : null;
+    return { undo: u, redo: r, undoAt: at || null };
   }
   function trySnap() {
     return JSON.stringify({ edits: T.edits, lay: T.lay, pages: T.pages, order: T.order, nextId: T.nextId, items: T.items, dx: T.dx, cat: T.cat, pr: T.pr, look: T.look, lastAsk: T.lastAsk, stamps: T.stamps });
@@ -1622,17 +1653,17 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
     tryRows().forEach(function (row) { out[row.id] = row.text; });
     return out;
   }
-  function tryLabelFor(name, body, res, before) {
+  function tryLabelFor(name, body, res, before, changes) {
     var b = body || {};
     var page = typeof b.page === "string" ? b.page : pagePath;
     var where = tryWhere(page);
     var was = JSON.parse(before);
     var edit = function (ptr) { var k = tryEditKey(ptr, page); return T.edits[k] || (was.edits && was.edits[k]) || null; };
     if (name === "draft" && Array.isArray(b.targets)) {
-      var cutEvery = function (t) { var one = String(t).replace(/\s+/g, " ").trim(); return one.length > 24 ? one.slice(0, 23).trimEnd() + "\u2026" : one; };
+      var cutEvery = function (t) { var one = HLMarks.plainText(String(t)).replace(/\s+/g, " ").trim(); return one.length > 24 ? one.slice(0, 23).trimEnd() + "\u2026" : one; };
       return "everywhere: " + cutEvery(b.was) + " \u2192 " + cutEvery(b.value);
     }
-    if (name === "catalog/save" && typeof b.ask === "string" && b.ask) return "your ask: " + tryQuote(b.ask).slice(0, 40);
+    if (name === "catalog/save" && typeof b.ask === "string" && b.ask) return HLSteps.askStepLabel(changes, res && res.label ? res.label : "prices");
     if (name === "catalog/save") return "changed " + (res && res.label ? res.label : "prices");
     if (name === "catalog/new") return "added " + (res && res.word ? res.word : "piece") + " " + (res && res.slug ? res.slug : "");
     if (name === "catalog/status") return (b.status === "archived" ? "hid " : "showed ") + (res && res.word ? res.word : "piece") + " " + String(b.slug || "");
@@ -1680,7 +1711,12 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
     }
     if (name === "page") return "new page " + String(b.name || "").trim();
     if (name === "page/drop") return "dropped new page" + (was.pages && was.pages[b.path] ? " " + was.pages[b.path].name : "");
-    if (name === "ask") return "your ask: " + tryQuote(b.ask || "").slice(0, 40);
+    if (name === "ask") {
+      /* The same words as the Worker's: the one change by name, or how many. */
+      var one = res && Array.isArray(res.changed) ? res.changed[0] : b.sample && b.sample[0];
+      var changedOne = changes === 1 && one ? edit(String(one.pointer)) : null;
+      return HLSteps.askStepLabel(changes, changedOne ? tryLower(changedOne.label) + " on " + where : "");
+    }
     return "dropped your last ask";
   }
   var TRY_TRACKED = { draft: 1, layout: 1, page: 1, "page/drop": 1, revert: 1, ask: 1, "ask/drop": 1, "catalog/new": 1, "catalog/status": 1, "catalog/save": 1 };
@@ -1694,7 +1730,8 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
     var at = Math.max(Date.now(), top) + 1;
     Object.keys(now).forEach(function (id) { stamps[id] = beforeRows[id] === now[id] ? (T.stamps[id] || 0) : at; });
     T.stamps = stamps;
-    T.hist.undo.push({ label: tryLabelFor(name, body, res, before).slice(0, 120), page: typeof (body && body.page) === "string" ? body.page : pagePath, snap: before });
+    var ids = Object.keys(now).filter(function (id) { return beforeRows[id] !== now[id]; }).length + Object.keys(beforeRows).filter(function (id) { return !(id in now); }).length;
+    T.hist.undo.push({ label: tryLabelFor(name, body, res, before, ids).slice(0, 120), page: typeof (body && body.page) === "string" ? body.page : pagePath, at: String(at), snap: before });
     T.hist.undo = T.hist.undo.slice(-40);
     T.hist.redo = [];
   }
@@ -1705,7 +1742,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
     var step = from[from.length - 1];
     if (!step) return tryRefuse(action === "undo" ? "There is nothing to undo." : "There is nothing to redo.");
     from.pop();
-    to.push({ label: step.label, page: step.page, snap: trySnap() });
+    to.push({ label: step.label, page: step.page, at: step.at, snap: trySnap() });
     while (to.length > 40) to.shift();
     tryRestore(step.snap);
     return { ok: true, count: tryCount(), label: step.label, history: tryLabels() };
@@ -2148,6 +2185,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
       /* A menu link is renamed from any page; the two lines for Google only on their own. */
       if (body && ((body.page === pagePath && /^\/(title|description)$/.test(String(body.pointer))) || body.pointer === "/menu/label")) return trySite().then(function (site) { return trySaveMeta(site, body); });
       if (body && body.page === pagePath && /^\/blocks\/\d+\/variant$/.test(String(body.pointer))) return tryPage().then(function (page) { return trySaveVariant(page, body); });
+      if (body && body.page === pagePath && body.value === null && /^\/blocks\/\d+\/content\/[A-Za-z][A-Za-z0-9_-]*$/.test(String(body.pointer))) return tryPage().then(function (page) { return tryField(page, body.pointer + "/label") ? tryOwnButton(page, body) : trySave(page, body); });
       if (body && body.page === pagePath && /\/href$/.test(String(body.pointer))) return trySite().then(function (site) { return trySaveHref(site, body); });
       if (body && body.page === pagePath && /\/style$/.test(String(body.pointer))) return Promise.resolve(trySaveStyle(body));
       if (body && typeof body.page === "string" && /^item:catalog\//.test(body.page)) return tryCatalog().then(function (file) { return tryCatSave(file, body); });
@@ -2158,7 +2196,13 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
     if (method === "POST" && name === "history") return Promise.resolve(tryHistory(body && body.action));
     if (method === "POST" && name === "discard") { T.edits = {}; T.items = {}; T.dx = {}; T.cat = {}; T.pr = { table: {}, amounts: {}, exact: {} }; T.look = null; T.lastAsk = null; T.question = null; T.hist = { undo: [], redo: [] }; T.stamps = {}; tryClearDraft(); return Promise.resolve({ ok: true }); }
     if (method === "POST" && name === "revert" && body && body.page === BRAND_PAGE && body.pointer === "/look") return Promise.resolve(tryLookBack());
-    if (method === "POST" && name === "revert" && body && typeof body.page === "string" && typeof body.pointer === "string") { delete T.edits[tryEditKey(body.pointer, body.page)]; if (body.pointer === "/start" && /^item:events\//.test(body.page)) delete T.edits[tryEditKey("/end", body.page)]; return Promise.resolve({ ok: true, count: tryCount() }); }
+    if (method === "POST" && name === "revert" && body && typeof body.page === "string" && typeof body.pointer === "string") return tryPage().then(function (page) {
+      var no = page && body.page === pagePath ? tryOwnBack(page, body) : null;
+      if (no) return no;
+      delete T.edits[tryEditKey(body.pointer, body.page)];
+      if (body.pointer === "/start" && /^item:events\//.test(body.page)) delete T.edits[tryEditKey("/end", body.page)];
+      return { ok: true, count: tryCount() };
+    });
     if (method === "POST" && (name === "review" || name === "publish" || name === "undo" || name === "revert" || name === "ask/send")) return Promise.resolve(tryDemo());
     if (method === "POST" && name === "ask") return BOOT.ask ? tryAskSend(body) : body && body.sampleEvents === true ? trySampleEvents() : body && Array.isArray(body.sample) ? trySampleApply(body) : Promise.resolve(tryDemo());
     if (method === "POST" && name === "ask/suggest") return BOOT.ask ? tryAskSuggest(body) : Promise.resolve(tryDemo());
@@ -2251,6 +2295,8 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
       if (!res.ok || !res.newPage) { say("That page can't be shown here."); return; }
       ingest(res);
       if (!showNewPage(res.newPage)) return;
+      /* Changes are matched to the page on the screen, which is this one only now: read before it, the words changed here would not show. */
+      ingest(res);
       noAskHere = true;
       ui.slot.hidden = true;
       return loadPieces().then(function () {
@@ -2287,7 +2333,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
   askDiscard = function () {
     tryClearDraft();
     try { sessionStorage.removeItem(TRY_HINT); } catch (e) { /* no storage */ }
-    location.reload();
+    loadAgain();
   };
 
   /* ---------- the demo bar ---------- */
@@ -2503,7 +2549,11 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
       T.question = { ask: text, question: typeof a.question === "string" ? a.question : "" };
       out.question = T.question.question;
     } else if (a.outcome === "cannot") {
-      out.message = "That needs something Edit mode can't do yet. " + (typeof a.reason === "string" ? a.reason : "");
+      /* The same screen as the owner's: what could not be done, and the one way to a person. */
+      out.outcome = "nothing";
+      out.ok = true;
+      out.note = "On your own site, the AI does this too.";
+      out.left = [{ what: typeof a.reason === "string" && a.reason ? a.reason : "That is more than the demo's AI does", kind: "person" }];
     } else if (a.outcome === "used-up" || a.outcome === "visitor-used-up") {
       out.outcome = "no-credits";
     } else if (a.outcome === "done") {
@@ -2524,6 +2574,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
       T.lastAsk = items.length ? { items: items } : null;
       out.count = tryCount();
       out.changed = changed;
+      out.message = changed.length === 0 ? "Those words are already on the page, so nothing changed." : HLSteps.changedLine(changed.map(function (c) { return c.label; }), tryWhere(pagePath));
     } else if (Array.isArray(a.problems)) {
       out.problems = a.problems.filter(function (p) { return typeof p === "string"; });
     }
@@ -2548,7 +2599,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
   }
 
 
-  /* ---------- sample asks (build 9, A9): with the demo AI off, three prepared answers play in this tab; nothing is sent or saved ---------- */
+  /* ---------- sample asks (build 9, A9): with the demo AI off, prepared answers play in this tab; nothing is sent or saved ---------- */
 
   /* A prepared answer's edits go through the same save as a typed change, so the limits are the page's own; the api wrapper makes them one Undo step. */
   function trySampleApply(body) {
@@ -2566,6 +2617,8 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
     { name: "Saturday workshop", at: 14, time: "10:00", place: "At the shop", description: "A hands-on morning for beginners. Everything is provided." },
     { name: "Spring showcase", at: 28, time: "17:00", place: "Main Street", description: "A look at what I have been working on this season." }
   ];
+  /* The words of the sample's list. A design's example words never reach a page, here as in the real editor. */
+  var SAMPLE_EVENTS_WORDS = { "/heading": "What is coming up", "/intro": "Open evenings and workshops at the shop.", "/emptyText": "Nothing planned right now." };
   function trySampleEvents() {
     var H = window.HLItems;
     if (!H || !H.forms.events) return Promise.resolve(tryRefuse("That can't be played in the demo."));
@@ -2573,10 +2626,16 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
       if (!made.ok) return made;
       var path = made.path;
       var list = T.lay[path];
-      return trySections().then(function () {
+      var file = null;
+      return trySections().then(function (got) {
+        file = got;
         return tryAdd(path, list, list.filter(function (e) { return !e.removed; }), { after: list[0].key, type: "event-list", variant: "list" });
       }).then(function (added) {
         if (!added.ok) return added;
+        file.sections.forEach(function (x) {
+          if (x.type !== "event-list" || x.variant !== "list") return;
+          (x.fields || []).forEach(function (f) { if (SAMPLE_EVENTS_WORDS[f.pointer]) tryKeep("/blocks/" + added.id + "/content" + f.pointer, f, SAMPLE_EVENTS_WORDS[f.pointer], path); });
+        });
         var taken = new Set();
         var day = tryToday();
         SAMPLE_EVENTS.forEach(function (s) {
@@ -2596,7 +2655,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
     if (!extra || extra.choices !== "events") return [];
     return [
       { label: "Add my events myself", run: function () { tourAddEvents(); } },
-      { label: "Ask Huston Logic to connect my calendar", run: function (tell) { tourSend(function () { return Promise.resolve({ ok: true, message: SEND_NOTE }); }, tell); } },
+      { label: PERSON, run: function () { tourSend("Connecting your calendar.", function () { return Promise.resolve({ ok: true, message: SENT_NOTE }); }); } },
       { label: "Drop it", run: function () { tourUndo(); } }
     ];
   };
@@ -2633,7 +2692,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
     }
     /* The headline, shorter: its first clause, or its first words, cut at a word and never on a joining word. A placeholder or a short headline gets the prepared words or no sample. */
     function sampleShorter(text) {
-      var plain = String(text).replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+      var plain = HLMarks.plainText(String(text)).replace(/\s+/g, " ").trim();
       if (plain.indexOf("[[") >= 0) return SAMPLE_SHORT.length < plain.length ? SAMPLE_SHORT : null;
       var count = plain.split(" ").length;
       if (count < 4) return null;
@@ -2718,7 +2777,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
         var plan = file ? samplePricePlan(file) : null;
         if (!plan) { announce("That could not be played."); return; }
         sample.lines = plan.lines;
-        sampleSayBack(sample, null, "build");
+        sampleSayBack(sample);
       });
     }
     function samplePricePlay(sample, open) {
@@ -2739,18 +2798,6 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
         ask: "Make me an events page tied to my calendar",
         events: true,
         lines: ["I can build the events page now.", "Connecting your calendar needs a one-time setup with Huston Logic."]
-      };
-    }
-    function sampleUs() {
-      return {
-        ask: "Add online booking with payments",
-        lines: ["You want visitors to pick a time on this site.", "You want them to pay when they book."],
-        writeup: [
-          ["Your words", "Add online booking with payments"],
-          ["What I understood", "Visitors choose a time and pay online when they book."],
-          ["Pages involved", tryWhere(pagePath) + ", and a new Book page"],
-          ["What would need building", "A booking calendar, online payments and a confirmation email."]
-        ]
       };
     }
     /* A line shown and also spoken: results are announced in the editor's live region. */
@@ -2786,10 +2833,14 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
         });
       });
     }
-    function sampleSayBack(sample, aim, kind) {
-      var heading = el("p", "snote", "Here is what I think you want:");
+    function sampleSayBack(sample) {
+      /* As the owner's: focus goes to the heading, read with what will change and what it costs. */
+      var heading = el("p", "snote sayhead", "Here is what I think you want:");
       heading.id = "hl-sample-head";
+      heading.setAttribute("tabindex", "-1");
+      heading.setAttribute("aria-describedby", "hl-sample-lines hl-sample-cost");
       var ul = el("ul", "");
+      ul.id = "hl-sample-lines";
       var warning = null;
       sample.lines.forEach(function (line) {
         if (line === SAMPLE_PRICE_WARN) warning = line;
@@ -2804,50 +2855,31 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
         setTimeout(function () { announce(warning); }, 0);
       }
       var acts = el("div", "acts");
-      if (kind === "build") {
-        /* The reach (build 10, E2): this page or the whole site, switched before Build. The demo plays this page's words either way; on a real site the plan's outline follows the choice. */
-        var reach = "page";
-        var reachLine = el("p", "snote", "");
-        reachLine.setAttribute("aria-live", "polite");
-        var reachNote = el("p", "help", "");
-        var reachSwitch = button("", "", function () {
-          reach = reach === "site" ? "page" : "site";
-          paintReach();
-          reachSwitch.focus();
-        });
-        var paintReach = function () {
-          reachLine.textContent = reach === "site" ? "Reach: the whole site" : "Reach: this page";
-          reachSwitch.textContent = reach === "site" ? "Switch to this page" : "Switch to the whole site";
-          reachNote.textContent = reach === "site" ? "On your own site the plan would look at every page. In this demo the sample still plays on this page only." : "";
-        };
+      /* The reach (build 10, E2): this page or the whole site, switched before Build. The demo plays this page's words either way; on a real site the plan's outline follows the choice. */
+      var reach = "page";
+      var reachLine = el("p", "snote", "");
+      reachLine.setAttribute("aria-live", "polite");
+      var reachNote = el("p", "help", "");
+      var reachSwitch = button("", "", function () {
+        reach = reach === "site" ? "page" : "site";
         paintReach();
-        nodes.push(reachLine, reachSwitch, reachNote);
-        nodes.push(el("p", "snote", (sample.events ? "The page uses " : "This uses ") + SAMPLE_CREDITS + " of your credits. Build it?"));
-        acts.appendChild(button("Build", "primary", function () { samplePlay(sample, true); }));
-        acts.appendChild(button("Change my ask", "", function () { backToMain(); }));
-        acts.appendChild(button("Cancel", "", function () { closeSheet({}); }));
-      } else {
-        nodes.push(el("p", "snote", "This needs Huston Logic to build."));
-        sample.writeup.forEach(function (row) {
-          var p = el("p", "snote");
-          p.appendChild(el("span", "tag", row[0] + ": "));
-          p.appendChild(document.createTextNode(row[1]));
-          nodes.push(p);
-        });
-        var status = el("p", "snote");
-        status.setAttribute("role", "status");
-        /* The note step is the editor's own; the demo sends nothing and says so. */
-        var step = noteStep(function () {
-          status.textContent = SEND_NOTE;
-          return Promise.resolve(true);
-        }, function () { acts.hidden = true; });
-        acts.appendChild(button("Send this to Huston Logic", "primary", function () { step.open(); }));
-        acts.appendChild(button("Change my ask", "", function () { backToMain(); }));
-        nodes.push(step.node);
-        nodes.push(status);
-      }
+        reachSwitch.focus();
+      });
+      var paintReach = function () {
+        reachLine.textContent = reach === "site" ? "Reach: the whole site" : "Reach: this page";
+        reachSwitch.textContent = reach === "site" ? "Switch to this page" : "Switch to the whole site";
+        reachNote.textContent = reach === "site" ? "On your own site the plan would look at every page. In this demo the sample still plays on this page only." : "";
+      };
+      paintReach();
+      nodes.push(reachLine, reachSwitch, reachNote);
+      var cost = el("p", "snote", (sample.events ? "The page uses " : "This uses ") + SAMPLE_CREDITS + " of your asks. Build it?");
+      cost.id = "hl-sample-cost";
+      nodes.push(cost);
+      acts.appendChild(button("Build", "primary", function () { samplePlay(sample, true); }));
+      acts.appendChild(button("Change my ask", "", function () { backToMain(); }));
+      acts.appendChild(button("Cancel", "", function () { closeSheet({}); }));
       nodes.push(acts);
-      showView({ id: "sample-say", title: "Sample answer", sub: "You asked: " + sample.ask, nodes: nodes, focus: null });
+      sampleShow(sample, nodes, heading);
     }
     /* The sample asks under the line on the Ask screen: first the ones about the thing that was tapped (each says what it fits), then the ones about the whole page. */
     function samplesNode(ctx) {
@@ -2855,15 +2887,19 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
       var isA = ctx && ctx.piece ? "piece" : slot && ctx.kind === "text" ? fieldName(slot).kind : ctx ? ctx.kind : "";
       var small = isA === "headline" ? sampleSmall(slot) : null;
       var medium = sampleMedium();
-      var us = sampleUs();
+      var named = tryNamedSample();
+      var hide = tryHideSample();
+      var clock = tryLeftSample();
       var events = sampleEvents();
       var prices = samplePrices();
       var all = [
         { sample: small, key: "sample-small", fits: ["headline"], run: function () { samplePlay(small, true); } },
         { sample: prices, key: "sample-prices", fits: ["piece"], run: function () { samplePriceSay(prices); } },
-        { sample: medium, key: "sample-medium", fits: ["whole"], run: function () { sampleSayBack(medium, null, "build"); } },
-        { sample: us, key: "sample-us", fits: ["whole"], run: function () { sampleSayBack(us, null, "send"); } },
-        { sample: events, key: "sample-events", fits: ["whole"], run: function () { sampleSayBack(events, null, "build"); } }
+        { sample: medium, key: "sample-medium", fits: ["whole"], run: function () { sampleSayBack(medium); } },
+        { sample: named, key: "sample-named", fits: ["whole"], run: function () { trySayHeld(named); } },
+        { sample: hide, key: "sample-hide", fits: ["whole"], run: function () { trySayHeld(hide); } },
+        { sample: clock, key: "sample-left", fits: ["whole"], run: function () { trySayLeft(clock); } },
+        { sample: events, key: "sample-events", fits: ["whole"], run: function () { sampleSayBack(events); } }
       ].filter(function (x) { return !!x.sample; });
       var wrap = el("div", "samples");
       var group = function (words, id, list) {
@@ -2878,6 +2914,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
           var b = button(x.sample.ask, "samplechip", function () { sh.lastAct = x.key; sh.tile = x.key; x.run(); });
           b.setAttribute("data-act", x.key);
           b.setAttribute("data-sample", "1");
+          b.appendChild(el("span", "sampletag", "Sample"));
           row.appendChild(b);
         });
         wrap.appendChild(row);
@@ -2890,7 +2927,7 @@ export const TRY_IT_SCRIPT = String.raw`  /* ---------- try-it mode: a demo, not
     SAMPLES = samplesNode;
     /* "Shorten it for me" with no AI: one prepared answer, the words cut at a word so they fit. */
     SHORTEN = function (slot, typed) {
-      var plain = String(typed).replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+      var plain = HLMarks.plainText(String(typed)).replace(/\s+/g, " ").trim();
       var max = room(slot);
       var cut = plain.slice(0, max + 1);
       var at = cut.lastIndexOf(" ");

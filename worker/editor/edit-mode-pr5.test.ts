@@ -3,11 +3,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEFAULT_UPLOADS } from "../config.ts";
-import { PLAN_TOOL } from "./edit-mode/ask/contract.ts";
-import { buildPlanContext } from "./edit-mode/ask/plan.ts";
 import { buildPrompt } from "./edit-mode/ask/prompt.ts";
 import type { EditReviewData, EditStateData, ItemSaveData, LayoutSaveData } from "./edit-mode/drafts.ts";
-import { accessToken, makeOwnerRig, RIG_SITE, toolReply, type OwnerRig } from "./edit-mode-rig.ts";
+import { accessToken, callOf, makeOwnerRig, RIG_SITE, toolsReply, type OwnerRig } from "./edit-mode-rig.ts";
 import { seedFiles, seedSite } from "./test-support.ts";
 import { JPEG, makeUploadsEditor, OWNER, type UploadsEditor } from "./uploads-test-support.ts";
 
@@ -87,8 +85,8 @@ test("a refused item stores nothing and says what is wrong in the owner's words"
   const t = make();
   assert.deepEqual(problems(await addItem(t, 1, { question: "x".repeat(150), answer: "Yes." })), ["This question is 150 letters. It fits 140."]);
   assert.deepEqual(problems(await addItem(t, 1, { question: "Do you deliver?" })), ["This line can't be empty."]);
-  assert.deepEqual(problems(await addItem(t, 1, { question: "A?", answer: "B.", extra: "x" })), ["Something in this change doesn't fit. Send this to Huston Logic."]);
-  assert.deepEqual(problems(await addItem(t, 1, null)), ["Something in this change doesn't fit. Send this to Huston Logic."]);
+  assert.deepEqual(problems(await addItem(t, 1, { question: "A?", answer: "B.", extra: "x" })), ["Something in this change doesn't fit. Send to a person."]);
+  assert.deepEqual(problems(await addItem(t, 1, null)), ["Something in this change doesn't fit. Send to a person."]);
   assert.deepEqual(problems(await addItem(t, 2, { title: "Cakes", body: "Made to order." })), ["Every item here has a photo. Choose one for this item."]);
   assert.deepEqual(problems(await addItem(t, 2, { title: "Cakes", body: "Made to order.", image: { src: "upload:abcd1234", alt: "photo" } })), ["Say what the photo shows in a few words, like 'A baker shaping loaves'."]);
   const s = await state(t);
@@ -119,11 +117,11 @@ test("without content an added item is still a copy of the last one, and a full 
 
 test("each list says what a new item holds and whether it needs a photo", async () => {
   const s = await state(make());
-  const [faq, services] = s.lists ?? [];
+  const [faq, services] = (s.lists ?? []).filter((list) => !list.row);
   assert.equal(faq.needsPhoto, false);
   assert.deepEqual(faq.fields, [
-    { name: "question", word: "Question", kind: "text", max: 140, required: true },
-    { name: "answer", word: "Answer", kind: "text", max: 900, required: true },
+    { name: "question", word: "Question", kind: "text", max: 140, format: ["bold", "italic"], required: true },
+    { name: "answer", word: "Answer", kind: "text", max: 900, format: ["bold", "italic", "link", "list", "newline"], required: true },
   ]);
   assert.equal(services.needsPhoto, true);
   assert.deepEqual(services.fields.map((field) => [field.name, field.kind]), [["title", "text"], ["body", "text"], ["image", "image"]]);
@@ -310,20 +308,17 @@ test("a published review's words and name need the owner's tick; its role does n
   }
 });
 
-test("the AI is never offered a day", async () => {
+test("the demo's ask is never offered a day", async () => {
   const s = await state(make());
   const blocks = s.page?.blocks ?? [];
   const prompt = buildPrompt({ ask: "Move the last day", path: "/help", block: null, blocks, draftEdits: [], voice: null });
   assert.equal(prompt.fields.some((field) => field.pointer.endsWith("/endsOn")), false);
   assert.equal(prompt.fields.some((field) => field.pointer === "/blocks/3/content/heading"), true);
-  const plan = buildPlanContext({ pages: [{ path: "/help", name: "Help", isNew: false, blocks, layout: s.layout ?? null, lists: s.lists ?? [] }], draftEdits: [], uploads: null }, [], "/help");
-  assert.equal([...plan.fields.values()].some((field) => field.pointer.endsWith("/endsOn")), false);
-  assert.equal(plan.outline.includes("2026-12-26"), false);
 });
 
 // ---- Reviews, behind their switch ----
 
-const OFF = "New reviews need the client's written OK first. Send this to Huston Logic.";
+const OFF = "New reviews need the client's written OK first. Send to a person.";
 const review = { quote: "The best rye in town.", name: "Jo Park", role: "Regular since 2019" };
 
 test("with the reviews switch off a review is refused as before, ticked or not", async () => {
@@ -358,13 +353,12 @@ test("with the switch on a review needs the tick, then goes live like any item",
 });
 
 test("a plan never adds a review, whatever the switch says", async () => {
-  const none = { field: null, text: null, upload: null, section: null, after: null, to: null, type: null, variant: null, list: null, item: null, name: null, title: null, description: null, menu: null, kind: null, start: null, place: null, role: null, url: null, body: null };
   const r: OwnerRig = await makeOwnerRig({ ...seedFiles(), ...files() }, { ai: {}, site: { reviews: true } });
   const headers = { "Cf-Access-Jwt-Assertion": await accessToken(), "content-type": "application/json", origin: RIG_SITE };
   const post = async (path: string, body: unknown) => (await (await r.handle(new Request(`${RIG_SITE}/owner/edit/${path}`, { method: "POST", headers, body: JSON.stringify(body) }))).json()) as { outcome?: string; problems?: string[] };
   const said = await post("ask", { page: "/", block: null, ask: "Make over the home page for me." });
   assert.equal(said.outcome, "say-back", JSON.stringify(said));
-  r.queue.push(() => toolReply(PLAN_TOOL, { steps: [{ ...none, action: "add_doc", page: null, kind: "testimonials", name: "A fan", role: "Regular", text: "Great" }, { ...none, quote: "Great", action: "add_doc", page: null, kind: "testimonials", name: "A fan" }], left_out: [] }));
+  r.queue.push(() => toolsReply([callOf.doc({ kind: "testimonials", name: "A fan", role: "Regular", description: "Great" }), ["add_doc", { ...callOf.doc({ kind: "testimonials", name: "A fan" })[1], quote: "Great" }]]));
   const built = await post("ask/build", {});
   assert.equal(built.outcome, "refused", JSON.stringify(built));
   assert.equal(built.problems?.length, 2);

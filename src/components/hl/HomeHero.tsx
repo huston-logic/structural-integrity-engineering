@@ -10,10 +10,12 @@ type Copy = { src: string; width: number; height: number };
 type HomeHeroProps = {
   title: string;
   intro: string;
-  action: { label: string; href: string; style?: ActionStyle };
+  action?: { label: string; href: string; style?: ActionStyle };
   photo: Copy & { alt: string };
   /** The same photo at 1200px, offered to phones through srcset. */
   small?: Copy;
+  /** The phone copy of an uploaded photo (at most 800px wide), shown on phones. */
+  uploadedCopy?: Copy;
   /** The same photo at 800px, for phone screens under 2x density. */
   phone?: Copy;
   /** H1 on the home page itself; H2 where the block is shown as an example. */
@@ -27,7 +29,7 @@ type HomeHeroProps = {
  * The home first screen (docs/STYLE-GUIDE.md §5): the centered headline, the line under it and Request a quote in the
  * photo's sky, over the dusk home (no line drawing: line work never sits on a photo). Layout and crop live in hl.css (`hl-hero*`).
  */
-export function HomeHero({ title, intro, action, photo, small, phone, headingLevel = "h1", headingId, labelId }: HomeHeroProps) {
+export function HomeHero({ title, intro, action, photo, small, uploadedCopy, phone, headingLevel = "h1", headingId, labelId }: HomeHeroProps) {
   const Heading = headingLevel;
   // Images are unoptimized (static export), so next/image makes no srcset. Phone screens under 2x density get the 800px
   // copy (the LCP image there: about 63 KB); sharper phone screens choose between the 1200px copy and the full 2000px
@@ -43,12 +45,13 @@ export function HomeHero({ title, intro, action, photo, small, phone, headingLev
           <p className="max-w-em-34 text-mist" {...field("/intro")}>
             <Text>{intro}</Text>
           </p>
-          <ActionLink action={action} fallback="button" mark={field("/action/label")} />
+          {action ? <ActionLink action={action} fallback="button" mark={field("/action/label")} /> : null}
         </Container>
       </div>
       <div className="hl-hero-stage">
         <div className="hl-hero-media" {...field("/photo")}>
           <picture>
+            {uploadedCopy ? <source media="(max-width: 767px)" srcSet={uploadedCopy.src} width={uploadedCopy.width} height={uploadedCopy.height} /> : null}
             {phone ? <source media="(max-width: 899px) and (max-resolution: 1.99dppx)" srcSet={phone.src} /> : null}
             {small ? <source srcSet={`${small.src} ${small.width}w, ${photo.src} ${photo.width}w`} sizes={sizes} /> : null}
             <Image

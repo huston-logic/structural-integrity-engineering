@@ -2,10 +2,12 @@ import Image from "next/image";
 import { Text } from "@/components/ui/Text";
 import { field } from "@/edit-mode/markers";
 import { Container } from "./Container";
+import { buttonsUnder, type RowButtons } from "./ButtonRow";
 
 type Copy = { src: string; width: number; height: number };
 
 type PhotoHeroProps = {
+  buttons?: RowButtons;
   title: string;
   intro: string;
   photo: Copy & { alt: string };
@@ -16,7 +18,7 @@ type PhotoHeroProps = {
 };
 
 /** A page top with the text on the left and a photo on the right (docs/STYLE-GUIDE.md §5). No drawing: line work never sits on a photo. */
-export function PhotoHero({ title, intro, photo, small, headingLevel = "h1" }: PhotoHeroProps) {
+export function PhotoHero({ buttons, title, intro, photo, small, headingLevel = "h1" }: PhotoHeroProps) {
   const Heading = headingLevel;
   return (
     <section className="bg-dusk pb-20 pt-16 md:pb-26 md:pt-24">
@@ -25,9 +27,9 @@ export function PhotoHero({ title, intro, photo, small, headingLevel = "h1" }: P
           <Heading className="max-w-em-12 text-title" {...field("/title")}>
             <Text>{title}</Text>
           </Heading>
-          <p className="mt-6 max-w-em-34 text-mist" {...field("/intro")}>
+          {buttonsUnder(<p className="mt-6 max-w-em-34 text-mist" {...field("/intro")}>
             <Text>{intro}</Text>
-          </p>
+          </p>, buttons)}
         </div>
         <div {...field("/photo")}>
           <picture>

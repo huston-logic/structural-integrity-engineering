@@ -361,7 +361,7 @@ The business details every page can show: name, phone, email, address, hours and
 
 ### Brand
 
-On this site the colors, fonts and logo are set by Huston Logic, so they cannot be changed here. Ask Huston Logic.
+On this site the colors, fonts and logo are set by Huston Logic, so they cannot be changed here. Huston Logic can change them for you.
 
 ### Notice (`src/content/notice.json`)
 
@@ -403,6 +403,8 @@ The top of a page: a small line above, the page headline, a short introduction a
 
 **Where it can go:** first on the page, once.
 
+**Buttons of its own:** up to 1, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Left-aligned, with a soft glow in the top-right corner.
@@ -415,6 +417,8 @@ The top of a page: a small line above, the page headline, a short introduction a
 | `title` | Headline. The page's one main heading. | yes | up to 90 characters |
 | `intro` | Introduction | no | up to 320 characters |
 | `action` | Button | no | button words up to 40 characters, a link, and optionally its look (button or link) |
+| `buttons` | Buttons | no | 0 to 1 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. The first block is the first paint, so it shows at once and never waits on motion.
 
@@ -438,6 +442,8 @@ A heading and a set of short ideas, each with a title and a few lines of text, a
 
 **Where it can go:** anywhere, up to 3 times.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `two-column` (default): The ideas sit in two columns (one column on phones), with soft dividers.
@@ -452,6 +458,8 @@ A heading and a set of short ideas, each with a title and a few lines of text, a
 | `items[].title` | Title | yes | up to 70 characters |
 | `items[].body` | Text | yes | up to 280 characters |
 | `items[].image` | Photo. Cropped to a 3 by 2 shape. Give every idea a photo, or none. | no | a picture under /images/ with real alt text, shape 3:2 |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -483,6 +491,8 @@ A heading with a few paragraphs under it. Good for a story, a background or a lo
 
 **Where it can go:** anywhere, up to 4 times; it sits close under the hero.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Paragraphs in a comfortable reading width.
@@ -494,6 +504,8 @@ A heading with a few paragraphs under it. Good for a story, a background or a lo
 | `heading` | Heading | yes | up to 90 characters |
 | `paragraphs` | Paragraphs | yes | 1 to 8 items |
 | `paragraphs[].text` | Paragraph | yes | up to 900 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -519,6 +531,8 @@ A heading and a list of questions that open to show their answers.
 
 **Where it can go:** anywhere, once.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Questions open and close one by one; works without JavaScript.
@@ -531,6 +545,8 @@ A heading and a list of questions that open to show their answers.
 | `items` | Questions | yes | 1 to 12 items |
 | `items[].question` | Question | yes | up to 140 characters |
 | `items[].answer` | Answer | yes | up to 900 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -558,6 +574,8 @@ The last block on a page: a heading, a line of text and one button that says wha
 
 **Where it can go:** last on the page, once.
 
+**Buttons of its own:** up to 1, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Left-aligned, with a soft glow that blends it into the page.
@@ -570,6 +588,8 @@ The last block on a page: a heading, a line of text and one button that says wha
 | `body` | Text | no | up to 280 characters |
 | `action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 | `note` | Small note under the button | no | up to 160 characters |
+| `buttons` | Buttons | no | 0 to 1 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -594,6 +614,8 @@ A booking column next to the site's contact form. The form itself is wired to th
 **Where it can go:** anywhere, once; it sits close under the hero.
 
 **Fixed anchor:** `#book` (links can point to it; it cannot be changed).
+
+**Buttons of its own:** none. Its form and booking button are the action; another button would compete with them.
 
 **Variants** (set with `variant`; the first is used when it is left out):
 
@@ -627,6 +649,8 @@ One of the site's forms (a quote request, a download sign-up) in a panel, with a
 
 **Where it can go:** anywhere, once.
 
+**Buttons of its own:** none. The form's own send button is the action; another button would compete with it.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `stacked` (default): The heading and intro above the form panel, in one centred column.
@@ -658,6 +682,8 @@ A heading and a short numbered list that says what happens, step by step. It can
 
 **Where it can go:** anywhere, up to 2 times.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Numbers in green on the left, text in a comfortable reading width.
@@ -671,6 +697,8 @@ A heading and a short numbered list that says what happens, step by step. It can
 | `steps[].lead` | Bold opening words | yes | up to 80 characters |
 | `steps[].body` | Text | yes | up to 400 characters |
 | `emailLabel` | Words before the email address. When given, the line shows the site's email address after these words. | no | up to 80 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -688,6 +716,14 @@ A heading and a short numbered list that says what happens, step by step. It can
       "lead": "The second step.",
       "body": "A sentence that describes the second step."
     }
+  ],
+  "buttons": [
+    {
+      "action": {
+        "label": "Ask about the first step",
+        "href": "/contact-us"
+      }
+    }
   ]
 }
 ```
@@ -697,6 +733,8 @@ A heading and a short numbered list that says what happens, step by step. It can
 A run of titled sections for a policy or terms page, with an optional line at the end such as a last-updated date.
 
 **Where it can go:** anywhere, once; it sits close under the hero.
+
+**Buttons of its own:** none. Policy text is read, not acted on; a button would distract from it.
 
 **Variants** (set with `variant`; the first is used when it is left out):
 
@@ -739,6 +777,8 @@ One video from YouTube or Vimeo, with a title and a short caption. It plays on t
 
 **Needs JavaScript:** The play button swaps in the player only when it is pressed, so nothing loads from YouTube or Vimeo before that.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `wide` (default): As wide as the page column.
@@ -752,6 +792,8 @@ One video from YouTube or Vimeo, with a title and a short caption. It plays on t
 | `title` | Title | yes | up to 80 characters |
 | `caption` | Caption | no | up to 200 characters |
 | `poster` | Cover picture. Shown before play. Without one the video shows a plain dark panel. | no | a picture under /images/ with real alt text, shape 16:9 |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -773,6 +815,8 @@ Two to six videos from YouTube or Vimeo side by side, each with a title and a sh
 
 **Needs JavaScript:** The play button swaps in the player only when it is pressed, so nothing loads from YouTube or Vimeo before that.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `two-column` (default): The videos sit in two columns (one column on phones).
@@ -788,6 +832,8 @@ Two to six videos from YouTube or Vimeo side by side, each with a title and a sh
 | `videos[].title` | Title | yes | up to 80 characters |
 | `videos[].caption` | Caption | no | up to 200 characters |
 | `videos[].poster` | Cover picture | no | a picture under /images/ with real alt text, shape 16:9 |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -822,6 +868,8 @@ One photo beside a heading, a few paragraphs and an optional button. Good for an
 
 **Where it can go:** anywhere, up to 4 times.
 
+**Buttons of its own:** up to 1, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `photo-start` (default): The photo sits on the left on wide screens, the text on the right. On phones the photo is above the text.
@@ -836,6 +884,8 @@ One photo beside a heading, a few paragraphs and an optional button. Good for an
 | `paragraphs` | Paragraphs | yes | 1 to 4 items |
 | `paragraphs[].text` | Paragraph | yes | up to 600 characters |
 | `action` | Button | no | button words up to 40 characters, a link, and optionally its look (button or link) |
+| `buttons` | Buttons | no | 0 to 1 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -869,6 +919,8 @@ Two to twelve photos in a grid, each with an optional caption. The photos do not
 
 **Where it can go:** anywhere, up to 2 times.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `three-column` (default): The photos sit three across on wide screens and two across on tablets and phones.
@@ -883,6 +935,8 @@ Two to twelve photos in a grid, each with an optional caption. The photos do not
 | `photos` | Photos | yes | 2 to 12 items |
 | `photos[].image` | Photo. Cropped to a 3 by 2 shape. | yes | a picture under /images/ with real alt text, shape 3:2 |
 | `photos[].caption` | Caption | no | up to 140 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -943,6 +997,8 @@ The newest blog posts, with a heading and an optional link to all of them. It up
 
 **Where it can go:** anywhere, once.
 
+**Buttons of its own:** up to 1, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `cards` (default): Each post is a card with its photo on top (a tinted panel with the date when it has no photo), then the date, title and summary.
@@ -956,6 +1012,8 @@ The newest blog posts, with a heading and an optional link to all of them. It up
 | `intro` | Introduction | no | up to 200 characters |
 | `count` | How many posts. From 1 to 6. Three when left empty. | no | a whole number from 1 to 6 |
 | `action` | Link to all posts | no | button words up to 40 characters, a link, and optionally its look (button or link) |
+| `buttons` | Buttons | no | 0 to 1 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -978,6 +1036,8 @@ The newest blog posts, with a heading and an optional link to all of them. It up
 The list of every blog post, newest first, ten to a page, with links to newer and older pages. It belongs on the blog page only, once.
 
 **Where it can go:** anywhere, once; it sits close under the hero.
+
+**Buttons of its own:** none. A paged list of posts is read through; each post is its own link.
 
 **Variants** (set with `variant`; the first is used when it is left out):
 
@@ -1006,6 +1066,8 @@ A heading and the business's address, phone, email and opening hours, read from 
 
 **Where it can go:** anywhere, once.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `columns` (default): Address, contact and hours side by side on wide screens, stacked on phones.
@@ -1016,6 +1078,8 @@ A heading and the business's address, phone, email and opening hours, read from 
 | Field | What it is | Required | Limits |
 | --- | --- | --- | --- |
 | `heading` | Heading | yes | up to 90 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -1035,6 +1099,8 @@ The newest videos from your Videos collection, side by side, each with its title
 
 **Needs JavaScript:** The play button swaps in the player only when it is pressed, so nothing loads from YouTube or Vimeo before that.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `two-column` (default): The videos sit in two columns (one column on phones).
@@ -1047,6 +1113,8 @@ The newest videos from your Videos collection, side by side, each with its title
 | `heading` | Heading. Names the group of videos for everyone, including screen reader users. | yes | up to 90 characters |
 | `intro` | Intro | no | up to 240 characters |
 | `count` | How many. The newest this many videos are shown. Twelve when left empty. | no | a whole number from 1 to 24 |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -1068,6 +1136,8 @@ The newest episodes from your Podcast episodes collection, each with its date an
 
 **Needs JavaScript:** The play button swaps in the Spotify or Apple Podcasts player only when it is pressed, so nothing loads from them before that.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `list` (default): One row per episode with its player beside the text on wide screens (below it on phones).
@@ -1080,6 +1150,8 @@ The newest episodes from your Podcast episodes collection, each with its date an
 | `heading` | Heading. Names the list of episodes for everyone, including screen reader users. | yes | up to 90 characters |
 | `intro` | Intro | no | up to 240 characters |
 | `count` | How many. The newest this many episodes are shown. Ten when left empty. | no | a whole number from 1 to 24 |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -1099,6 +1171,8 @@ Quotes from named clients, taken from your Testimonials collection in the order 
 
 **Where it can go:** anywhere, up to 2 times.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `grid` (default): The quotes sit in cards, two across on tablets and three across on wide screens (one column on phones).
@@ -1110,6 +1184,8 @@ Quotes from named clients, taken from your Testimonials collection in the order 
 | --- | --- | --- | --- |
 | `heading` | Heading | yes | up to 90 characters |
 | `count` | How many. The first this many quotes are shown. All of them (up to twelve) when left empty. | no | a whole number from 1 to 12 |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -1128,6 +1204,8 @@ The people from your Team collection, in the order you set there, with a photo, 
 
 **Where it can go:** anywhere, once.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `grid` (default): A card per person with a tall photo (a tinted panel with their initials when there is no photo), name, role and bio.
@@ -1139,6 +1217,8 @@ The people from your Team collection, in the order you set there, with a photo, 
 | --- | --- | --- | --- |
 | `heading` | Heading | yes | up to 90 characters |
 | `intro` | Intro | no | up to 240 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -1158,6 +1238,8 @@ Every piece in your catalog as a card with its photo, name and price estimate, w
 **Where it can go:** anywhere, once.
 
 **Needs JavaScript:** The filter bar, the count, the empty state and Show more need JavaScript; they show and hide the cards the server already drew, so the whole catalog still lists without it.
+
+**Buttons of its own:** none. Each card is its own link, and the filters and Show more sit there already.
 
 **Variants** (set with `variant`; the first is used when it is left out):
 
@@ -1189,6 +1271,8 @@ A panel where the visitor picks a piece, chooses its options, sees the price est
 **Where it can go:** anywhere, once.
 
 **Needs JavaScript:** The options, the changing estimate and the quote form need JavaScript. Without it the panel shows the contact route.
+
+**Buttons of its own:** none. The quote form's own button is the action; another would compete with it.
 
 **Variants** (set with `variant`; the first is used when it is left out):
 
@@ -1223,6 +1307,8 @@ Sells gift cards: the visitor chooses one of the amounts you list (or an amount 
 
 **Needs JavaScript:** Choosing an amount, the form checks and the payment all need JavaScript. Without it the panel says so and gives the contact route.
 
+**Buttons of its own:** none. The buy button is the action; another button would compete with it.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `panel` (default): One centred column: the heading and introduction above the form panel, the redeem wording and terms below it.
@@ -1254,6 +1340,8 @@ Lets a visitor book a time: they choose one of your services, say how many peopl
 
 **Needs JavaScript:** Choosing a service, the times and the booking itself all need JavaScript. Without it the block lists the services and says how to get in touch.
 
+**Buttons of its own:** none. The booking panel's own button is the action; another would compete with it.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `panel` (default): One centred column: the heading and introduction above the booking panel, with the policy and the way to get in touch inside it.
@@ -1283,6 +1371,8 @@ The upcoming events from your Events collection, soonest first, each with its da
 
 **Where it can go:** anywhere, once.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `list` (default): One row per event, divided by soft lines, with its day and time above its name, place and description.
@@ -1295,6 +1385,8 @@ The upcoming events from your Events collection, soonest first, each with its da
 | `heading` | Heading. Names the list of events for everyone, including screen reader users. | yes | up to 90 characters |
 | `intro` | Intro | no | up to 240 characters |
 | `emptyText` | Text while there are no events. Shown when no event is coming up. | yes | up to 160 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -1314,6 +1406,8 @@ An offer with a last day: a small line, a headline, a line of text and an option
 
 **Where it can go:** anywhere, up to 2 times.
 
+**Buttons of its own:** up to 1, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `panel` (default): The offer sits on a tinted panel across the column. On wide screens the button is on the right; on phones it is under the text.
@@ -1328,6 +1422,8 @@ An offer with a last day: a small line, a headline, a line of text and an option
 | `body` | Paragraph | no | up to 240 characters |
 | `action` | Button | no | button words up to 32 characters, a link, and optionally its look (button or link) |
 | `endsOn` | Last day. The last day the offer shows. Leave empty for an offer with no end. | no | a date, YYYY-MM-DD |
+| `buttons` | Buttons | no | 0 to 1 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -1351,6 +1447,8 @@ Pairs of photos that show a change: one before, one after, with a short line und
 
 **Where it can go:** anywhere, up to 2 times.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `side-by-side` (default): The two photos of a pair sit beside each other on every screen.
@@ -1368,6 +1466,8 @@ Pairs of photos that show a change: one before, one after, with a short line und
 | `pairs[].before` | Photo before. Cropped to a 4 by 3 shape, the same as the photo after. | yes | a picture under /images/ with real alt text, shape 4:3 |
 | `pairs[].after` | Photo after. Cropped to a 4 by 3 shape, the same as the photo before. | yes | a picture under /images/ with real alt text, shape 4:3 |
 | `pairs[].caption` | Caption | no | up to 140 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -1402,6 +1502,14 @@ Pairs of photos that show a change: one before, one after, with a short line und
       },
       "caption": "A short line that says what changed in the second pair."
     }
+  ],
+  "buttons": [
+    {
+      "action": {
+        "label": "Book a time to talk it over",
+        "href": "@booking"
+      }
+    }
   ]
 }
 ```
@@ -1411,6 +1519,8 @@ Pairs of photos that show a change: one before, one after, with a short line und
 Open jobs: a headline, a line of text, a list of jobs with a title and a line each, and one button. Hide the section when nothing is open.
 
 **Where it can go:** anywhere, once.
+
+**Buttons of its own:** up to 1, in `buttons`, under the section's words or beside its own button. Leave it out for none.
 
 **Variants** (set with `variant`; the first is used when it is left out):
 
@@ -1427,6 +1537,8 @@ Open jobs: a headline, a line of text, a list of jobs with a title and a line ea
 | `jobs[].title` | Name | yes | up to 80 characters |
 | `jobs[].detail` | Line under the name | no | up to 200 characters |
 | `action` | Button | no | button words up to 32 characters, a link, and optionally its look (button or link) |
+| `buttons` | Buttons | no | 0 to 1 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -1459,6 +1571,8 @@ A heading and a list of things with a price each, such as services, a menu or a 
 
 **Where it can go:** anywhere, up to 4 times.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `list` (default): One column of rows: the name and its line on the left, the price on the right, with soft dividers. On wide screens the headline sits beside the rows.
@@ -1475,6 +1589,8 @@ A heading and a list of things with a price each, such as services, a menu or a 
 | `items[].detail` | Line under the name | no | up to 140 characters |
 | `items[].price` | Price | yes | up to 24 characters |
 | `note` | Line at the end | no | up to 160 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** Rises gently into place as it scrolls into view (it shows at once for visitors who prefer reduced motion).
 
@@ -1515,6 +1631,8 @@ The home page's first screen: a centered headline, a line under it and a button,
 
 **Where it can go:** first on the page, once. This is one of this site's own blocks.
 
+**Buttons of its own:** none. The photo is cropped around one button in its sky.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Centered text over the photo's sky.
@@ -1525,8 +1643,8 @@ The home page's first screen: a centered headline, a line under it and a button,
 | --- | --- | --- | --- |
 | `title` | Headline. The page's one main heading. | yes | up to 60 characters |
 | `intro` | Line under the headline | yes | up to 200 characters |
-| `action` | Button | yes | button words up to 30 characters, a link, and optionally its look (button or link) |
-| `photo` | Photo. The dusk house photo. The layout is cropped for this picture, so keep it. | yes | a picture under /images/ with real alt text, shape 4:5 |
+| `action` | Button | no | button words up to 30 characters, a link, and optionally its look (button or link) |
+| `photo` | Photo. The dusk house photo. The layout is cropped for this picture, so keep it. | yes | a picture under /images/ with real alt text, shape 4:5; an uploaded one also gets a copy for phones |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1553,6 +1671,8 @@ A page top with the headline and a line on the left and a photo on the right.
 
 **Where it can go:** first on the page, once. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Text and photo side by side from 1024 px wide, stacked on phones.
@@ -1563,7 +1683,9 @@ A page top with the headline and a line on the left and a photo on the right.
 | --- | --- | --- | --- |
 | `title` | Headline. The page's one main heading. | yes | up to 60 characters |
 | `intro` | Line under the headline | yes | up to 200 characters |
-| `photo` | Photo. A 3:2 photo. | yes | a picture under /images/ with real alt text, shape 3:2 |
+| `photo` | Photo. A 3:2 photo. | yes | a picture under /images/ with real alt text, shape 3:2; an uploaded one also gets a copy for phones |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1586,6 +1708,8 @@ The top of a service page: the headline and a line, the overview paragraph, and 
 
 **Where it can go:** first on the page, once. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Phones: headline, photo, overview. From 1024 px wide: text on the left, photo beside it.
@@ -1597,7 +1721,9 @@ The top of a service page: the headline and a line, the overview paragraph, and 
 | `title` | Headline. The page's one main heading. | yes | up to 50 characters |
 | `intro` | Line under the headline | yes | up to 200 characters |
 | `overview` | Overview paragraph | yes | up to 500 characters |
-| `photo` | Hero photo. A 3:2 photo. | yes | a picture under /images/ with real alt text, shape 3:2 |
+| `photo` | Hero photo. A 3:2 photo. | yes | a picture under /images/ with real alt text, shape 3:2; an uploaded one also gets a copy for phones |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1621,6 +1747,8 @@ A plain page top on dusk: the headline and a line, with an amber line drawing be
 
 **Where it can go:** first on the page, once. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Left-aligned text; the drawing sits under it on phones and beside it from 1024 px wide.
@@ -1632,6 +1760,8 @@ A plain page top on dusk: the headline and a line, with an amber line drawing be
 | `title` | Headline. The page's one main heading. | yes | up to 60 characters |
 | `intro` | Line under the headline | no | up to 240 characters |
 | `drawing` | Line drawing. Leave out for a page with no drawing. | no | one of "about" |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1650,6 +1780,8 @@ A plain page top on dusk: the headline and a line, with an amber line drawing be
 The whole contact page: the headline and a line with the direct email and phone, and the six-field form beside them. The form is wired to the site's own settings.
 
 **Where it can go:** first on the page, once. This is one of this site's own blocks.
+
+**Buttons of its own:** none. The form's own send button is the action on this page.
 
 **Variants** (set with `variant`; the first is used when it is left out):
 
@@ -1679,6 +1811,8 @@ A deep band with a heading and a line, then up to six short items in columns, ea
 
 **Where it can go:** anywhere, once. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Four columns from 900 px wide (two on phones); each item rises into view.
@@ -1693,6 +1827,8 @@ A deep band with a heading and a line, then up to six short items in columns, ea
 | `items[].glyph` | Glyph. The amber line picture drawn above the title. | yes | one of "snow", "wind", "seismic", "temperature" |
 | `items[].title` | Title | yes | up to 40 characters |
 | `items[].body` | Text | yes | up to 140 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1733,6 +1869,8 @@ A heading with a line beside it, then up to six cards: a tall photo, a title tha
 
 **Where it can go:** anywhere, once. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Three columns from 900 px wide; the whole card is the link. The photos ease in as they cross the screen.
@@ -1748,6 +1886,8 @@ A heading with a line beside it, then up to six cards: a tall photo, a title tha
 | `items[].body` | Text | yes | up to 220 characters |
 | `items[].href` | Page the card opens | yes | a link (see Page rules) |
 | `items[].photo` | Photo. A 4:5 crop.. | yes | a picture under /images/ with real alt text, shape 4:5 |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1795,6 +1935,8 @@ A deep band with a heading and up to six linked cards, each a photo, a title and
 
 **Where it can go:** anywhere, once. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Three columns from 768 px wide; the photos ease in as they cross the screen.
@@ -1809,6 +1951,8 @@ A deep band with a heading and up to six linked cards, each a photo, a title and
 | `items[].body` | Text | yes | up to 200 characters |
 | `items[].href` | Page the card opens | yes | a link (see Page rules) |
 | `items[].photo` | Photo file. A path under /images/, such as /images/chalet-snow-640.jpg. Decoration beside the title, so it has no alt text.. | yes | up to 120 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1846,6 +1990,8 @@ One deep band: a heading and a grid of short reasons, optionally under big amber
 
 **Where it can go:** anywhere, once. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Figures, if any, in columns from 900 px wide; reasons in two columns with fading dividers, no boxes.
@@ -1862,6 +2008,8 @@ One deep band: a heading and a grid of short reasons, optionally under big amber
 | `items` | Reasons | yes | 2 to 6 items |
 | `items[].title` | Title | yes | up to 40 characters |
 | `items[].body` | Text | yes | up to 200 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1890,6 +2038,8 @@ A heading in a narrow left column with a list of short points beside it, each wi
 
 **Where it can go:** anywhere, up to 3 times. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `dusk` (default): On the page's dusk color.
@@ -1902,6 +2052,8 @@ A heading in a narrow left column with a list of short points beside it, each wi
 | `heading` | Heading | yes | up to 40 characters |
 | `items` | Points | yes | 1 to 10 items |
 | `items[].text` | Point | yes | up to 240 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1930,6 +2082,8 @@ A heading in a narrow left column with one paragraph beside it, on the deeper ba
 
 **Where it can go:** anywhere, up to 2 times. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): A compact deep band; the heading stacks above the paragraph on phones.
@@ -1940,6 +2094,8 @@ A heading in a narrow left column with one paragraph beside it, on the deeper ba
 | --- | --- | --- | --- |
 | `heading` | Heading | yes | up to 40 characters |
 | `body` | Paragraph | yes | up to 700 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -1958,6 +2114,8 @@ A heading and a numbered list of steps in two columns, then a second heading wit
 
 **Where it can go:** anywhere, once. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `dusk` (default): Steps in two columns with fading dividers; the number is amber. On the page's dusk color.
@@ -1974,6 +2132,8 @@ A heading and a numbered list of steps in two columns, then a second heading wit
 | `where` | Closing note under the steps | yes | a group of fields |
 | `where.heading` | Heading | yes | up to 40 characters |
 | `where.body` | Paragraph | yes | up to 320 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -2005,6 +2165,8 @@ A heading in a narrow left column with questions that open to show their answers
 
 **Where it can go:** anywhere, once. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Questions open and close one by one; works without JavaScript.
@@ -2017,6 +2179,8 @@ A heading in a narrow left column with questions that open to show their answers
 | `items` | Questions | yes | 1 to 12 items |
 | `items[].question` | Question | yes | up to 140 characters |
 | `items[].answer` | Answer | yes | up to 500 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -2040,6 +2204,8 @@ A deep band with a heading and a ruled list of the work, each with an optional l
 
 **Where it can go:** anywhere, once. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): The list on the left, the photos staying in view beside it from 1024 px wide.
@@ -2054,6 +2220,8 @@ A deep band with a heading and a ruled list of the work, each with an optional l
 | `items[].body` | Detail. Leave out for a list of names alone; the titles then show larger. | no | up to 200 characters |
 | `photos` | Photos | yes | 1 to 2 items |
 | `photos[].image` | Photo. Two photos are trimmed to 4:5 each; a single photo shows at 4:3.. | yes | a picture under /images/ with real alt text, shape 4:5 |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -2095,6 +2263,8 @@ A heading that links to the full steps, with the first step written out beside i
 
 **Where it can go:** anywhere, once. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): A compact deep band; the heading stacks above the step on phones.
@@ -2107,6 +2277,8 @@ A heading that links to the full steps, with the first step written out beside i
 | `href` | Page the heading opens | yes | a link (see Page rules) |
 | `stepTitle` | Step title | yes | up to 50 characters |
 | `stepBody` | Step text | yes | up to 300 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -2127,6 +2299,8 @@ One large paragraph on a deep band: a single statement of what the practice is.
 
 **Where it can go:** anywhere, once. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Large text in a narrow column.
@@ -2136,6 +2310,8 @@ One large paragraph on a deep band: a single statement of what the practice is.
 | Field | What it is | Required | Limits |
 | --- | --- | --- | --- |
 | `text` | Statement | yes | up to 500 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -2153,6 +2329,8 @@ A portrait photo beside a heading and a paragraph about a person.
 
 **Where it can go:** anywhere, once. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Photo on the left from 1024 px wide, above the text on phones.
@@ -2164,6 +2342,8 @@ A portrait photo beside a heading and a paragraph about a person.
 | `heading` | Heading | yes | up to 60 characters |
 | `body` | Paragraph | yes | up to 600 characters |
 | `photo` | Portrait. Shown whole, not trimmed: a portrait close to 4:5 (the current one is 3:4) keeps the layout.. | yes | a picture under /images/ with real alt text, shape 4:5 |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -2186,6 +2366,8 @@ One deep band: a heading over a wide photo with a line of licensing under it, th
 
 **Where it can go:** anywhere, once. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): The photo eases in as it crosses the screen.
@@ -2201,6 +2383,8 @@ One deep band: a heading over a wide photo with a line of licensing under it, th
 | `mission` | Mission | yes | a group of fields |
 | `mission.heading` | Heading | yes | up to 40 characters |
 | `mission.body` | Paragraph | yes | up to 300 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -2229,6 +2413,8 @@ Plain headed sections of text in a narrow reading column, then a closing line su
 
 **Where it can go:** anywhere, once. This is one of this site's own blocks.
 
+**Buttons of its own:** up to 2, in `buttons`, under the section's words or beside its own button. Leave it out for none.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): One column, about 64 characters wide.
@@ -2241,6 +2427,8 @@ Plain headed sections of text in a narrow reading column, then a closing line su
 | `sections[].heading` | Heading | yes | up to 60 characters |
 | `sections[].body` | Text | yes | up to 900 characters |
 | `footnote` | Closing line | no | up to 120 characters |
+| `buttons` | Buttons | no | 0 to 2 items |
+| `buttons[].action` | Button | yes | button words up to 40 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 
@@ -2268,6 +2456,8 @@ The band that ends a page: a centered headline, a line, the Request a quote butt
 
 **Where it can go:** last on the page, once. This is one of this site's own blocks.
 
+**Buttons of its own:** none. It already has a button, a phone number and an email together.
+
 **Variants** (set with `variant`; the first is used when it is left out):
 
 - `default` (default): Centered on dusk. The photo behind it, if any, is set in src/content/shared.ts.
@@ -2278,7 +2468,7 @@ The band that ends a page: a centered headline, a line, the Request a quote butt
 | --- | --- | --- | --- |
 | `heading` | Heading | yes | up to 60 characters |
 | `body` | Line under the heading | yes | up to 160 characters |
-| `action` | Button | yes | button words up to 30 characters, a link, and optionally its look (button or link) |
+| `action` | Button | no | button words up to 30 characters, a link, and optionally its look (button or link) |
 
 **Motion:** No entrance motion. This site's sections reveal themselves with CSS (reveal and reveal-zoom in hl.css), so a second entrance would double it.
 

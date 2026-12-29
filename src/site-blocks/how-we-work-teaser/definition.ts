@@ -6,6 +6,7 @@ export const howWeWorkTeaserDefinition = defineBlock({
   title: "How we work, short",
   description: "A heading that links to the full steps, with the first step written out beside it.",
   source: "site",
+  buttons: "row",
   fields: {
     heading: { kind: "text", label: "Heading (a link)", max: 40 },
     href: { kind: "link", label: "Page the heading opens" },

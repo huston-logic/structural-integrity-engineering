@@ -6,6 +6,7 @@ export const contactHeroFormDefinition = defineBlock({
   title: "Contact page",
   description: "The whole contact page: the headline and a line with the direct email and phone, and the six-field form beside them. The form is wired to the site's own settings.",
   source: "site",
+  buttons: { none: "The form's own send button is the action on this page." },
   fields: {
     title: { kind: "text", label: "Headline", max: 40, help: "The page's one main heading." },
     intro: { kind: "text", label: "Line under the headline", max: 240 },

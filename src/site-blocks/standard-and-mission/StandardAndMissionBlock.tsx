@@ -6,5 +6,5 @@ import type { standardAndMissionDefinition } from "./definition";
 
 export function StandardAndMissionBlock({ content, headingId, labelId }: BlockProps<ContentOf<typeof standardAndMissionDefinition.fields>>) {
   const standard = { heading: content.standard.heading, line: content.standard.line, photo: photoWithAlt(content.standard.photo) };
-  return <StandardAndMission standard={standard} mission={content.mission} headingId={headingId} labelId={labelId} />;
+  return <StandardAndMission buttons={content.buttons} standard={standard} mission={content.mission} headingId={headingId} labelId={labelId} />;
 }

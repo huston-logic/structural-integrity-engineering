@@ -7,7 +7,7 @@ import type { serviceHeroDefinition } from "./definition";
 export function ServiceHeroBlock({ content, primary }: BlockProps<ContentOf<typeof serviceHeroDefinition.fields>>) {
   const { width, height, small } = photoFile(content.photo.src);
   return (
-    <ServiceHero
+    <ServiceHero buttons={content.buttons}
       title={content.title}
       intro={content.intro}
       overview={content.overview}

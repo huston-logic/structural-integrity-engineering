@@ -15,7 +15,7 @@ To add one:
    sections the same heading, so the second is not a second region with the same name (`src/blocks/sequence.test.ts` checks this).
 4. Add the definition to the list in `definitions.ts` and the component to the list in `components.tsx`.
 
-It then appears in the block catalog and on the `/blocks` showcase. `npm run check:content` and `npm run check:design`
+It then appears in the block catalog and on the `/blocks` showcase (with a row of buttons, on `/blocks/rows` too). `npm run check:content` and `npm run check:design`
 must pass for it like any library block.
 
 ## Photos in your own sections
@@ -32,7 +32,30 @@ Two ways to show a photo, and which to use:
 
 For smaller copies (a phone-sized file, say), list them in `src/site-blocks/photos.ts` (site-owned, ships empty): key the
 photo's address, give each copy its `src`, `width` and `height`, and `photoFile` returns them as `small` and `phone`. A
-photo with no entry has none, so use the photo itself.
+photo with no entry has none, so use the photo itself; only an uploaded photo may have a phone copy without an entry (below).
+
+**A photo that can open a page on a phone.** When your section can be the first thing on a page and draws its photo large, ask for
+a phone copy. Without one, a phone downloads the whole upload (up to 450 KB) before it shows, and the `lighthouse` check can stop the
+owner's publish. Two steps:
+
+1. In `definition.ts`, set `phoneCopy: true` on that image field. An upload published into it then brings a copy at most 800 pixels wide
+   (`/images/uploads/<id>-small.webp`), and `photoFile` returns it as `small`. Only an image field takes the flag, and only where it is
+   needed: each such photo counts as two of the 12 files one publish carries.
+2. Serve it to phones:
+
+```tsx
+const { width, height, small } = photoFile(content.photo.src);
+
+<picture>
+  {small && <source media="(max-width: 767px)" srcSet={small.src} width={small.width} height={small.height} />}
+  <Image src={content.photo.src} alt={content.photo.alt} width={width} height={height} loading="eager" fetchPriority="high" />
+</picture>;
+```
+
+`small` may be missing (a photo that is small already, or one published before there were copies), so always keep the `{small && ...}`. Put the edit
+mark on the element around the `<picture>`: when the owner swaps the photo, the editor sets every `<source>` in it aside. A client
+component cannot call `photoFile`; its server parent passes `small` down. If you ever replace an uploaded `<id>.webp` by hand, replace
+or delete its `<id>-small.webp` too: a copy of another shape is left out, but one of the same shape would still show the old picture.
 
 Every photo drawn with `photoFile` still needs real alt text. It comes from the page file or item (the block's image field
 holds it), never from text written inline in JSX; use `alt=""` only when the photo is purely decorative.
@@ -89,8 +112,24 @@ up or down and hide one, with no AI, and the block needs nothing more than to ma
 `field(\`/items/${index}/title\`)`. The renderer leaves out an entry the owner hid (`hidden: true`) before the component gets its
 content, so the component never sees it; the editor maps places on the page back to the file with the build's `data-hl-hid`.
 A list taken from a collection (posts, team, testimonials) is not this: its items are documents. `npm run build` and then
-`npm run report:lists` lists every block (and every repeat in the `/blocks` showcase whose marks carry no list index) that breaks
+`npm run report:lists` lists every block (and every repeat on `/blocks` and `/blocks/rows` whose marks carry no list index) that breaks
 the rule. It is a report, not a gate; the template's own blocks come out clean.
+
+## A row of buttons
+
+The owner can add buttons under the words of a section that says it takes them. In the definition write `buttons: "row"` (or
+`buttons: { none: "why not" }`, 20 characters or more, when your section should not have any). `"row"` adds an optional list
+field, `buttons`, of at most two, or one where the section already has an `action` field, so no section shows more than two.
+In the component, wrap the section's last element with `buttonsUnder` from `@/components/hl/ButtonRow`:
+
+```tsx
+{buttonsUnder(<ul>...</ul>, content.buttons)}
+```
+
+It hands back that element untouched when there are no buttons, so put it on an element inside the text column, not after the
+section. A section with its own button wraps that button with `buttonsBeside(<ActionLink ... />, content.buttons)` instead.
+The row marks each button's words itself. `npm run report:buttons` lists your sections that say neither; it is a report, not
+a gate.
 
 ## Say which jobs your section answers
 

@@ -14,9 +14,11 @@ import type { AssetsLike, Editor, Owner, ToolResult } from "../types.ts";
 import { ASK_LIMITS, ASK_MARKER, TIDY_TOO_LONG, type AskBoot } from "./ask/contract.ts";
 import type { AskService } from "./ask/service.ts";
 import { ASK_SCRIPT } from "./ask-script.ts";
+import { BIG_BUILD_SCRIPT } from "./layers/big-build.ts";
 import { createNudges, type NudgeDesk } from "./nudges.ts";
 import { postLooks } from "./looks.ts";
 import { postRequest } from "./request.ts";
+import type { RequestNotify } from "../request-email.ts";
 import { EDIT_SCRIPT } from "./script.ts";
 
 export interface EditRouteContext {
@@ -29,6 +31,8 @@ export interface EditRouteContext {
   assets?: AssetsLike;
   /** EDITOR_KV: counts the day's requests to Huston Logic. Without it the request route is a 404. */
   kv?: KVNamespace;
+  /** Emails a request to Huston Logic and a copy to the owner (request-email.ts); absent where no email is ever sent. */
+  notify?: RequestNotify;
   now?: () => Date;
   /** What the link check asks outside addresses with; absent means the runtime's own `fetch`. */
   fetch?: typeof fetch;
@@ -50,7 +54,7 @@ const NOT_FOUND = "There is nothing at this address.";
 /** Exported for the list of taps (tap-keys.ts). */
 export const POSTS: ReadonlySet<string> = new Set(["draft", "revert", "discard", "review", "publish", "undo", "layout", "page", "page/drop", "request", "history", "same", "looks", "closure", "nudge", "catalog/new", "catalog/status", "catalog/check", "catalog/save"]);
 const BIG_ROUTES = new Set(["start", "status", "accept", "drop"]);
-export const ASK_POSTS: ReadonlySet<string> = new Set(["ask", "ask/drop", "ask/send", "ask/suggest", "ask/build", "ask/cancel", "ask/describe", "ask/tidy"]);
+export const ASK_POSTS: ReadonlySet<string> = new Set(["ask", "ask/drop", "ask/send", "ask/suggest", "ask/build", "ask/do", "ask/cancel", "ask/describe", "ask/tidy"]);
 
 /** A same-site path: one leading slash, no "//", no backslash, printable ASCII only, at most 200 characters. */
 export function sameSitePath(value: string | null): string | null {
@@ -150,21 +154,22 @@ async function postAsk(name: string, body: Record<string, unknown>, ask: AskServ
     "ask/describe": () => ask.describe(owner, body),
     "ask/tidy": () => ask.tidy(owner, body),
     "ask/build": () => ask.build(owner, body),
-    "ask/cancel": () => ask.cancel(owner),
+    "ask/do": () => ask.apply(owner, body),
+    "ask/cancel": () => ask.cancel(owner, body),
     "ask/drop": () => ask.drop(owner),
-    "ask/send": () => ask.send(owner, body),
+    "ask/send": () => ask.send(owner, { ...body, page: typeof body.page === "string" ? sameSitePath(body.page) : null }),
   };
   const done = await routes[name]();
   // An ask, a build or a drop changes the draft: the answer carries the new Undo and Redo words (build 9, F1).
-  if (done.status === 200 && (name === "ask" || name === "ask/build" || name === "ask/drop") && isObject(done.body)) return jsonResponse(200, { ...done.body, history: await editor.historyLabels(owner) });
+  if (done.status === 200 && (name === "ask" || name === "ask/build" || name === "ask/do" || name === "ask/drop") && isObject(done.body)) return jsonResponse(200, { ...done.body, history: await editor.historyLabels(owner) });
   return jsonResponse(done.status, done.body);
 }
 
 /** The state answers' `ask` key: only while the box is on, from the draft's own report of its last ask. */
-async function askExtra(ctx: EditRouteContext, result: ToolResult<{ draft: { lastAsk: { count: number } | null } } | null>): Promise<Record<string, unknown>> {
+async function askExtra(ctx: EditRouteContext, owner: Owner, result: ToolResult<{ draft: { lastAsk: { count: number } | null } } | null>): Promise<Record<string, unknown>> {
   const ask = askService(ctx);
   if (!ask || result.isError || !result.data) return {};
-  return { ask: await ask.state(result.data.draft.lastAsk) };
+  return { ask: { ...(await ask.state(result.data.draft.lastAsk)), ...(ask.big ? { build: await ask.big.current(owner) } : {}) } };
 }
 
 /** The routes that change the draft answer with what Undo and Redo would do now, so the bar never shows an old label. */
@@ -184,13 +189,13 @@ async function postRoute(name: string, body: Record<string, unknown>, ctx: EditR
     case "looks":
       return postLooks(body, () => editor.editWords(owner), ctx.fetch);
     case "request":
-      return ctx.kv ? postRequest(body, typeof body.page === "string" ? sameSitePath(body.page) : null, editor, ctx.kv, owner, (ctx.now ?? (() => new Date()))()) : no(404, NOT_FOUND);
+      return ctx.kv ? postRequest(body, typeof body.page === "string" ? sameSitePath(body.page) : null, editor, ctx.kv, owner, (ctx.now ?? (() => new Date()))(), ctx.notify) : no(404, NOT_FOUND);
     case "draft":
       // "Everywhere" (build 10, E1): the same words in several places, saved all or none as one step of history.
       // The post screen's Save (build 12, 7.4): a post's title, summary, photo and body, all or none, as one step of history.
       if (body.pointer === "/body" && isObject(body.post)) return answer(await editor.editSavePost(owner, { page: body.page, title: body.post.title, description: body.post.description, image: body.post.image, body: body.value }));
       if (body.targets !== undefined) return answer(await editor.editSaveGroup(owner, { targets: body.targets, value: body.value, was: body.was }));
-      return answer(await editor.editSave(owner, { page: body.page, pointer: body.pointer, value: body.value, ...("end" in body ? { end: body.end } : {}), consent: body.consent, ...(body.endsOn === undefined ? {} : { endsOn: body.endsOn }) }));
+      return answer(await editor.editSave(owner, { page: body.page, pointer: body.pointer, value: body.value, ...("end" in body ? { end: body.end } : {}), consent: body.consent, ...(body.endsOn === undefined ? {} : { endsOn: body.endsOn }), ...(body.spot === undefined ? {} : { spot: body.spot }), ...(body.label === undefined ? {} : { label: body.label }) }));
     case "closure":
       // A day off or different hours, and the announcement when asked, as one step (build 12, 6.3). `announce: true` uses the standard words.
       return answer(await editor.saveClosure(owner, { entry: body.entry, announce: body.announce === true ? {} : isObject(body.announce) ? { text: body.announce.text } : null, replaces: body.replaces, until: body.until }));
@@ -291,12 +296,12 @@ export async function handleEditMode(
   }
   if (sub === "editor.js") {
     if (method !== "GET") return no(405, "That is not something this page does.");
-    return new Response(bootLine(ctx) + EDIT_SCRIPT.replace(ASK_MARKER + "\n", () => (askService(ctx) ? ASK_SCRIPT + "\n" : "")), { headers: { ...BASE_HEADERS, "content-type": "application/javascript; charset=utf-8" } });
+    return new Response(bootLine(ctx) + EDIT_SCRIPT.replace(ASK_MARKER + "\n", () => (askService(ctx) ? ASK_SCRIPT + "\n" + (askService(ctx)?.big ? BIG_BUILD_SCRIPT : "") : "")), { headers: { ...BASE_HEADERS, "content-type": "application/javascript; charset=utf-8" } });
   }
   if (sub === "status") {
     if (method !== "GET") return no(405, "That is not something this page does.");
     const status = await ctx.editor.editState(owner, null);
-    return answer(status, await askExtra(ctx, status));
+    return answer(status, await askExtra(ctx, owner, status));
   }
   if (sub === "sections") {
     if (method !== "GET") return no(405, "That is not something this page does.");
@@ -307,7 +312,7 @@ export async function handleEditMode(
     const params = new URL(request.url).searchParams;
     const docs = (params.get("docs") ?? "").split(",").filter((key) => key !== "");
     const state = await ctx.editor.editState(owner, params.get("path") ?? "/", docs.slice(0, MAX_DOC_KEYS));
-    return answer(state, await askExtra(ctx, state));
+    return answer(state, await askExtra(ctx, owner, state));
   }
   if (sub === "nudges" || sub === "nudge") {
     const desk = nudgesOf(ctx);
@@ -339,7 +344,7 @@ export async function handleEditMode(
     }
     const sent = await readJson(request, ctx.config);
     if (sent instanceof Response) return sent;
-    const done = route === "start" ? await big.start(owner) : route === "accept" ? await big.accept(owner) : await big.drop(owner);
+    const done = route === "start" ? await big.start(owner) : route === "accept" ? await big.accept(owner, sent.head) : await big.drop(owner);
     return jsonResponse(done.status, done.body);
   }
   const ask = ASK_POSTS.has(sub) ? askService(ctx) : undefined;

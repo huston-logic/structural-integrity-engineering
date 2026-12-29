@@ -4,5 +4,5 @@ import { PolicySections } from "@/components/hl/PolicySections";
 import type { policySectionsDefinition } from "./definition";
 
 export function PolicySectionsBlock({ content }: BlockProps<ContentOf<typeof policySectionsDefinition.fields>>) {
-  return <PolicySections sections={content.sections} footnote={content.footnote} />;
+  return <PolicySections buttons={content.buttons} sections={content.sections} footnote={content.footnote} />;
 }

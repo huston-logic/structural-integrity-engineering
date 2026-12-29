@@ -3,8 +3,10 @@ import { field } from "@/edit-mode/markers";
 import { Marked } from "@/edit-mode/Marked";
 import { HlLink } from "./HlLink";
 import { SplitSection } from "./SplitSection";
+import { buttonsUnder, type RowButtons } from "./ButtonRow";
 
 type HowWeWorkTeaserProps = {
+  buttons?: RowButtons;
   heading: string;
   /** Where the heading links: the full How we work. */
   href: string;
@@ -16,7 +18,7 @@ type HowWeWorkTeaserProps = {
 };
 
 /** The short How we work on a service page: step 1 of the six, under a heading that links to the full list. */
-export function HowWeWorkTeaser({ heading, href, stepTitle, stepBody, headingId, labelId }: HowWeWorkTeaserProps) {
+export function HowWeWorkTeaser({ buttons, heading, href, stepTitle, stepBody, headingId, labelId }: HowWeWorkTeaserProps) {
   return (
     <SplitSection
       id={headingId}
@@ -34,7 +36,7 @@ export function HowWeWorkTeaser({ heading, href, stepTitle, stepBody, headingId,
         </HlLink>
       }
     >
-      <p className="max-w-em-40 text-body text-mist">
+      {buttonsUnder(<p className="max-w-em-40 text-body text-mist">
         <strong className="font-semibold text-snow">
           <Marked mark={field("/stepTitle")}>
             <Text>{stepTitle}</Text>
@@ -44,7 +46,7 @@ export function HowWeWorkTeaser({ heading, href, stepTitle, stepBody, headingId,
         <Marked mark={field("/stepBody")}>
           <Text>{stepBody}</Text>
         </Marked>
-      </p>
+      </p>, buttons)}
     </SplitSection>
   );
 }

@@ -107,7 +107,7 @@ test("a choice change is said back in the Worker's lines with the count, Build a
 
   const done = await build(r);
   assert.equal(done.body.outcome, "done", done.body.message);
-  assert.equal(done.body.message, "Done: 14K gold prices up 5%, not yet published.");
+  assert.equal(done.body.message, "Changed: 14K gold prices up 5%, not yet published.");
   assert.equal(done.body.credits?.left, 95, "a medium build, 5 in all");
   assert.equal(r.requests.length, 1, "only the first call: no plan call");
   assert.deepEqual(done.body.tour, [{ page: "/catalog", label: "14K gold prices up 5%" }]);
@@ -141,7 +141,7 @@ test("a base change with a filter value changes only those pieces, and says the 
   assert.deepEqual(said.body.understood, ["Every design's base price (Type: Band): up 10%", "This changes the price of 1 design."]);
   const done = await build(r);
   assert.equal(done.body.outcome, "done", done.body.message);
-  assert.equal(done.body.message, "Done: design base prices (Type: Band) up 10%, not yet published.");
+  assert.equal(done.body.message, "Changed: design base prices (Type: Band) up 10%, not yet published.");
   assert.deepEqual(await draftValue(r, "item:catalog/plain-band", "/price"), { low: 440, high: 660 });
   assert.deepEqual(await draftValue(r, "item:catalog/slim-band", "/price"), { low: 330, high: 550 });
   assert.equal(await draftValue(r, "item:catalog/oval-halo-ring", "/price"), undefined);
@@ -297,6 +297,20 @@ test("a change the draft no longer allows at Build ends like an unusable plan: t
   assert.equal((await state(r)).draft.count, 3, "only the owner's own rename is in the draft");
 });
 
+test("a big job that carries a price_change with nothing in it is only a big job; a percent written as text is the number", async () => {
+  for (const nothing of [{}, { target: "none" }, { percent: 0, group: "" }, { target: null, percent: null }]) {
+    const r = await rig();
+    r.queue.push(() => sizeUp(nothing));
+    const said = await ask(r);
+    assert.deepEqual([said.body.outcome, said.body.understood], ["say-back", ["You want 14K gold to cost more."]], JSON.stringify(nothing));
+  }
+  const r = await rig();
+  r.queue.push(() => sizeUp({ target: "choice", group: "metal", choice: "14k-gold", percent: "5" }));
+  const priced = await ask(r);
+  assert.equal(priced.body.outcome, "say-back", priced.body.message);
+  assert.notDeepEqual(priced.body.understood, ["You want 14K gold to cost more."], "the Worker's own lines, for the change it checked");
+});
+
 test("with catalog editing off price_change is not offered, not described, and ignored if sent", async () => {
   const off = await rig({}, { catalog: false });
   off.queue.push(() => sizeUp(choice()));
@@ -307,7 +321,7 @@ test("with catalog editing off price_change is not offered, not described, and i
   assert.ok(sizeTool);
   assert.equal("price_change" in sizeTool.input_schema.properties, false);
   assert.equal(sizeTool.input_schema.required.includes("price_change"), false);
-  assert.doesNotMatch(request.system[0].text, /price_change|catalog_prices/);
+  assert.doesNotMatch(request.system[0].text, /catalog_prices/);
   assert.doesNotMatch(String(request.messages[0].content), /catalog_prices/);
 
   const on = await rig();
@@ -316,7 +330,7 @@ test("with catalog editing off price_change is not offered, not described, and i
   const asked = on.requests[0] as typeof request;
   const tool = asked.tools.find((entry) => entry.name === SIZE_TOOL);
   assert.ok(tool && "price_change" in tool.input_schema.properties && tool.input_schema.required.includes("price_change"));
-  assert.match(asked.system[0].text, /price_change/);
+  assert.match(asked.system[0].text, /<catalog_prices>/);
   const ids = /<catalog_prices>(.*?)<\/catalog_prices>/s.exec(String(asked.messages[0].content))?.[1] ?? "";
   assert.deepEqual(JSON.parse(ids), {
     itemWord: settings.itemWord,

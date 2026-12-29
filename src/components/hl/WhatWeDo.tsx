@@ -2,8 +2,10 @@ import Image from "next/image";
 import { Text } from "@/components/ui/Text";
 import { field } from "@/edit-mode/markers";
 import { Section } from "./Section";
+import { buttonsUnder, type RowButtons } from "./ButtonRow";
 
 type WhatWeDoProps = {
+  buttons?: RowButtons;
   heading: string;
   items: readonly { title: string; body?: string }[];
   /** Small crops shown beside the list: one, or a pair. */
@@ -14,7 +16,7 @@ type WhatWeDoProps = {
 };
 
 /** "What we do" on a service page: the list of work with its photos beside it. Only the photos move (`.reveal-zoom`). */
-export function WhatWeDo({ heading, items, photos, headingId, labelId }: WhatWeDoProps) {
+export function WhatWeDo({ buttons, heading, items, photos, headingId, labelId }: WhatWeDoProps) {
   const pair = photos.length > 1;
   const titlesOnly = items.every((item) => !item.body);
   return (
@@ -23,7 +25,7 @@ export function WhatWeDo({ heading, items, photos, headingId, labelId }: WhatWeD
         <h2 id={headingId} className="max-w-em-22 text-h2" {...field("/heading")}>
           <Text>{heading}</Text>
         </h2>
-        <ul className="mt-10 max-w-em-40 divide-y divide-rule/60 border-y border-rule/60">
+        {buttonsUnder(<ul className="mt-10 max-w-em-40 divide-y divide-rule/60 border-y border-rule/60">
           {items.map((item, index) => (
             <li key={item.title} className={titlesOnly ? "py-5" : "py-6"}>
               {/* A list of names alone reads as an index, so it gets the larger card-title size. */}
@@ -37,7 +39,7 @@ export function WhatWeDo({ heading, items, photos, headingId, labelId }: WhatWeD
               ) : null}
             </li>
           ))}
-        </ul>
+        </ul>, buttons)}
       </div>
       {/* From lg the photos stay in view beside the list while it scrolls (sticky, no JavaScript). */}
       <div

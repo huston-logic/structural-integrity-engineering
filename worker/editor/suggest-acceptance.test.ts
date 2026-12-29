@@ -1,4 +1,5 @@
 // Suggestions (Edit mode, build 5, design P6) through `handleOwner` with the fake AI. Nothing here touches the network or a key.
+import { HAS_SECOND_VOICE } from "../../src/brand/second-voice.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ASK_MARKER, type AskAnswer, type SuggestAnswer } from "./edit-mode/ask/contract.ts";
@@ -6,6 +7,9 @@ import { ASK_SCRIPT } from "./edit-mode/ask-script.ts";
 import { EDIT_SCRIPT } from "./edit-mode/script.ts";
 import { accessToken, makeOwnerRig, RIG_SITE, toolReply, userMessageOf, type OwnerRig } from "./edit-mode-rig.ts";
 import { handleOwner } from "./owner-routes.ts";
+
+// The accent mark needs a second voice, which this site's brand has not got (src/brand/second-voice.ts).
+const ACCENT = HAS_SECOND_VOICE ? ["accent"] : [];
 
 const page = (value: object) => JSON.stringify(value, null, 2) + "\n";
 const home = page({
@@ -134,7 +138,7 @@ test("the call has two strict tools, the ask's call shape and the field as data"
   assert.equal(body.temperature, undefined);
   assert.match(body.system[0].text, /one piece of text/);
   const data = JSON.parse(String(/<page_data>(.*)<\/page_data>/s.exec(body.messages[0].content)?.[1]));
-  assert.deepEqual(data, { field: { label: "Headline", kind: "text", max: data.field.max, min: 1, current: "Things done well" } });
+  assert.deepEqual(data, { field: { label: "Headline", kind: "text", max: data.field.max, min: 1, marks: ["bold", ...ACCENT], current: "Things done well" } });
   assert.doesNotMatch(body.messages[0].content, /owner_ask/);
 });
 

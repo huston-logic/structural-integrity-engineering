@@ -9,5 +9,5 @@ export function WhatWeDoBlock({ content, headingId, labelId }: BlockProps<Conten
     const { width, height } = photoFile(image.src);
     return { src: image.src, alt: image.alt, width, height };
   });
-  return <WhatWeDo heading={content.heading} items={content.items} photos={photos} headingId={headingId} labelId={labelId} />;
+  return <WhatWeDo buttons={content.buttons} heading={content.heading} items={content.items} photos={photos} headingId={headingId} labelId={labelId} />;
 }

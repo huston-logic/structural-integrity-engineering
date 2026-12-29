@@ -26,7 +26,7 @@ async function openAskView(page: Page, touch: boolean): Promise<Locator> {
 async function send(page: Page, words: string, touch: boolean): Promise<Locator> {
   const view = await openAskView(page, touch);
   await view.getByLabel("Ask for a change").fill(words);
-  await activate(page, view.getByRole("button", { name: "Send", exact: true }), touch);
+  await activate(page, view.getByRole("button", { name: "Ask AI", exact: true }), touch);
   return view;
 }
 
@@ -41,7 +41,7 @@ test.describe("asks in three sizes, signed in, at 390 wide", () => {
 
     await expect(view.getByText("Here is what I think you want:")).toBeVisible();
     await expect(view.getByRole("listitem").filter({ hasText: "You want fresh words on the home page." })).toBeVisible();
-    await expect(view.getByText("This uses 5 of your credits. Build it?")).toBeVisible();
+    await expect(view.getByText("This uses 5 of your asks. Build it?")).toBeVisible();
     const build = view.getByRole("button", { name: "Build", exact: true });
     await expect(build).toBeVisible();
     await expect(view.getByRole("button", { name: "Change my ask", exact: true })).toBeVisible();
@@ -49,9 +49,9 @@ test.describe("asks in three sizes, signed in, at 390 wide", () => {
     // Nothing is spent or changed yet, and the first thing in the say-back has the focus.
     await expect(headline(page)).toHaveText(original);
     await expect(view.getByText("Here is what I think you want:")).toBeFocused();
-    // The typed words are read-only while the say-back is up, and the hint that describes the box says what to do.
-    await expect(view.getByLabel("Ask for a change")).toHaveAttribute("readonly", "");
-    await expect(view.getByLabel("Ask for a change")).toHaveAccessibleDescription(/Build, change or cancel this ask first\./);
+    // The line is put away while the say-back is up, so the say-back has the sheet to itself.
+    await expect(view.getByLabel("Ask for a change")).toBeHidden();
+    await expect(view.getByRole("button", { name: "Ask AI", exact: true })).toBeHidden();
     // Targets are 44 px tall and the sheet is at most about half the phone screen.
     for (const name of ["Build", "Change my ask", "Cancel"]) expect((await view.getByRole("button", { name, exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect((await view.boundingBox())!.height).toBeLessThanOrEqual(844 * 0.6);
@@ -60,8 +60,8 @@ test.describe("asks in three sizes, signed in, at 390 wide", () => {
     await activate(page, build, touch);
     await expect(view).toBeHidden();
     await expect(headline(page)).toHaveText("A fresh second line");
-    await expect(bar.getByText("Done: 2 changes, not yet published.")).toBeAttached();
-    const undo = bar.getByRole("button", { name: /^Undo: your ask: make over the home page/ });
+    await expect(bar.getByText("Changed: 2 things, not yet published.")).toBeAttached();
+    const undo = bar.getByRole("button", { name: /^Undo: 2 changes you asked for$/ });
     await expect(undo).toBeVisible();
     await activate(page, undo, touch);
     await expect(headline(page)).toHaveText(original);
@@ -85,9 +85,9 @@ test.describe("asks in three sizes, signed in, at 390 wide", () => {
     await activate(page, view.getByRole("button", { name: "Change my ask", exact: true }), touch);
     await expect(view.getByText("Here is what I think you want:")).toBeHidden();
     await expect(view.getByLabel("Ask for a change")).toBeFocused();
-    await expect(view.getByLabel("Ask for a change")).not.toHaveAttribute("readonly", "");
+    await expect(view.getByLabel("Ask for a change")).toBeEditable();
     await expect(view.getByLabel("Ask for a change")).toHaveValue("make over the home page");
-    await activate(page, view.getByRole("button", { name: "Send", exact: true }), touch);
+    await activate(page, view.getByRole("button", { name: "Ask AI", exact: true }), touch);
     await expect(view.getByText("Here is what I think you want:")).toBeVisible();
     await activate(page, view.getByRole("button", { name: "Cancel", exact: true }), touch);
     await expect(view).toBeHidden();
@@ -113,9 +113,8 @@ test.describe("asks in three sizes, signed in, at 390 wide", () => {
     const bar = await start(page, context, browserName);
     const view = await send(page, "make over the home page, partial please", touch);
     await activate(page, view.getByRole("button", { name: "Build", exact: true }), touch);
-    await expect(view.getByText("I couldn't do 2 parts:")).toBeVisible();
+    await expect(view.getByText("I couldn't do 1 part:")).toBeVisible();
     await expect(view.getByRole("listitem").filter({ hasText: "a link to Instagram" })).toBeVisible();
-    await expect(view.getByRole("listitem").filter({ hasText: "a step I did not understand" })).toBeVisible();
     await expect(headline(page)).toHaveText("A fresh second line");
     await expect(bar.getByText("2 changes", { exact: true })).toBeVisible();
     await axeClean(page);
@@ -130,12 +129,13 @@ test.describe("asks in three sizes, signed in, at 390 wide", () => {
     await expect(view.getByText("Here is what I think you want:")).toBeVisible();
     await expect(view.getByRole("listitem").filter({ hasText: "You want a price calculator." })).toBeVisible();
     await expect(view.getByText("This needs Huston Logic to build.")).toBeVisible();
-    await expect(view.getByRole("button", { name: "Send this to Huston Logic" })).toHaveCount(1);
+    await expect(view.getByRole("button", { name: "Send to a person" })).toHaveCount(1);
     expect((await view.boundingBox())!.height).toBeLessThanOrEqual(844 * 0.6);
     await axeClean(page);
-    await activate(page, view.getByRole("button", { name: "Send this to Huston Logic" }), touch);
-    await activate(page, view.getByRole("button", { name: "Skip", exact: true }), touch);
-    await expect(view.getByText(/Recorded for Huston Logic as request 1/)).toBeVisible();
+    await activate(page, view.getByRole("button", { name: "Send to a person" }), touch);
+    const person = sheet(page, "Send to a person");
+    await activate(page, person.getByRole("button", { name: "Send to a person", exact: true }), touch);
+    await expect(person.getByRole("status")).toContainText("Sent to Huston Logic. Grant replies within two business days.");
   });
 
   test("an ask that needs Huston Logic is sent the same way, and the sheet fits and stays accessible", async ({ page, context, browserName }, testInfo) => {
