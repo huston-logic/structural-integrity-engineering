@@ -14,12 +14,12 @@ import { aiApp, makeUploadsEditor, JPEG } from "./uploads-test-support.ts";
  * brand is never written. The default site (fixedBrand false) works as before (collections-acceptance.test.ts holds those).
  */
 
-const brandJson: unknown = JSON.parse(readFileSync(new URL("../../src/content/brand.json", import.meta.url), "utf8"));
+const brandJson: unknown = JSON.parse(readFileSync(new URL("./fixtures/src/content/brand.json", import.meta.url), "utf8"));
 const fixed = () => makeUploadsEditor({ github: seedSite(), config: { fixedBrand: true } });
 const MESSAGE = BRAND_FIXED_MESSAGE;
 
 test("the message is the agreed words", () => {
-  assert.equal(MESSAGE, "On this site the colors, fonts and logo are set by Huston Logic, so they cannot be changed here. Ask Huston Logic.");
+  assert.equal(MESSAGE, "On this site the colors, fonts and logo are set by Huston Logic, so they cannot be changed here. Huston Logic can change them for you.");
 });
 
 test("set_brand_color, set_font and set on the brand settings are each refused with the message, and nothing is proposed", async () => {

@@ -531,7 +531,7 @@ function makeRepo(setup) {
   write("src/content/pages/home.json", pageText("/"));
   write(`src/content/pages/${fileForPath(CONTACT_PATH)}`, pageText(CONTACT_PATH));
   write("src/content/pages/about.json", pageText("/about"));
-  for (const name of ["business", "brand", "notice", "catalog", "pricing", "gift-cards", "booking", "voice"]) write(`src/content/${name}.json`, readFileSync(new URL(`../src/content/${name}.json`, import.meta.url)));
+  for (const name of ["business", "brand", "notice", "catalog", "pricing", "gift-cards", "booking", "voice"]) write(`src/content/${name}.json`, readFileSync(new URL(`../worker/editor/fixtures/src/content/${name}.json`, import.meta.url)));
   git(["add", "-A"]);
   commit("base");
   git(["checkout", "-q", "-b", "change/test"]);
@@ -1102,7 +1102,7 @@ test("real git: deleting a PDF passes", () => {
 
 // ---- collections, settings and the generated brand files (rulings 28 to 30) --------------------------------------------
 
-const brandJson = JSON.parse(readFileSync(new URL("../src/brand/fixtures/template-brand.json", import.meta.url), "utf8"));
+const brandJson = JSON.parse(readFileSync(new URL("../worker/editor/fixtures/src/content/brand.json", import.meta.url), "utf8"));
 const generated = brandFiles(brandJson);
 const brandRules = rules;
 const withSite = (files, extra = {}) => evaluateChange({ files, site: { items: [], brand: brandJson, settingsErrors: {} }, pages: [], ...extra }, rules, () => [], () => []);
@@ -1428,6 +1428,38 @@ test("the card of a .jpg source counts too, and an image that only looks like a 
   assert.equal(withRefs([card], { "public/images/catalog/ring-1-card.webp": usedAs("/images/catalog/other.webp") }).altProblems.length, 1);
 });
 
+test("an upload's phone copy counts as used when its photo is used with real alt text, and only then", () => {
+  const path = "public/images/uploads/k3x9q2mz-small.webp";
+  const copy = image(path, webp);
+  const ok = withRefs([copy], { [path]: usedAs("/images/uploads/k3x9q2mz.webp", "The shop front in the morning") });
+  assert.deepEqual([ok.altProblems, ok.images[0].alts], [[], ["The shop front in the morning"]]);
+  assert.match(withRefs([copy]).altProblems[0].reason, /neither is the photo it is the phone copy of \(\/images\/uploads\/k3x9q2mz\.webp\)/);
+  assert.equal(withRefs([copy], { [path]: usedAs("/images/uploads/another1.webp") }).altProblems.length, 1);
+  assert.match(withRefs([copy], { [path]: usedAs("/images/uploads/k3x9q2mz.webp", "photo") }).altProblems[0].reason, /says nothing/);
+  assert.match(withRefs([file(path, "A", { head: webp, size: 600 * 1024 })], { [path]: usedAs("/images/uploads/k3x9q2mz.webp") }).imageProblems[0].reason, /over the 500 KB limit/);
+});
+
+test("an image that only ends in -small.webp must be used itself: a photo beside it is not enough", () => {
+  const path = "public/images/team/sam-small.webp";
+  assert.deepEqual(withRefs([image(path, webp)], { [path]: usedAs("/images/team/sam-small.webp") }).altProblems, []);
+  assert.equal(withRefs([image(path, webp)], { [path]: usedAs("/images/team/sam.webp") }).altProblems.length, 1);
+  const upload = "public/images/uploads/k3x9q2mz-small.webp";
+  assert.deepEqual(withRefs([image(upload, webp)], { [upload]: usedAs("/images/uploads/k3x9q2mz-small.webp") }).altProblems, []);
+});
+
+test("real git: a photo and its phone copy pass; the copy alone fails", () => {
+  const piece = ring({ photos: [{ src: "/images/uploads/k3x9q2mz.webp", alt: "A gold ring with an oval stone on a table" }] });
+  const good = inRepo(({ write }) => {
+    write("src/content/collections/catalog/oval-ring.json", `${JSON.stringify(piece, null, 2)}\n`);
+    for (const suffix of ["", "-card", "-small"]) write(`public/images/uploads/k3x9q2mz${suffix}.webp`, makeWebp());
+  });
+  assert.equal(good.code, 0, good.report);
+  assert.match(good.report, /k3x9q2mz-small\.webp: alt "A gold ring with an oval stone on a table"/);
+  const orphan = inRepo(({ write }) => write("public/images/uploads/k3x9q2mz-small.webp", makeWebp()));
+  assert.equal(orphan.code, 1, orphan.report);
+  assert.match(orphan.report, /neither is the photo it is the phone copy of/);
+});
+
 test("a card file still follows the type, size and metadata rules", () => {
   const big = file("public/images/catalog/ring-1-card.webp", "A", { head: webp, size: 600 * 1024 });
   const result = withRefs([big], { "public/images/catalog/ring-1-card.webp": usedAs("/images/catalog/ring-1.webp") });
@@ -1462,7 +1494,7 @@ test("booking.json is a settings file: tier 1 to edit, tier 3 to delete", () => 
 });
 
 test("real git: a valid edit of booking.json (a closed range, a notice) passes in strict mode", () => {
-  const booking = JSON.parse(readFileSync(new URL("../src/content/booking.json", import.meta.url), "utf8"));
+  const booking = JSON.parse(readFileSync(new URL("../worker/editor/fixtures/src/content/booking.json", import.meta.url), "utf8"));
   booking.hours.noticeHours = 72;
   booking.hours.closed = [{ from: "2026-12-24", to: "2027-01-02" }];
   const { code, report } = inRepo(({ write }) => write("src/content/booking.json", `${JSON.stringify(booking, null, 2)}\n`));
@@ -1471,7 +1503,7 @@ test("real git: a valid edit of booking.json (a closed range, a notice) passes i
 });
 
 test("real git: turning taking on while the calendar is not connected fails, with the plain reason", () => {
-  const booking = JSON.parse(readFileSync(new URL("../src/content/booking.json", import.meta.url), "utf8"));
+  const booking = JSON.parse(readFileSync(new URL("../worker/editor/fixtures/src/content/booking.json", import.meta.url), "utf8"));
   booking.taking = true;
   const { code, report } = inRepo(({ write }) => write("src/content/booking.json", `${JSON.stringify(booking, null, 2)}\n`));
   assert.equal(code, 1, report);

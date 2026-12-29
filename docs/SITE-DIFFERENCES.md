@@ -196,9 +196,8 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
   when no live page has the path `/blog`. `src/lib/routes.ts` already leaves an archived page out of the sitemap, the a11y
   scan and Lighthouse. The validator does not force `/blog` live: it asks for a live `/blog` only when a post is live.
   Residue: each page's embedded route tree (`"s":["blocks","blog",...]`, invisible) names `blog` as a route.
-- **Tests:** `scripts/finish-build.test.mjs`, `src/lib/routes.test.ts`, `src/lib/seo.test.ts` (live pages only),
-  `src/collections/validate.test.ts` (the shipped examples are `archived`), and the editor's `test-support.ts` seeds the examples
-  as `live` (`asShipped`) so the template's tests keep exercising the same states.
+- **Tests:** `scripts/finish-build.test.mjs`, `src/lib/routes.test.ts` (a consistency check that follows `blog.json`'s status).
+  The editor's tests seed the template's own live examples from `worker/editor/fixtures/`, never this site's archived ones (D20).
 - **To restore:** set `blog.json` to `live` (and add `menu` links in `nav.ts` if wanted), and the posts that are ready to `live`.
 
 ## D13. Business details are in `src/content/business.json`
@@ -293,11 +292,12 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
 
 - The template's tests write a template site: pages with a `menu` and the contact page at `/contact`. This site refuses a `menu`
   (D7) and its contact page is `CONTACT_PATH` (D1). `worker/editor/site-form.ts` (`siteForm`) puts every page file the fake
-  GitHub (`fake-github.ts`) is given, at the start or in `commitToMain`, into this site's form (no `menu`, the contact page moved),
-  and `test-support.ts` seeds the template's own default brand (`src/brand/fixtures/template-brand.json`) and generic business
-  details, not this site's. No test is skipped for the menu any more: the template's tests about a page's menu entry branch on this site's settings
-  (`SITE.fixedMenu`, `SITE.menuInPages`) and check the refusal (D3, D7). The 30 sample asks use the template's example pages, copied to
-  `worker/editor/edit-mode/ask/sample-pages/`. The contact-form parts of `worker/attribution-acceptance.test.ts` and
+  GitHub (`fake-github.ts`) is given, at the start or in `commitToMain`, into this site's form (no `menu`, the contact page moved).
+  What the tests seed is the template's own, from `worker/editor/fixtures/` (settings, brand, example items, example pages).
+  One line of those fixtures is this site's: the example post's link is `/contact-us`. No test is skipped for the menu: the
+  template's tests about a page's menu entry branch on this site's settings (`SITE.fixedMenu`, `SITE.menuInPages`) and check
+  the refusal (D3, D7). The 30 sample asks use the fixtures' pages (`sampleSiteFiles`, whose default is the fixtures folder, and
+  which asks `/contact-us` for the template's `/contact`). The contact-form parts of `worker/attribution-acceptance.test.ts` and
   `src/collections/site-validate.test.ts` and the tracking spec name this site's six fields and `CONTACT_PATH`.
 - `siteForm` also adds a `public/images/...` file to the fake repository for every photo a page file names, so this site's own pages
   (which show real photos) validate in the owner rig. The rig's fake AI (`edit-mode-rig.ts`) puts "A fresh second line" on the
@@ -361,3 +361,59 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
   `HAS_PHOTOS` and a text's `max` in `tests/a11y/edit-sheet-support.ts`, and the `fixedMenu` and `fixedBrand` answers in
   `tests/a11y/taps/scripts.ts` and `ceilings.ts`. `tests/a11y/taps/words-sweep-site.spec.ts` reads every screen on this site's own pages.
 - **CI needs five a11y shards** (docs/STATUS.md, "Needs Grant"): the suite no longer fits one 13-minute job.
+
+## D20. Build 13, part A: an owner's change cannot fail a check (template port, 2026-12-27)
+
+- **What:** the template's pull requests #149 to #152 and the shared page scans (`scripts/test-a11y.mjs`). The editor is still off,
+  and nothing a visitor gets changes.
+- **This site's sections name their region through `labelId`.** The components in `src/components/hl/` take `headingId` for the
+  heading and `labelId` for the section's name; `SplitSection` takes both; `ContactBand` keeps its own fixed id and takes `named`.
+  `page-hero`, `photo-hero`, `service-hero` and `contact-hero-form` name no region, so their definitions say `noRegion: true`.
+  `standard-and-mission` keeps the heading that names it one level down (`standard.heading`), so `regionHeading`
+  (`src/blocks/region-heading.ts`) has one line for it; `src/blocks/site-headings.test.ts` checks it.
+- **A stopgap: a header that does not stick on phones when the footer is long** (`src/components/layout/Header.tsx`). With a
+  business name over 34 letters, an email over 48 or any social link, the header does not stick below 1024px. The rule
+  exists only because the scrolled accessibility scan at 390 by 844 counts a footer link under the sticky header as too
+  small a target, and the busy owner's longer footer put one there. On a shorter phone today's header already sits over the
+  top of the footer at the very end of a page, and that harms nobody. Today's details trigger the rule at no screen size.
+  The lasting fix is in the scan (proposed to Grant in the template); when it lands, this rule goes.
+  `tests/a11y/menu.a11y.spec.ts` checks that the open menu can be reached at the bottom of a page (a first try, one box
+  around the header and the page body, opened the menu off the screen there).
+- **The busy owner passes no thank-you page links** (`worker/editor/busy-owner/player.ts`, as `factory.ts` does; D5).
+- **`src/lib/seo.test.ts` asks only validity of the page files.** It was this site's own test and pinned the eight page names,
+  titles within 60 characters, descriptions under 155 and the copy deck's sentences. Those are gone on purpose (an owner may
+  write all of them). The placeholder rule stays: no live page's title or description, and not the thank-you page's, holds
+  `[[`. The file is on the list in `src/content/no-content-pins.test.ts` with that reason. The thank-you page's own
+  description is still held to the deck where the deck is present.
+- **`tests/site-snapshot/`** is this site's content as it was when last taken. After a change to content by a developer, or a port,
+  run `npm run snapshot:site` and commit it.
+- **Re-apply on a port:** `player.ts`, the `labelId` lines, the four `noRegion` lines, the line in `region-heading.ts` and its test, the header stopgap, `tests/a11y/menu.a11y.spec.ts`, `seo.test.ts`, the fixture post's link, then
+  `npm run snapshot:site`.
+
+## D21. The template after build 13, part A: ask for anything, the taps, Build it for me (port, 2026-12-29)
+
+- **What:** the template up to its phone copy of an uploaded photo and the fixes after it. The editor is still off, and a
+  visitor's pages are the same (18 screenshots identical; a shared script grew by about 3 KB, the new marks in words).
+- **Build it for me is off:** `editor.editMode.ai.bigAsks.perMonth` is 0 (the template ships 2), because the editor is off.
+  Its workflow files in `docs/proposals/big-ask-files/` are kept as proposals and nothing is copied into `.github/`.
+- **No accent mark.** `src/brand/second-voice.ts` says `HAS_SECOND_VOICE = false`: this brand has one typeface. The tests
+  that listed the accent mark read that flag (`validate`, `fields`, `edit-mode-format`, `edit-mode-build10-look`,
+  `suggest-acceptance`), as does `tests/a11y/taps/words-sweep.spec.ts`.
+- **This site's sections and buttons.** Seventeen take a row of buttons; the home hero, the contact band and the contact page
+  say why not. The home hero's and the contact band's own buttons can be taken out. With no buttons added, a page's markup is
+  as it was.
+- **Phone copies.** The home hero, photo hero and service hero photos have `phoneCopy: true`. The home hero offers an
+  uploaded photo's copy to phones only, since a photo this site lists no copies of has no wider one.
+- **Long text in this site's own sections takes the one-line marks only** (no lists or new lines): none of them was made a
+  paragraph field.
+- **Tests adapted for the menu and `/contact`:** tests that change a menu branch on `SITE.menuInPages` and expect the
+  refusal; the fake AI and `tests/asks/` use `CONTACT_PATH`; the hand-written answer for one case has this page's field ids.
+- **`CLAUDE.md` is this site's own.** The template's new lines under its "Commands" were not taken.
+- **Re-apply on a port:** `second-voice.ts`, `bigAsks`, the `buttons` lines and `buttonsUnder` calls, the three `phoneCopy`
+  flags with the home hero's `uploadedCopy`, the two optional actions, and the adapted tests.
+- **The offer section's two buttons stay stacked** beside its words at every width from 900 px (`OfferBlock.tsx`; the template
+  sets them side by side from 1280). In this typeface that left the words under 360 px. No page here uses the section.
+- **Browser specs adapted:** where pages are listed, this site's contact page goes by its title (`CONTACT_NAME`), and the
+  sample's "Your menu" says the menu is set by Huston Logic (`try-it-first-owners.spec.ts`).
+- **A headline allows one mark here** (no second voice), so its card shows **Bold** itself and no **Format** button;
+  `first-owners-cases.ts` presses that one.

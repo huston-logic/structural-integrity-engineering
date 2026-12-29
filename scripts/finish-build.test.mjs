@@ -28,6 +28,7 @@ function fakeOut() {
   mkdirSync(join(outDir, "blocks", "sections"));
   writeFileSync(join(outDir, "blocks", "sample.html"), "sample");
   writeFileSync(join(outDir, "blocks", "sample.txt"), "sample");
+  writeFileSync(join(outDir, "blocks", "rows.html"), "rows");
   mkdirSync(join(outDir, "blocks", "sample"));
   writeFileSync(join(outDir, "blocks", "sample", "__next._tree.txt"), "sample");
   return outDir;
@@ -57,12 +58,13 @@ test("the showcase is removed only on the production branch", () => {
   const prod = fakeOut();
   assert.equal(finishBuild({ outDir: prod, env: { WORKERS_CI_BRANCH: "main" }, productionBranch: "main" }).showcaseRemoved, true);
   for (const name of ["blocks.html", "blocks.txt", "blocks"]) assert.equal(existsSync(join(prod, name)), false, name);
-  for (const name of ["sample.html", "sample.txt", "sample"]) assert.equal(existsSync(join(prod, "blocks", name)), false, name);
+  for (const name of ["sample.html", "sample.txt", "sample", "rows.html"]) assert.equal(existsSync(join(prod, "blocks", name)), false, name);
   assert.equal(existsSync(join(prod, "index.html")), true);
 
   const preview = fakeOut();
   assert.equal(finishBuild({ outDir: preview, env: { WORKERS_CI_BRANCH: "change/owner-1" }, productionBranch: "main" }).showcaseRemoved, false);
   assert.equal(existsSync(join(preview, "blocks.html")), true);
+  assert.equal(existsSync(join(preview, "blocks", "rows.html")), true);
   assert.equal(existsSync(join(preview, "blocks", "sample.html")), true);
 });
 
@@ -566,7 +568,7 @@ test("a local build writes site.json (home, then live pages by menu order) and b
   writeFileSync(join(pagesDir, "about.json"), page("/about", { menu: { label: "Who we are", order: 20, places: ["header"] } }));
   writeFileSync(join(pagesDir, "services.json"), page("/services", { menu: { label: "Services", order: 10, places: ["header"] } }));
   writeFileSync(join(pagesDir, "old.json"), page("/old", { status: "archived" }));
-  writeFileSync(join(contentDir, "brand.json"), readFileSync(new URL("../src/content/brand.json", import.meta.url), "utf8"));
+  writeFileSync(join(contentDir, "brand.json"), readFileSync(new URL("../worker/editor/fixtures/src/content/brand.json", import.meta.url), "utf8"));
   // The template's own default (a brand that Edit mode may change), whatever this site's `fixedBrand` is (the next test is the fixed one).
   writeTryItFiles(outDir, { ...siteConfig, fixedBrand: false }, false, pagesDir, undefined, contentDir);
   const site = readJson(join(tryItFiles(outDir), "site.json"));

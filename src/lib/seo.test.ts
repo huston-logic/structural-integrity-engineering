@@ -4,52 +4,28 @@ import { describe, it } from "node:test";
 import { seo } from "../content/seo.ts";
 import { readPageFiles } from "./page-files.ts";
 
-// Every page's title and description: the page files in src/content/pages (one per page) and the thank-you page, which is
-// still a route (src/content/seo.ts). The same rules as before the pages became files.
-// Only live pages are built, so an archived page file (src/content/pages/blog.json, D12) has no title to check yet.
-const pages = readPageFiles().filter(({ data }) => (data as { status?: string }).status === "live").map(({ file, data }) => {
-  const page = data as { title: string; description: string };
-  return [file.replace(/\.json$/, ""), { title: page.title, description: page.description }] as const;
-});
-const entries: (readonly [string, { title: string; description: string }])[] = [...pages, ...Object.entries(seo)];
+// The thank-you page's title and description are code (src/content/seo.ts). Every other page is a page file its owner writes:
+// the content check in the build judges those, and this file asks only that a live one holds no placeholder.
+const entries = Object.entries(seo);
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 
 describe("seo entries", () => {
-  it("reads every page file and the thank-you page", () => {
-    assert.equal(pages.length, 8);
-    assert.deepEqual(
-      pages.map(([name]) => name).sort(),
-      ["about-us", "contact-us", "home", "privacy", "services", "services--glazing-and-mullion-engineering", "services--low-rise-commercial-structural-design", "services--residential-structural-design"],
-    );
-    assert.equal(entries.length, pages.length + 1);
-  });
-
-  it("has unique titles and descriptions", () => {
-    const titles = entries.map(([, e]) => e.title);
-    assert.equal(new Set(titles).size, titles.length);
-    const descriptions = entries.map(([, e]) => e.description);
-    assert.equal(new Set(descriptions).size, descriptions.length);
-  });
-
-  it("keeps descriptions under 155 characters and free of placeholders", () => {
+  // The title ends with the business name, which the owner writes, so no length is asked of it.
+  it("heads the title with its own words, keeps the description under 155 and both free of placeholders", () => {
+    assert.ok(entries.length > 0);
+    assert.ok(seo.thanks.title.startsWith("Thanks | "));
     for (const [key, e] of entries) {
-      assert.ok(!e.title.includes("[["), `${key} title`);
-      assert.ok(e.title.length > 0, `${key} title empty`);
-      assert.ok(e.description.length > 0, `${key} description empty`);
-      assert.ok(e.description.length < 155, `${key} description is ${e.description.length} characters`);
-      assert.ok(!e.description.includes("[["), `${key} description`);
+      assert.ok(e.description.trim().length > 0 && e.description.length < 155, `${key} description is ${e.description.length} characters`);
+      assert.ok(!e.title.includes("[[") && !e.description.includes("[["), `${key} holds a placeholder`);
     }
   });
 
-  it("keeps every page title within 60 characters, so search results do not cut it", () => {
-    for (const [key, e] of entries) {
-      assert.ok(e.title.length <= 60, `${key} title is ${e.title.length} characters: ${e.title}`);
+  it("has no placeholder in a live page's title or description", () => {
+    for (const { file, data } of readPageFiles()) {
+      const page = data as { status?: string; title?: string; description?: string };
+      if (page.status !== "live") continue;
+      assert.ok(!page.title?.includes("[[") && !page.description?.includes("[["), `${file} holds a placeholder`);
     }
-  });
-
-  it("gives every page a meta description", () => {
-    const missing = entries.filter(([, e]) => e.description.trim() === "").map(([k]) => k);
-    assert.deepEqual(missing, []);
   });
 
   it("uses only whole sentences from the copy deck, when the deck is present", (t) => {

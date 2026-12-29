@@ -40,6 +40,8 @@ After changing `destination` or `sheetWriter`, run `npm run sync:config` and com
 
 `REBUILD_HOOK_URL` is never in the `secrets.required` list in `wrangler.jsonc`, so a site without it still deploys. To make the hook: Cloudflare dashboard, Workers & Pages, the site's Worker, Settings, Builds, Deploy Hooks; name it "Ended things" and pick the production branch. Then set the secret, set `timed: { rebuild: true }` in `site.config.ts` (it needs the business's own time zone), run `npm run sync:config` and open a pull request. The Connections page says "Connected" only when the timer would really use it (the setting is on and the address is a deploy hook, with nothing after the id), and never shows its value.
 
+The email that reports a stopped change (docs/EDITING.md, "If a change is stopped") adds no secret: it is sent with `RESEND_API_KEY`. Where it goes, `editor.agencyEmail` in `site.config.ts`, is a setting, not a secret.
+
 `ANTHROPIC_API_KEY` is the one secret the ask box adds (see [docs/EDITING.md](EDITING.md), "The ask box"). Set a monthly spending limit on the Anthropic workspace that holds it. That limit is the backstop to the code's credit caps.
 
 `TRY_IT_ANTHROPIC_API_KEY` is the key for the demo ask box in try-it mode (see [docs/EDITING.md](EDITING.md), "Try-it mode"). It is a separate key in its own workspace, with its own monthly spending limit, so the demo has its own spend limit. Set that limit too.
@@ -136,3 +138,7 @@ and writes no row, so the other secrets can be dummy values such as `x`.
 - The GitHub App private key file (`*.pem`) downloaded from GitHub. Delete it once `GITHUB_APP_PRIVATE_KEY` is set.
 - Real values in any doc, test, comment or pull request. Tests use obviously fake values and a mocked `fetch`.
 - Anything sensitive in a `NEXT_PUBLIC_*` variable.
+
+## GitHub Actions secret (not a Worker secret)
+
+Only for "Build it for me" (docs/EDITING.md, that part; steps in `docs/proposals/big-ask-files/README.md`). It is on by default and stays hidden until this secret and the two variables beside it, `BIG_ASKS` and `EDITOR_BOT_LOGIN` (neither is secret), are there: `ANTHROPIC_API_KEY` as a repository secret on GitHub (Settings, Secrets and variables, Actions), from an Anthropic workspace of its own with a monthly spend limit. It has the same name as the ask box's Worker secret and is another key. The Worker never has it, and builds use no other new secret.

@@ -12,7 +12,9 @@ type ContactBandProps = {
   heading: string;
   body: string;
   /** The Request a quote button. */
-  action: { label: string; href: string; style?: ActionStyle };
+  action?: { label: string; href: string; style?: ActionStyle };
+  /** False when a section above already has this heading, so the band is not a second region with one name. */
+  named?: boolean;
 };
 
 /**
@@ -21,11 +23,11 @@ type ContactBandProps = {
  * With `contactBand.photo` (shared.ts) set, the photo sits behind a dusk wash dense enough to keep the text at AA.
  * One per page (its heading id is fixed).
  */
-export function ContactBand({ heading, body, action }: ContactBandProps) {
+export function ContactBand({ heading, body, action, named = true }: ContactBandProps) {
   const { phone, tel, email } = directContact();
   const { photo } = contactBand;
   return (
-    <section aria-labelledby="contact-band-title" className="relative isolate overflow-hidden bg-dusk">
+    <section aria-labelledby={named ? "contact-band-title" : undefined} className="relative isolate overflow-hidden bg-dusk">
       {photo ? (
         <>
           <Image
@@ -48,7 +50,7 @@ export function ContactBand({ heading, body, action }: ContactBandProps) {
           <Text>{body}</Text>
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-2">
-          <ActionLink action={action} fallback="button" mark={field("/action/label")} />
+          {action ? <ActionLink action={action} fallback="button" mark={field("/action/label")} /> : null}
           {tel ? <TextLink href={tel}>{phone}</TextLink> : null}
           {email ? (
             <TextLink href={`mailto:${email}`} className="wrap-anywhere">

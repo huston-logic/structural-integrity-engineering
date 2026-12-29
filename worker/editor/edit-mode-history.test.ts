@@ -132,7 +132,7 @@ test("a look, a brand change and the business facts are steps too, in their own 
   assert.equal((await state(t)).draft.count, 0);
 });
 
-test("an ask is one step, whatever it changes, labelled with its first words", async () => {
+test("an ask is one step, whatever it changes, named for what it changed and never for its words", async () => {
   const t = make();
   const result = await t.editor.editApplyAsk(
     owner,
@@ -141,12 +141,11 @@ test("an ask is one step, whatever it changes, labelled with its first words", a
       { pointer: TITLE, value: "Friendly help" },
       { pointer: "/blocks/0/content/eyebrow", value: "Ask us anything" },
     ],
-    { label: "your ask: make Help friendlier" },
   );
   ok(result);
   const s = await state(t);
   assert.equal(s.draft.count, 2);
-  assert.equal(s.history.undo, "your ask: make Help friendlier");
+  assert.equal(s.history.undo, "2 changes you asked for");
   ok(await undo(t));
   const after = await state(t);
   assert.equal(after.draft.count, 0, "both changes go in one undo");
@@ -407,7 +406,9 @@ describe("the demo keeps the same history in the tab", () => {
     const ctx = layer();
     const tried = await post(ctx, "draft", { page: "settings:brand", pointer: "/look", value: "classic:#1f6b3a:#9a3412" });
     assert.equal(tried.ok, true);
-    assert.deepEqual(tried.history, { undo: "look Classic in forest green", redo: null });
+    const { undoAt, ...said } = tried.history as Record<string, unknown>;
+    assert.deepEqual(said, { undo: "look Classic in forest green", redo: null });
+    assert.equal(typeof undoAt, "string", "the step the button would take, as the Worker says it");
     const hand = await post(ctx, "draft", { page: "settings:brand", pointer: "/fonts/display", value: "manrope" });
     assert.equal(hand.ok, true);
     assert.match(labels(ctx).undo ?? "", /^your .*font$/);

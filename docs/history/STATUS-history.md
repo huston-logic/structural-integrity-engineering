@@ -437,3 +437,21 @@ no storefront).
 | Commits | 1 plus this STATUS commit |
 | Time in checks | about 12 minutes (full check, a11y 8.2, screenshots) |
 | Time waiting on CI | see the PR |
+
+## Last run of the build 12 port (moved here unchanged on 2026-12-29)
+
+Step 2 of an autonomous run over four repos, in the cloud. One pull request. Opus led and reviewed; Sonnet and Opus builders did the port, the sections and the browser tests.
+- **The real starting point:** the template's #98, not #83 as this page said (worked out from the code, file by file). Now at its #148.
+- **This site's sections:** the editor names their items in plain words (a service, a question, a step) and its job list finds them, for the day the editor is on. No section here has a price.
+- **Off:** everything new (`docs/SITE-DIFFERENCES.md`). The editor still refuses brand and menu changes.
+- **Browser tests run in five groups** (Grant copied the workflow file); one job no longer fit them.
+- **Proof:** the pages at 390 and 1440 wide are pixel-identical to `main`; the comparison is in the pull request.
+- **Dependabot:** #42 and #43 merged on 24 December and are in `main`. None is open.
+- **Lines corrected in this file:** the port point, and Needs Grant A (rewritten as one list; the old text is in the history file).
+
+| Measure | Value |
+|---|---|
+| Wall-clock time | started about 23:20 UTC on 23 December; built by 04:20, merged 00:06 UTC on 25 December |
+| Commits | see the pull request |
+| Time in checks | about 1 hour of machine time, side by side with the building |
+| Time waiting on CI | 8 minutes for the last run, in five test groups |

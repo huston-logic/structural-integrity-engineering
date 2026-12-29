@@ -6,6 +6,7 @@ export const statementDefinition = defineBlock({
   title: "Statement",
   description: "One large paragraph on a deep band: a single statement of what the practice is.",
   source: "site",
+  buttons: "row",
   fields: {
     text: { kind: "text", label: "Statement", max: 500 },
   },

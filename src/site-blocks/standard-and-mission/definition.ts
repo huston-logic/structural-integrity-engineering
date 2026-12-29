@@ -6,6 +6,7 @@ export const standardAndMissionDefinition = defineBlock({
   title: "Standard and mission",
   description: "One deep band: a heading over a wide photo with a line of licensing under it, then a divider and the mission.",
   source: "site",
+  buttons: "row",
   fields: {
     standard: {
       kind: "object",

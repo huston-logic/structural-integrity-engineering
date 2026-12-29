@@ -6,6 +6,7 @@ export const policySectionsDefinition = defineBlock({
   title: "Policy sections",
   description: "Plain headed sections of text in a narrow reading column, then a closing line such as the date the policy was last updated.",
   source: "site",
+  buttons: "row",
   fields: {
     sections: {
       kind: "list",

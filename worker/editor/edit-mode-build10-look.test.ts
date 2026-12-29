@@ -1,8 +1,12 @@
+import { HAS_SECOND_VOICE } from "../../src/brand/second-voice.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { operationsFor, type EditStateData } from "./edit-mode/drafts.ts";
 import { seedSite } from "./test-support.ts";
 import { makeUploadsEditor, OWNER, type UploadsEditor } from "./uploads-test-support.ts";
+
+// The accent mark needs a second voice, which this site's brand has not got (src/brand/second-voice.ts).
+const ACCENT = HAS_SECOND_VOICE ? ["accent"] : [];
 
 const owner = { email: OWNER };
 const page = (value: object) => JSON.stringify(value, null, 2) + "\n";
@@ -61,11 +65,11 @@ test("a look already in the page file is the starting value, so choosing it agai
   assert.equal(s.draft.edits[0].value, "button");
 });
 
-test("a block's text offers Format bold; a button's label does not", async () => {
+test("a block's text offers its Format marks; a button's label offers none", async () => {
   const t = make();
   const fields = (await state(t)).page?.blocks.flatMap((b) => b.fields) ?? [];
   const heading = fields.find((f) => f.pointer === "/heading" && f.label.includes("Heading"));
-  assert.deepEqual((heading as { format?: string[] } | undefined)?.format, ["bold"]);
+  assert.deepEqual((heading as { format?: string[] } | undefined)?.format, ["bold", ...ACCENT]);
   const label = fields.find((f) => f.pointer === "/action/label");
   assert.equal((label as { format?: string[] } | undefined)?.format, undefined);
 });

@@ -6,6 +6,7 @@ import { QuoteBuilder } from "@/components/hl/on-demand";
 import { TextLink } from "@/components/hl/TextLink";
 import { Text } from "@/components/ui/Text";
 import { field } from "@/edit-mode/markers";
+import { plainText } from "@/lib/marks";
 import type { BlockProps } from "@/blocks/types";
 import type { ContentOf } from "@/blocks/schema";
 import type { quoteBuilderDefinition } from "./definition";
@@ -18,7 +19,7 @@ export function QuoteBuilderBlock({
   content,
   variant,
   anchor,
-  headingId,
+  headingId, labelId,
   catalog,
 }: BlockProps<ContentOf<typeof quoteBuilderDefinition.fields>>) {
   if (catalog === undefined || catalog.items.length === 0) return null;
@@ -56,7 +57,7 @@ export function QuoteBuilderBlock({
         )}
         items={forBrowser.map((view) => ({
           slug: view.slug,
-          name: view.name,
+          name: plainText(view.name),
           price: view.price,
           options: view.options,
           perPerson: view.perPerson,
@@ -78,7 +79,7 @@ export function QuoteBuilderBlock({
     </>
   );
   return (
-    <section id={anchor} aria-labelledby={headingId} className="scroll-mt-24">
+    <section id={anchor} aria-labelledby={labelId} className="scroll-mt-24">
       <Container>
         {beside ? (
           <div className="grid items-start gap-10 split:grid-cols-[5fr_7fr] split:gap-14">

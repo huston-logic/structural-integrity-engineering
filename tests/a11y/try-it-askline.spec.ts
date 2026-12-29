@@ -19,9 +19,12 @@ test.describe("the demo's ask line", () => {
     await expect(box).toBeEditable();
     await expect(box).toHaveAttribute("placeholder", "Ask for a change…");
     const fits = dlg.getByRole("group", { name: "Try a sample:" });
-    await expect(fits.getByRole("button")).toHaveText(["Make this headline shorter"]);
+    await expect(fits.getByRole("button")).toHaveText(["Make this headline shorterSample"]);
     const whole = dlg.getByRole("group", { name: "For the whole page:" });
-    await expect(whole.getByRole("button")).toHaveText(["Make the whole page friendlier", "Add online booking with payments", "Make me an events page tied to my calendar"]);
+    // Which of the two-job and hidden-section samples show depends on what this page has.
+    await expect(whole.getByRole("button", { name: /^Add a countdown clock to the holiday/ })).toBeVisible();
+    await expect(whole.getByRole("button", { name: /^Make the whole page friendlier/ })).toBeVisible();
+    await expect(whole.getByRole("button", { name: /^Make me an events page tied to my calendar/ })).toBeVisible();
     for (const b of await dlg.locator("[data-sample]").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect((await fits.boundingBox())!.y).toBeGreaterThanOrEqual((await box.boundingBox())!.y + (await box.boundingBox())!.height);
     expect((await whole.boundingBox())!.y).toBeGreaterThan((await fits.boundingBox())!.y);
@@ -37,7 +40,7 @@ test.describe("the demo's ask line", () => {
     await expect(bar.getByText("No changes yet")).toBeVisible();
     const dlg = await openAsk(page, page.locator(SECOND_TEXT.selector).first(), touch);
     const box = dlg.getByRole("textbox", { name: "Ask for a change" });
-    const send = dlg.getByRole("button", { name: "Send", exact: true });
+    const send = dlg.getByRole("button", { name: "Ask AI", exact: true });
     await box.fill("make it sound friendlier");
     await activate(page, send, touch);
     await expect(dlg.locator("#hl-line-status")).toHaveText("On your own site, this asks the AI. Try a sample below.");
@@ -46,7 +49,7 @@ test.describe("the demo's ask line", () => {
     await box.fill("hide this");
     await activate(page, send, touch);
     await expect(sheet(page)).toBeHidden();
-    await expect(bar.getByText(/Done\. That one didn't use a credit\.$/)).toBeVisible();
+    await expect(bar.getByText(/^Hid the section: .+\.$/)).toBeVisible();
     await expect(bar.getByText("1 change", { exact: true })).toBeVisible();
     expectNoWrites(seen);
   });

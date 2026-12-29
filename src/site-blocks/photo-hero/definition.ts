@@ -6,12 +6,14 @@ export const photoHeroDefinition = defineBlock({
   title: "Photo hero",
   description: "A page top with the headline and a line on the left and a photo on the right.",
   source: "site",
+  buttons: "row",
   fields: {
     title: { kind: "text", label: "Headline", max: 60, help: "The page's one main heading." },
     intro: { kind: "text", label: "Line under the headline", max: 200 },
-    photo: { kind: "image", shape: "3:2", label: "Photo", help: "A 3:2 photo." },
+    photo: { kind: "image", phoneCopy: true, shape: "3:2", label: "Photo", help: "A 3:2 photo." },
   },
   variants: [{ name: "default", description: "Text and photo side by side from 1024 px wide, stacked on phones." }],
+  noRegion: true,
   placement: { position: "first", maxPerPage: 1, rhythm: "none" },
   motion: ownReveals,
   example: {

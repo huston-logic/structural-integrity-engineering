@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { registry } from "../../src/blocks/definitions";
-import { activate, axeClean, comesBack, isTouch, openMore, openOwnerDemo, ownerSession, pageFiles, press, sheet, tile, typingBox, ADD_JOB, HAS_PHOTOS, headline, OTHER_PAGE, SECOND_TEXT, SITE } from "./edit-sheet-support";
+import { activate, ADD_JOB, axeClean, comesBack, HAS_PHOTOS, headline, isTouch, openMore, OTHER_PAGE, otherPageUrl, SECOND_TEXT, openOwnerDemo, ownerSession, pageFiles, press, sheet, SITE, tile, typingBox } from "./edit-sheet-support";
 
 // Edit mode build 12, PR 3: Quick changes, for the signed-in owner over the rig, on the site's own built pages. The demo's twin is
 // try-it-quick.spec.ts.
@@ -64,7 +64,7 @@ test("more jobs, then today's tiles on the same screen", async ({ page, context,
   // Today's tiles are on the same screen, one tap from the bar's button, and Back from one returns to it.
   const rest = dlg.getByRole("group", { name: "Everything else" });
   for (const name of ["Switch page", "New", "Style", "Business"]) await expect(tile(rest, name)).toBeVisible();
-  await expect(rest.getByRole("button", { name: "Send this to Huston Logic" })).toBeVisible();
+  await expect(rest.getByRole("button", { name: "Send to a person" })).toBeVisible();
   await activate(page, tile(rest, "Style"), touch);
   await activate(page, sheet(page, "Style").getByRole("button", { name: "Back", exact: true }), touch);
   await expect(tile(list(page).getByRole("group", { name: "Everything else" }), "Style")).toBeFocused();
@@ -111,7 +111,7 @@ test("a job with a screen opens it at its field, and Back returns to the list", 
   }
 });
 
-for (const [id, title] of [["logo-colors", "Style"], ["search-text", "This page"], ["new-page", "New page"], ["menu-links", "Switch page"]] as const) {
+for (const [id, title] of [["logo-colors", "Style"], ["search-text", "This page"], ["new-page", "New page"], ["menu-links", "Your menu"]] as const) {
   test(`a job that opens a whole screen, and Back returns to the list: ${id}`, async ({ page, context, browserName }, testInfo) => {
     test.slow();
     const touch = isTouch(testInfo);
@@ -155,7 +155,7 @@ test("an add with nothing to add to says so, with Back to the list and a way to 
   await choose(page, "add-video", touch);
   const dlg = sheet(page, "This part of the page");
   await expect(dlg.getByText("That can't be added here.")).toBeVisible();
-  await expect(dlg.getByRole("button", { name: "Send this to Huston Logic" })).toBeVisible();
+  await expect(dlg.getByRole("button", { name: "Send to a person" })).toBeVisible();
   await axeClean(page);
   await activate(page, dlg.getByRole("button", { name: "Back", exact: true }), touch);
   await expect(job(page, "add-video")).toBeFocused();
@@ -175,13 +175,13 @@ test("a job about one kind of part rings only that part", async ({ page, browser
 test("a job about one kind of part goes to the page that has it, though this page has words of its own", async ({ page, context, browserName }, testInfo) => {
   const touch = isTouch(testInfo);
   const files = pageFiles();
-  const services = JSON.parse(files["src/content/pages/services.json"]!) as { blocks: unknown[] };
-  services.blocks.splice(1, 0, { type: "offer", content: registry.find((def) => def.type === "offer")!.example });
-  await ownerSession(page, context, browserName, { ...files, "src/content/pages/services.json": JSON.stringify(services) });
+  const other = JSON.parse(files[OTHER_PAGE.file]!) as { blocks: unknown[] };
+  other.blocks.splice(1, 0, { type: "offer", content: registry.find((def) => def.type === "offer")!.example });
+  await ownerSession(page, context, browserName, { ...files, [OTHER_PAGE.file]: JSON.stringify(other) });
   await open(page, "/");
   await openList(page, touch);
   await choose(page, "special-offer", touch);
-  await expect(page).toHaveURL(/\/services\/?$/);
+  await expect(page).toHaveURL(otherPageUrl());
   await expect(page.getByText("Tap the words you want to change.")).toBeVisible();
 });
 
@@ -235,7 +235,7 @@ test("a pointing job closes the screen, rings the things and says what to tap, u
   await expect(line).toBeVisible();
   const ringed = page.locator("[data-hl-point]");
   expect(await ringed.count()).toBeGreaterThan(3);
-  // Words inside a link (the business name beside the logo) are reached through that link.
+  // Words inside a link (the business name beside a logo) are reached through that link.
   if (!touch) await expect(page.locator("[data-hl-point]:focus, a:focus:has([data-hl-point])")).toHaveCount(1);
   await axeClean(page);
   const heading = headline(page);
@@ -350,13 +350,13 @@ test("Publish stays last and the one filled button, with Quick changes first", a
 test("a price list job points only inside the price list, on the page that has it", async ({ page, context, browserName }, testInfo) => {
   const touch = isTouch(testInfo);
   const files = pageFiles();
-  const services = JSON.parse(files["src/content/pages/services.json"]!) as { blocks: unknown[] };
-  services.blocks.splice(1, 0, { type: "price-list", content: registry.find((def) => def.type === "price-list")!.example });
-  await ownerSession(page, context, browserName, { ...files, "src/content/pages/services.json": JSON.stringify(services) });
+  const other = JSON.parse(files[OTHER_PAGE.file]!) as { blocks: unknown[] };
+  other.blocks.splice(1, 0, { type: "price-list", content: registry.find((def) => def.type === "price-list")!.example });
+  await ownerSession(page, context, browserName, { ...files, [OTHER_PAGE.file]: JSON.stringify(other) });
   await open(page, "/");
   await openList(page, touch);
   await choose(page, "price-list-item", touch);
-  await expect(page).toHaveURL(/\/services\/?$/);
+  await expect(page).toHaveURL(otherPageUrl());
   await expect(page.getByText("Tap the price you want to change.")).toBeVisible();
 });
 

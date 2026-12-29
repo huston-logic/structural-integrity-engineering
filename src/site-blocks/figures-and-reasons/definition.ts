@@ -6,6 +6,7 @@ export const figuresAndReasonsDefinition = defineBlock({
   title: "Figures and reasons",
   description: "One deep band: a heading and a grid of short reasons, optionally under big amber figures that count up as they scroll into view.",
   source: "site",
+  buttons: "row",
   fields: {
     figures: {
       kind: "list",

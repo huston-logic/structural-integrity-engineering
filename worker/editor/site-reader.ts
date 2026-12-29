@@ -1,4 +1,5 @@
 import { siteConfig } from "../../site.config.ts";
+import { isOwnerWritable } from "../../src/settings/owner-writable.ts";
 import { PAGE_FILE_RE, fileForPath, pathForFile, type AnyBlockDefinition } from "../../src/blocks/schema.ts";
 import type { PageFile } from "../../src/blocks/validate.ts";
 import type { Palette } from "../../src/brand/contrast-pairs.ts";
@@ -23,7 +24,7 @@ const FILE_BLOB = /^public\/files\/[^/]+\.pdf$/;
 const PAGE_FILE = PAGE_FILE_RE;
 const ITEM_FILE = new RegExp(`^${ITEM_DIR}/(${COLLECTION_KINDS.join("|")})/([a-z0-9]+(?:-[a-z0-9]+)*)\\.json$`);
 const FORM_FILE = new RegExp(`^${FORM_DIR}/([a-z0-9]+(?:-[a-z0-9]+)*)\\.json$`);
-const UPLOAD_PHOTO = /^public\/images\/uploads\/[a-z0-9]{8}(?:-card)?\.webp$/;
+const UPLOAD_PHOTO = /^public\/images\/uploads\/[a-z0-9]{8}(?:-card|-small)?\.webp$/;
 const UPLOAD_PDF = /^public\/files\/[a-z0-9]+(?:-[a-z0-9]+)*\.pdf$/;
 /** The files a brand change regenerates from brand.json. */
 export { FONTS_PATH, PALETTE_PATH };
@@ -353,6 +354,7 @@ export function settingsFilesFor(after: ReadonlyMap<string, unknown>, touched: r
  */
 export function isCommittablePath(path: string, fixedBrand = false): boolean {
   if (fixedBrand && (path === settingsPath("brand") || GENERATED_BRAND_FILES.includes(path))) return false;
+  if (!isOwnerWritable(path)) return false;
   const item = ITEM_FILE.exec(path);
   if (item !== null) return SLUG_RE.test(item[2] ?? "");
   const form = FORM_FILE.exec(path);

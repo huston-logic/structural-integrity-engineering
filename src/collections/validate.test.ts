@@ -39,6 +39,13 @@ describe("validateItems", () => {
     assert.deepEqual(validateItems(files, ctx), []);
   });
 
+  it("a link to a section that is gone waits while the item is not live", () => {
+    const site: Context = { ...ctx, pages: new Map([["/", { status: "live", anchors: new Set<string>() }]]) };
+    const linked = (status: string) => post("hello", { status, body: [{ type: "paragraph", text: ["See ", { text: "our proof", href: "/#proof" }] }] });
+    for (const status of ["draft", "archived"]) assert.deepEqual(validateItems([linked(status)], site), [], status);
+    has(validateItems([linked("live")], site), "points to #proof on /, but that page has no section with that anchor");
+  });
+
   it("names the file, and reports a file that could not be read", () => {
     const problems = validateItems([{ kind: "posts", slug: "broken", data: null, error: "is not valid JSON" }], ctx);
     assert.deepEqual(problems, ["src/content/collections/posts/broken.json: is not valid JSON"]);
@@ -137,15 +144,15 @@ describe("definitions", () => {
     for (const def of collections) {
       // The catalog ships no pieces (its examples are for the showcase only), so its folder has no example file.
       if (def.kind === "catalog") continue;
-      const path = itemFilePath(def.kind, "example");
+      const path = `worker/editor/fixtures/${itemFilePath(def.kind, "example")}`;
       const data: unknown = JSON.parse(readFileSync(path, "utf8"));
       const first = def.example[0] as LoadedItem;
       // The shipped post leads with text, not a lead photo: CI audits it, and a photo-led first screen fails Lighthouse on
       // the uncompressed test server (docs/proposals/lighthouse-compression.md). The showcase example keeps its photo.
       const { image: _lead, ...withoutLead } = first.data;
       void _lead;
-      // The shipped examples are "archived" on this site (docs/SITE-DIFFERENCES.md, D12); the rest is the example.
-      assert.deepEqual(data, { status: "archived", ...(def.kind === "posts" ? withoutLead : first.data) }, path);
+      // Events ships archived: no page uses the Events list, so nothing shows until the owner adds one.
+      assert.deepEqual(data, { status: def.kind === "events" ? "archived" : "live", ...(def.kind === "posts" ? withoutLead : first.data) }, path);
       assert.deepEqual(validateItems([{ kind: def.kind, slug: "example", data }], real), [], path);
     }
   });

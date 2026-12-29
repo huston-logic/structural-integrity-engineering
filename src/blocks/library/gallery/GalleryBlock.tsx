@@ -1,3 +1,4 @@
+import { buttonsUnder } from "@/components/hl/ButtonRow";
 import { Container } from "@/components/hl/Container";
 import { Photo } from "@/components/hl/Photo";
 import { Text } from "@/components/ui/Text";
@@ -12,10 +13,10 @@ const COLUMNS = {
 } as const;
 
 /** A grid of photos with optional captions. Nothing opens or moves: a list of figures, named by the heading. */
-export function GalleryBlock({ content, variant, anchor, headingId }: BlockProps<ContentOf<typeof galleryDefinition.fields>>) {
+export function GalleryBlock({ content, variant, anchor, headingId, labelId }: BlockProps<ContentOf<typeof galleryDefinition.fields>>) {
   const columns = COLUMNS[variant === "two-column" ? "two-column" : "three-column"];
   return (
-    <section id={anchor} aria-labelledby={headingId} className="scroll-mt-24">
+    <section id={anchor} aria-labelledby={labelId} className="scroll-mt-24">
       <Container>
         <h2 id={headingId} className="font-ui text-h2 font-bold" {...field("/heading")}>
           <Text>{content.heading}</Text>
@@ -25,20 +26,23 @@ export function GalleryBlock({ content, variant, anchor, headingId }: BlockProps
             <Text>{content.intro}</Text>
           </p>
         ) : null}
-        <ul role="list" className={`mt-10 grid items-start gap-x-4 gap-y-8 md:gap-x-6 md:gap-y-10 ${columns.grid}`}>
-          {content.photos.map((photo, index) => (
-            <li key={index}>
-              <figure>
-                <Photo image={photo.image} shape="3:2" sizes={columns.sizes} mark={field(`/photos/${index}/image`)} />
-                {photo.caption ? (
-                  <figcaption className="mt-3 max-w-narrow text-label text-ink-2" {...field(`/photos/${index}/caption`)}>
-                    <Text>{photo.caption}</Text>
-                  </figcaption>
-                ) : null}
-              </figure>
-            </li>
-          ))}
-        </ul>
+        {buttonsUnder(
+          <ul role="list" className={`mt-10 grid items-start gap-x-4 gap-y-8 md:gap-x-6 md:gap-y-10 ${columns.grid}`}>
+            {content.photos.map((photo, index) => (
+              <li key={index}>
+                <figure>
+                  <Photo image={photo.image} shape="3:2" sizes={columns.sizes} mark={field(`/photos/${index}/image`)} />
+                  {photo.caption ? (
+                    <figcaption className="mt-3 max-w-narrow text-label text-ink-2" {...field(`/photos/${index}/caption`)}>
+                      <Text>{photo.caption}</Text>
+                    </figcaption>
+                  ) : null}
+                </figure>
+              </li>
+            ))}
+          </ul>,
+          content.buttons,
+        )}
       </Container>
     </section>
   );

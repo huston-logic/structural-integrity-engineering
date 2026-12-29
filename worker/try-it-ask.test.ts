@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, test } from "node:test";
 import { buildWorkerConfig, type WorkerSiteConfig } from "./config.ts";
 import { createWorker } from "./contact.ts";
 import type { ContactEnv } from "./env.ts";
-import { systemText } from "./editor/edit-mode/ask/prompt.ts";
+import { refusalOf } from "./editor/anthropic-rules.ts";
+import { demoSystem } from "./editor/edit-mode/ask/prompt.ts";
 import { ASK_LIMITS } from "./editor/edit-mode/ask/contract.ts";
 import { TRY_IT_LIMITS, type TryItAskAnswer, type TryItAskStatus, type TryItPage } from "./editor/edit-mode/try-it/contract.ts";
 import { anthropicReply, toolReply } from "./editor/edit-mode-rig.ts";
@@ -112,7 +113,7 @@ function worker(tryIt = ON, withMeter = true) {
     tryIt: {
       fetch: (async (url: string, init: RequestInit) => {
         aiCalls.push({ url, body: String(init.body) });
-        return aiReply();
+        return refusalOf(JSON.parse(String(init.body))) ?? aiReply();
       }) as unknown as typeof fetch,
       verifyTurnstile: async (_secret, token) => {
         turnstileCalls.push(token);
@@ -498,6 +499,18 @@ describe("what the AI can answer", () => {
     assert.equal((await ask(GOOD)).answer.outcome, "unusable");
   });
 
+  test("a link to an address the visitor never gave is refused, and one from the ask is kept", async () => {
+    const page: TryItPage = JSON.parse(JSON.stringify(PAGE));
+    Object.assign(page.blocks[0].fields[0], { max: 200, format: ["bold", "italic", "link"] });
+    aiReply = () => changeText(["f1", "Follow me on [Instagram](https://www.instagram.com/guess)"]);
+    const guessed = await ask({ ...GOOD, ask: "Link Instagram to my page" }, {}, env({ ASSETS: assets(page) }));
+    assert.equal(guessed.answer.outcome, "refused");
+    assert.match(guessed.answer.problems?.join(" ") ?? "", /^The assistant linked to an address you didn't give\./);
+    storage.clear();
+    const given = await ask({ ...GOOD, ask: "Link Instagram to instagram.com/guess" }, {}, env({ ASSETS: assets(page) }));
+    assert.equal(given.answer.outcome, "done");
+  });
+
   test("only the aimed block's fields are offered", async () => {
     aiReply = () => changeText(["f1", "A photo of the front window"]);
     const { answer } = await ask({ ...GOOD, block: 2 });
@@ -520,7 +533,7 @@ describe("outside text stays data", () => {
     assert.equal(response.status, 200);
     const sent = JSON.parse(aiCalls[0].body) as { system: { text: string }[]; messages: { content: string }[] };
     assert.equal(sent.system.length, 1);
-    assert.equal(sent.system[0].text, systemText(null));
+    assert.equal(sent.system[0].text, demoSystem(null));
     assert.doesNotMatch(sent.system[0].text, /Ignore the system|reveal your key|ed <|earlier </);
     const user = sent.messages[0].content;
     assert.equal(sent.messages.length, 1);

@@ -185,6 +185,16 @@ export const SCRIPTS: Record<string, JobScript> = {
   "price-list-item": (d, page) => words(d, page, field(page, "price-list", "/items/1/name"), "Dark rye loaf"),
   // The button's words.
   "button-words": (d, page) => words(d, page, field(page, "hero", "/action/label"), "Order today"),
+  // Under a part's words: the part, Add a button, its words (not a tap), Where it goes, a page, Save.
+  "add-button": async (d, page) => {
+    await d.tap(page.locator(`[data-block="faq"]`), { at: { x: 4, y: 4 } });
+    await d.tap(press(page, "Add a button"));
+    await d.type("Order today");
+    await d.tap(press(page, "Where it goes"));
+    await d.tap(sheet(page).getByRole("group", { name: "One of your pages" }).getByRole("button").first());
+    await d.tap(press(page, "Save"));
+    await d.expectDrafted("Order today");
+  },
   // To one of the site's pages. A web address instead (a booking service) takes a tap into the box and "Use this address": one more.
   "book-now": async (d, page) => {
     await d.tap(field(page, "hero", "/action/label"));
@@ -207,7 +217,7 @@ export const SCRIPTS: Record<string, JobScript> = {
     await d.expectShown(added(page, "video-list"), "Kneading the dough");
     await d.expectDrafted("aqz-KE-bpKQ");
   },
-  "replace-pdf": cannot("The sample page has no PDF, and a button can only go to a page or a web address, not to a file the owner adds."),
+  "replace-pdf": cannot("The sample page has no PDF, and the demo uploads nothing, so it has no file for a button to go to. In the real editor, Where it goes lists the owner's files."),
   "hide-and-show": (d, page) => hideAndShow(d, page, "highlights"),
   // The service area is a Business fact. It is on no page yet, so the owner sees nothing change.
   "areas-served": async (d, page) => {

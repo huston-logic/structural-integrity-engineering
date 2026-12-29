@@ -6,6 +6,7 @@ export const conditionsDefinition = defineBlock({
   title: "Design conditions",
   description: "A deep band with a heading and a line, then up to six short items in columns, each under a rule with its own amber glyph.",
   source: "site",
+  buttons: "row",
   fields: {
     heading: { kind: "text", label: "Heading", max: 60 },
     intro: { kind: "text", label: "Line beside the heading", max: 200 },

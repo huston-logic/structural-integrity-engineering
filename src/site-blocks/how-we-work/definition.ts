@@ -6,6 +6,7 @@ export const howWeWorkDefinition = defineBlock({
   title: "How we work",
   description: "A heading and a numbered list of steps in two columns, then a second heading with a paragraph under a divider.",
   source: "site",
+  buttons: "row",
   fields: {
     heading: { kind: "text", label: "Heading", max: 40 },
     steps: {

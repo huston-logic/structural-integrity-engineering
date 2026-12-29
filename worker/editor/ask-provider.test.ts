@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ANTHROPIC_URL, ANTHROPIC_VERSION, ASK_LIMITS } from "./edit-mode/ask/contract.ts";
-import { askBody, callAsk, parseAnswer } from "./edit-mode/ask/provider.ts";
+import { askBody, callAsk, demoTools, parseAnswer } from "./edit-mode/ask/provider.ts";
 import { anthropicReply, toolReply } from "./edit-mode-rig.ts";
 
-const input = { apiKey: "sk-test-key", model: "claude-haiku-5-5" as const, system: "SYSTEM", user: "USER", fieldIds: ["f1", "f2"] };
+const input = { apiKey: "sk-test-key", model: "claude-haiku-5-5" as const, system: "SYSTEM", user: "USER", tools: demoTools(["f1", "f2"]) };
 
-test("the request body: model, caps, cached system, three strict tools, auto tool choice, low effort, no sampling or thinking", () => {
+test("the request body: model, caps, cached system, the demo's three strict tools, auto tool choice, low effort, no sampling or thinking", () => {
   const body = askBody(input);
   assert.equal(body.model, "claude-haiku-5-5");
   assert.equal(body.max_tokens, ASK_LIMITS.maxOutputTokens);
@@ -27,6 +27,17 @@ test("the request body: model, caps, cached system, three strict tools, auto too
   assert.equal(changes.items.additionalProperties, false);
   assert.deepEqual((changes.items.properties as { field: unknown }).field, { type: "string", enum: ["f1", "f2"], description: "The id of the field." });
   assert.doesNotMatch(JSON.stringify(tools), /minLength|maxLength|maxItems|minItems|minimum|maximum/);
+});
+
+test("an owner's ask may be answered with several calls, read in order; a plan must be answered with calls", async () => {
+  assert.deepEqual(askBody({ ...input, several: true }).tool_choice, { type: "auto" });
+  assert.deepEqual(askBody({ ...input, several: true, mustCall: true }).tool_choice, { type: "any" });
+  const calls = [{ type: "tool_use", id: "a", name: "button", input: { x: 1 } }, { type: "text", text: "And then" }, { type: "tool_use", id: "b", name: "section", input: {} }];
+  const read = parseAnswer(await anthropicReply(calls, "tool_use").json(), true);
+  assert.deepEqual(read.kind === "tools" ? read.calls : null, [{ name: "button", input: { x: 1 } }, { name: "section", input: {} }]);
+  // A reply cut off at its limit may be missing a step, so none of it is used.
+  assert.equal(parseAnswer(await anthropicReply(calls, "max_tokens").json(), true).kind, "unusable");
+  assert.equal(parseAnswer(await anthropicReply([{ type: "text", text: "Sure" }], "end_turn").json(), true).kind, "unusable");
 });
 
 test("one POST with the key and version headers, and a timeout signal", async () => {
@@ -81,6 +92,26 @@ test("a refusal's reason is the API's error type only when it is a short word", 
   const refuse = (type: string) => callAsk({ ...input, fetch: (async () => new Response(JSON.stringify({ error: { type, message: "bad key sk-secret" } }), { status: 401 })) as typeof fetch });
   assert.deepEqual(await refuse("authentication_error"), { kind: "no-answer", status: 401, reason: "authentication_error" });
   assert.deepEqual(await refuse("Has Spaces And sk-secret"), { kind: "no-answer", status: 401, reason: "http" });
+});
+
+test("the refusals that need a person each have a word of their own, and the log never holds the API's text", async () => {
+  const refuse = async (status: number, error: unknown): Promise<unknown> => {
+    const result = await callAsk({ ...input, fetch: (async () => new Response(JSON.stringify({ type: "error", error }), { status })) as typeof fetch });
+    assert.ok(result.kind === "no-answer" && result.status === status);
+    return result.reason;
+  };
+  const invalid = (message: unknown): Promise<unknown> => refuse(400, { type: "invalid_request_error", message });
+  assert.equal(await invalid("You have reached your specified workspace API usage limits. You will regain access on 2027-01-01 at 00:00 UTC."), "spend_limit_workspace");
+  assert.equal(await invalid("You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC."), "spend_limit_organization");
+  assert.equal(await refuse(429, { type: "rate_limit_error", message: "sk-secret", details: { error_code: "enforced_spend_limit_reached" } }), "spend_limit_tier");
+  assert.equal(await invalid("Schema is too complex for compilation. Simplify the tools."), "schema_too_complex");
+  assert.equal(await invalid('tool_choice: type "tool" and "any" are not supported for this model.'), "tool_choice_refused");
+  assert.equal(await refuse(402, { type: "billing_error", message: "Pay sk-secret" }), "billing");
+  assert.equal(await refuse(402, {}), "billing");
+  // Only a message that opens with the documented words counts: one that quotes them, as a reply about what the owner typed could, does not.
+  for (const other of ["messages.0: \"Schema is too complex for compilation.\" sk-secret", "Your credit balance is too low", 7, null, undefined]) assert.equal(await invalid(other), "invalid_request_error", String(other));
+  assert.equal(await refuse(429, { type: "rate_limit_error", message: "Slow down", details: "enforced_spend_limit_reached" }), "rate_limit_error");
+  assert.equal(await refuse(500, "sk-secret"), "http");
 });
 
 test("the key is trimmed before it is sent", async () => {

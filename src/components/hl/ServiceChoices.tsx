@@ -3,22 +3,26 @@ import Link from "next/link";
 import { Text } from "@/components/ui/Text";
 import { field } from "@/edit-mode/markers";
 import { Section } from "./Section";
+import { buttonsUnder, type RowButtons } from "./ButtonRow";
 
 type ServiceChoicesProps = {
+  buttons?: RowButtons;
   heading: string;
   /** Each card's photo is decoration beside the title, so it has no alt text. */
   items: readonly { title: string; body: string; href: string; photo: { src: string; width: number; height: number } }[];
   headingId: string;
+  /** The id that names the section's region; empty when a section above already has this heading. */
+  labelId?: string;
 };
 
 /** "Choose your service": the three services as photo cards, each a link to its page. */
-export function ServiceChoices({ heading, items, headingId }: ServiceChoicesProps) {
+export function ServiceChoices({ buttons, heading, items, headingId, labelId }: ServiceChoicesProps) {
   return (
-    <Section tone="deep" labelledBy={headingId}>
+    <Section tone="deep" labelledBy={labelId}>
       <h2 id={headingId} className="max-w-em-22 text-h2" {...field("/heading")}>
         <Text>{heading}</Text>
       </h2>
-      <ul className="mt-12 grid gap-x-12 gap-y-14 md:grid-cols-3">
+      {buttonsUnder(<ul className="mt-12 grid gap-x-12 gap-y-14 md:grid-cols-3">
         {items.map((item, index) => (
           <li key={item.href}>
             <Link href={item.href} className="group block">
@@ -42,7 +46,7 @@ export function ServiceChoices({ heading, items, headingId }: ServiceChoicesProp
             </Link>
           </li>
         ))}
-      </ul>
+      </ul>, buttons)}
     </Section>
   );
 }

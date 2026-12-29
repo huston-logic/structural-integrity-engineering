@@ -6,6 +6,7 @@ export const splitTextDefinition = defineBlock({
   title: "Heading and paragraph",
   description: "A heading in a narrow left column with one paragraph beside it, on the deeper band color.",
   source: "site",
+  buttons: "row",
   fields: {
     heading: { kind: "text", label: "Heading", max: 40 },
     body: { kind: "text", label: "Paragraph", max: 700 },

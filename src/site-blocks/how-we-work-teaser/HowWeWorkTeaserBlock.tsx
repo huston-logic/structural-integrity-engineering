@@ -4,6 +4,6 @@ import { resolveHref } from "@/blocks/links";
 import { HowWeWorkTeaser } from "@/components/hl/HowWeWorkTeaser";
 import type { howWeWorkTeaserDefinition } from "./definition";
 
-export function HowWeWorkTeaserBlock({ content, headingId }: BlockProps<ContentOf<typeof howWeWorkTeaserDefinition.fields>>) {
-  return <HowWeWorkTeaser heading={content.heading} href={resolveHref(content.href)} stepTitle={content.stepTitle} stepBody={content.stepBody} headingId={headingId} />;
+export function HowWeWorkTeaserBlock({ content, headingId, labelId }: BlockProps<ContentOf<typeof howWeWorkTeaserDefinition.fields>>) {
+  return <HowWeWorkTeaser buttons={content.buttons} heading={content.heading} href={resolveHref(content.href)} stepTitle={content.stepTitle} stepBody={content.stepBody} headingId={headingId} labelId={labelId} />;
 }

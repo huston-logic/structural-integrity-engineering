@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 const root = process.cwd();
 const load = (path) => import(pathToFileURL(join(root, path)).href);
 const { registry } = await load("src/blocks/definitions.ts");
-const { validateRegistry } = await load("src/blocks/validate.ts");
+const { phoneCopyProblems, validateRegistry } = await load("src/blocks/validate.ts");
 const { collections } = await load("src/collections/definitions.ts");
 const { wordProblems } = await load("src/edit-mode/owner-words.ts");
 const { validateSite, siteWarnings } = await load("src/collections/site-validate.ts");
@@ -29,7 +29,7 @@ const settingsErrors = Object.fromEntries(Object.entries(settings).flatMap(([nam
 const site = { pages: files, items, forms, business: settings.business.data, brand: settings.brand.data, notice: settings.notice.data, catalog: settings.catalog.data, pricing: settings.pricing.data, "gift-cards": settings["gift-cards"].data, booking: settings.booking.data, voice: settings.voice.data, settingsErrors };
 const { catalogProblem } = await import("./blocks-catalog.mjs");
 // No thanks-page links are passed here (docs/SITE-DIFFERENCES.md D5).
-const problems = [...validateRegistry(registry, repo), ...collections.flatMap((entry) => wordProblems(entry.fields, `collection "${entry.kind}"`)), ...validateSite(site, registry, repo, { formSettings: siteConfig.forms, paymentsOn: siteConfig.payments !== null, calendarOn: siteConfig.booking !== null, fixedBrand: siteConfig.fixedBrand === true, registryIds: formFiles.map((file) => file.id) })];
+const problems = [...validateRegistry(registry, repo), ...collections.flatMap((entry) => [...wordProblems(entry.fields, `collection "${entry.kind}"`), ...phoneCopyProblems(entry.fields, `collection "${entry.kind}"`, false)]), ...validateSite(site, registry, repo, { formSettings: siteConfig.forms, paymentsOn: siteConfig.payments !== null, calendarOn: siteConfig.booking !== null, fixedBrand: siteConfig.fixedBrand === true, registryIds: formFiles.map((file) => file.id) })];
 const stale = catalogProblem(registry, root);
 if (stale) problems.push(stale);
 // The optional order file of Quick changes.

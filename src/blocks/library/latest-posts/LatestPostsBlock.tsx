@@ -1,6 +1,7 @@
 import { Container } from "@/components/hl/Container";
 import { PostCard } from "@/components/hl/PostCard";
 import { ActionLink } from "@/components/hl/ActionLink";
+import { buttonsBeside } from "@/components/hl/ButtonRow";
 import { Text } from "@/components/ui/Text";
 import { itemKey } from "@/edit-mode/doc-keys";
 import { docMark, field } from "@/edit-mode/markers";
@@ -11,11 +12,11 @@ import type { latestPostsDefinition } from "./definition";
 const DEFAULT_COUNT = 3;
 
 /** The newest posts, as cards or rows. The renderer leaves the block out while no post is visible. */
-export function LatestPostsBlock({ content, variant, anchor, headingId, items }: BlockProps<ContentOf<typeof latestPostsDefinition.fields>>) {
+export function LatestPostsBlock({ content, variant, anchor, headingId, labelId, items }: BlockProps<ContentOf<typeof latestPostsDefinition.fields>>) {
   const posts = items.slice(0, content.count ?? DEFAULT_COUNT);
   const cards = variant === "cards";
   return (
-    <section id={anchor} aria-labelledby={headingId} className="scroll-mt-24">
+    <section id={anchor} aria-labelledby={labelId} className="scroll-mt-24">
       <Container>
         <h2 id={headingId} className="font-ui text-h2 font-bold" {...field("/heading")}>
           <Text>{content.heading}</Text>
@@ -32,10 +33,8 @@ export function LatestPostsBlock({ content, variant, anchor, headingId, items }:
             </li>
           ))}
         </ul>
-        {content.action ? (
-          <div className="mt-10">
-            <ActionLink action={content.action} fallback="link" mark={field("/action/label")} />
-          </div>
+        {content.action || content.buttons?.length ? (
+          <div className="mt-10">{buttonsBeside(content.action ? <ActionLink action={content.action} fallback="link" mark={field("/action/label")} /> : null, content.buttons)}</div>
         ) : null}
       </Container>
     </section>

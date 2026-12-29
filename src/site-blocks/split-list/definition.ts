@@ -6,6 +6,7 @@ export const splitListDefinition = defineBlock({
   title: "Heading and dot list",
   description: "A heading in a narrow left column with a list of short points beside it, each with an amber dot.",
   source: "site",
+  buttons: "row",
   fields: {
     heading: { kind: "text", label: "Heading", max: 40 },
     items: {

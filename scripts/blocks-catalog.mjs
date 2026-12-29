@@ -139,7 +139,10 @@ function describeField(name, field) {
     out.maxParts = field.maxParts;
     out.maxChars = field.maxChars;
   }
-  if (field.kind === "image") out.shape = field.shape;
+  if (field.kind === "image") {
+    out.shape = field.shape;
+    if (field.phoneCopy === true) out.phoneCopy = true;
+  }
   if (field.kind === "action") out.labelMax = field.labelMax;
   if (field.kind === "choice") out.options = [...field.options];
   if (field.kind === "list") {
@@ -149,6 +152,12 @@ function describeField(name, field) {
   }
   if (field.kind === "object") out.fields = Object.entries(field.fields).map(([n, f]) => describeField(n, f));
   return out;
+}
+
+/** The row of buttons a section takes (how many), why it takes none, or null for a site's section that says neither. */
+function buttonsChoice(def) {
+  if (def.buttons === "row") return { row: def.fields.buttons.max };
+  return def.buttons === undefined ? null : { none: def.buttons.none };
 }
 
 export function buildBlock(def) {
@@ -171,6 +180,7 @@ export function buildBlock(def) {
     },
     fixedAnchor: def.fixedAnchor ?? null,
     interactive: def.interactive ?? null,
+    buttons: buttonsChoice(def),
     fields: Object.entries(def.fields).map(([n, f]) => describeField(n, f)),
     example: def.example,
   };
@@ -332,7 +342,7 @@ function limitsWords(f) {
     case "link":
       return "a link (see Page rules)";
     case "image":
-      return `a picture under /images/ with real alt text, shape ${f.shape}`;
+      return `a picture under /images/ with real alt text, shape ${f.shape}${f.phoneCopy ? "; an uploaded one also gets a copy for phones" : ""}`;
     case "video":
       return `a ${providerNames.join(" or ")} address`;
     case "date":
@@ -408,6 +418,8 @@ function blockMarkdown(b) {
   lines.push(`**Where it can go:** ${placementWords(b.placement)}.${b.source === "site" ? " This is one of this site's own blocks." : ""}`, "");
   if (b.fixedAnchor) lines.push(`**Fixed anchor:** \`#${b.fixedAnchor}\` (links can point to it; it cannot be changed).`, "");
   if (b.interactive) lines.push(`**Needs JavaScript:** ${b.interactive}`, "");
+  if (b.buttons?.row) lines.push(`**Buttons of its own:** up to ${b.buttons.row}, in \`buttons\`, under the section's words or beside its own button. Leave it out for none.`, "");
+  if (b.buttons?.none) lines.push(`**Buttons of its own:** none. ${b.buttons.none}`, "");
   lines.push("**Variants** (set with `variant`; the first is used when it is left out):", "");
   for (const v of b.variants) lines.push(`- \`${v.name}\`${v.default ? " (default)" : ""}: ${v.description}`);
   lines.push("", "**Fields** (inside `content`):", "", "| Field | What it is | Required | Limits |", "| --- | --- | --- | --- |");

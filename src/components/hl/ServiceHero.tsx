@@ -3,10 +3,12 @@ import { Text } from "@/components/ui/Text";
 import { field } from "@/edit-mode/markers";
 import { Container } from "./Container";
 import { FadingDivider } from "./FadingDivider";
+import { buttonsUnder, type RowButtons } from "./ButtonRow";
 
 type Copy = { src: string; width: number; height: number };
 
 type ServiceHeroProps = {
+  buttons?: RowButtons;
   title: string;
   intro: string;
   overview: string;
@@ -22,7 +24,7 @@ type ServiceHeroProps = {
  * never sits on a photo). Phones: title, photo, overview, so the photo is on the first screen. From lg: the title and the overview
  * in the left column, the photo beside them spanning both rows.
  */
-export function ServiceHero({ title, intro, overview, photo, small, headingLevel = "h1" }: ServiceHeroProps) {
+export function ServiceHero({ buttons, title, intro, overview, photo, small, headingLevel = "h1" }: ServiceHeroProps) {
   const Heading = headingLevel;
   return (
     <section className="bg-dusk pb-20 pt-12 md:pb-26 md:pt-24">
@@ -52,9 +54,9 @@ export function ServiceHero({ title, intro, overview, photo, small, headingLevel
         </div>
         <div className="lg:col-start-1 lg:row-start-2">
           <FadingDivider className="mb-10 mt-10 hidden max-w-em-34 lg:block" />
-          <p className="max-w-em-34 text-body" {...field("/overview")}>
+          {buttonsUnder(<p className="max-w-em-34 text-body" {...field("/overview")}>
             <Text>{overview}</Text>
-          </p>
+          </p>, buttons)}
         </div>
       </Container>
     </section>

@@ -8,6 +8,7 @@ import { CONTACT_PATH } from "../../src/blocks/schema";
 import { showcase } from "../../src/content/showcase";
 import { ownerWord } from "../../src/edit-mode/owner-words";
 import { tryItPage } from "../../src/edit-mode/try-it-pages";
+import { addJobPages, ownPages, type PageFile } from "./page-picks";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type FileChooser, type Locator, type Page, type Request as PwRequest, type TestInfo } from "@playwright/test";
 
@@ -32,7 +33,7 @@ export const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAA
 
 // The Worker's fakes are loaded by a variable path, so the site's type check (which leaves worker/ to its own tsconfig) does not read them.
 export interface OwnerRig {
-  t: { now: { value: Date }; github: { merge(change: number): void; pulls: readonly { mergeCommitSha: string | null }[] }; assets: { commit: string | null; fetch(request: Request | globalThis.Request): Promise<Response> } };
+  t: { now: { value: Date }; github: { merge(change: number): void; pulls: readonly { mergeCommitSha: string | null }[]; issues: readonly { body: string }[] }; assets: { commit: string | null; fetch(request: Request | globalThis.Request): Promise<Response> } };
   handle(request: Request | globalThis.Request): Promise<Response>;
 }
 export interface RigOptions {
@@ -171,6 +172,42 @@ export async function activate(page: Page, target: Locator, touch: boolean): Pro
 }
 
 /** The sheet (and every view in it) is one dialog whose name follows its view. */
+/** The outline of the thing with the keyboard, in a sheet, shows whole: the part of the sheet that scrolls cuts none of its four sides. */
+export async function ringWhole(target: Locator): Promise<void> {
+  await expect(target).toBeFocused();
+  const cut = (): Promise<string> => target.evaluate((node) => {
+    const style = getComputedStyle(node);
+    const out = style.outlineStyle === "none" ? 0 : parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const [ring, room] = [node.getBoundingClientRect(), node.closest(".sbody")!.getBoundingClientRect()];
+    const sides = { outline: out > 0, top: ring.top - out >= room.top, left: ring.left - out >= room.left, right: ring.right + out <= room.right, bottom: ring.bottom + out <= room.bottom };
+    return Object.entries(sides).filter(([, whole]) => !whole).map(([side]) => side).join(", ");
+  });
+  await expect.poll(cut, { message: "the sides of the outline that are cut off" }).toBe("");
+}
+
+/** The least of an answer the sheet shows at once, on the smallest phone: about five lines. An answer shorter than that is shown whole. */
+const ANSWER_ROOM = 120;
+/**
+ * An answer to an ask has real room (build 13): the part of the sheet that scrolls shows five lines or all of it, `target` (its
+ * heading, or its first words) is whole inside that part, and nothing above it was pushed off: the title still stands at the sheet's top.
+ */
+export async function answerRoom(view: Locator, target: Locator): Promise<void> {
+  await expect(target).toBeVisible();
+  const wrong = (): Promise<string> => target.evaluate((node, least) => {
+    const body = node.closest(".sbody")!;
+    const dialog = node.closest("dialog")!;
+    const [box, room, top, title] = [node, body, dialog, dialog.querySelector("h2")!].map((each) => each.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect, DOMRect];
+    const said: string[] = [];
+    if (body.clientHeight < Math.min(least, body.scrollHeight)) said.push(`${body.clientHeight} px for an answer of ${body.scrollHeight} px`);
+    if (room.bottom > top.bottom + 1 || room.bottom > innerHeight + 1) said.push("the answer runs past the end of the sheet");
+    if (box.top < room.top || box.bottom > room.bottom) said.push("its first words are cut");
+    if (dialog.scrollTop !== 0 || title.top < top.top) said.push("the title is pushed off the sheet");
+    return said.join("; ");
+  }, ANSWER_ROOM);
+  await expect.poll(wrong, { message: "what is wrong with the room the answer has" }).toBe("");
+  await expect(view.getByRole("button", { name: "Close", exact: true })).toBeInViewport({ ratio: 1 });
+}
+
 export const sheet = (page: Page, name?: string | RegExp): Locator => (name === undefined ? page.getByRole("dialog") : page.getByRole("dialog", { name }));
 /**
  * What this site's settings and its own page files make of the things the specs tap. The specs never hard-code the template's
@@ -208,7 +245,7 @@ export function firstTextOf(block: string, optional = false): TappableText {
   return tappable(block, `/${found[0]}`, found[1]);
 }
 
-const homeFile: { blocks?: { type?: unknown; content?: Record<string, unknown> }[] } = JSON.parse(readFileSync("src/content/pages/home.json", "utf8"));
+const homeFile: { blocks?: { type?: unknown; hidden?: boolean; content?: Record<string, unknown> }[] } = JSON.parse(readFileSync("src/content/pages/home.json", "utf8"));
 const homeFirst = homeFile.blocks?.[0]?.type;
 if (typeof homeFirst !== "string") throw new Error("src/content/pages/home.json has no first block.");
 /** The words the owner taps first: the first required text field of the Home page's first section (the template's hero headline). */
@@ -238,23 +275,28 @@ export const HEADLINE_BLOCK_TITLE: string = registry.find((d) => d.type === home
 /** An optional line the Home page actually shows (the template's hero introduction): the first optional text field that has words in home.json; null when Home has none. */
 export const OPTIONAL_LINE: TappableText | null = (() => {
   for (const block of homeFile.blocks ?? []) {
-    if (typeof block.type !== "string") continue;
+    if (typeof block.type !== "string" || block.hidden === true) continue;
     const field = textFieldsOf(block.type).find(([name, f]) => f.required === false && typeof block.content?.[name] === "string" && block.content[name] !== "");
     if (field) return tappable(block.type, `/${field[0]}`, field[1]);
   }
   return null;
 })();
 
-/** The next thing on Home with words of its own: the first later section's first required text field (the template's highlights heading). */
-const homeBlocks = (homeFile.blocks ?? []) as { type: string; variant?: string; content?: unknown }[];
-const secondBlock = homeBlocks.slice(1).find((b) => textFieldsOf(b.type).some(([, f]) => f.required !== false));
+/** The next thing on Home with words of its own: the first later section's first required text field (the template's highlights heading). One that is hidden is passed over, and one a link leads to is the last choice: the specs take it out, which the editor refuses while a link needs it. */
+const homeBlocks = (homeFile.blocks ?? []) as { type: string; variant?: string; anchor?: string; hidden?: boolean; content?: unknown }[];
+const pagesText = readdirSync("src/content/pages").filter((name) => name.endsWith(".json")).map((name) => readFileSync(`src/content/pages/${name}`, "utf8")).join("\n");
+const seconds = homeBlocks.slice(1).filter((b) => b.hidden !== true && textFieldsOf(b.type).some(([, f]) => f.required !== false));
+const linkedTo = (b: { anchor?: string }): boolean => b.anchor !== undefined && pagesText.includes(`"/#${b.anchor}"`);
+const secondBlock = seconds.find((b) => !linkedTo(b)) ?? seconds[0];
 if (!secondBlock) throw new Error("src/content/pages/home.json needs a second section with a required text field for the specs to tap.");
 export const SECOND_TEXT: TappableText = firstTextOf(secondBlock.type);
 export const SECOND_LABEL = SECOND_TEXT.label;
-/** The type of Home's last section (the template's closing call to action). */
-export const HOME_LAST: string = String(homeBlocks[homeBlocks.length - 1]?.type);
-/** The words of Home's last section that can still be moved down or not at all: the one just above the closing section (the last). */
-export const ABOVE_LAST: TappableText = firstTextOf(String(homeBlocks[homeBlocks.length - 2]?.type));
+/** A link leads to it, so the signed-in editor refuses to take it out: there is then no part to take out in the specs that do. */
+export const SECOND_LINKED: boolean = linkedTo(secondBlock);
+/** The type of the last section Home shows (the template's closing call to action). */
+export const HOME_LAST: string = String(homeBlocks.filter((b) => b.hidden !== true).at(-1)?.type);
+/** The words of the section just above that one: the last that can still be moved up, or not at all. */
+export const ABOVE_LAST: TappableText = firstTextOf(String(homeBlocks.filter((b) => b.hidden !== true).at(-2)?.type));
 /** Where that section sits on Home (0 is the top one), and its title as the sheet names it. */
 export const SECOND_INDEX = homeBlocks.indexOf(secondBlock);
 /** How the editor names a Home section: its own heading in quotes, cut at 40 letters. */
@@ -275,7 +317,7 @@ export const asText = (words: string): string => words.replace(/[.*+?^${}()|[\]\
 /** How the sheet names a design: the variant's name in words (the Design screen's own rule). */
 export const designName = (variant: string): string => variant.charAt(0).toUpperCase() + variant.slice(1).replace(/-/g, " ");
 /** A Home section (after the first) that lists two or more designs and has words to tap; null when this site's Home has none. */
-const variedBlock = homeBlocks.slice(1).find((b) => (registry.find((d) => d.type === b.type)?.variants.length ?? 0) >= 2 && textFieldsOf(b.type).some(([, f]) => f.required !== false));
+const variedBlock = homeBlocks.slice(1).find((b) => b.hidden !== true && (registry.find((d) => d.type === b.type)?.variants.length ?? 0) >= 2 && textFieldsOf(b.type).some(([, f]) => f.required !== false));
 export const DESIGNED: { text: TappableText; now: string; others: string[] } | null = variedBlock
   ? (() => {
       const names = (registry.find((d) => d.type === variedBlock.type)?.variants ?? []).map((v) => v.name);
@@ -284,37 +326,27 @@ export const DESIGNED: { text: TappableText; now: string; others: string[] } | n
     })()
   : null;
 
-/** Another live page of this site: the first page file that is not Home and has a section with words. `name` is what the editor calls it (its menu name, else its title). */
-interface PageFile { path?: string; title?: string; status?: string; menu?: { label?: string; places?: string[] }; blocks?: { type?: unknown }[] }
-const liveFiles = readdirSync("src/content/pages")
-  .filter((file) => file.endsWith(".json"))
-  .map((file) => ({ ...(JSON.parse(readFileSync(`src/content/pages/${file}`, "utf8")) as PageFile), file }))
-  .filter((file) => file.status === "live" && typeof file.path === "string");
-const otherFile = liveFiles.find((file) => file.path !== "/" && typeof file.blocks?.[0]?.type === "string" && textFieldsOf(file.blocks[0].type as string).some(([, f]) => f.required !== false));
+/** Another live page of this site: the first page file that is not Home or the blog (the editor's rig leaves the blog out) and has a section with words. `name` is what the editor calls it (its menu name, else its title). */
+const liveFiles = ownPages(readdirSync("src/content/pages").filter((file) => file.endsWith(".json")).map((file) => ({ ...(JSON.parse(readFileSync(`src/content/pages/${file}`, "utf8")) as PageFile), file })));
+/** The name the contact page goes by where pages are listed: with its menu in code, a page file has no menu entry, so its title. */
+export const CONTACT_NAME: string = (SITE.fixedMenu && (liveFiles.find((file) => file.path === CONTACT_PATH) as { title?: string } | undefined)?.title) || "Contact";
+const otherFile = liveFiles.find((file) => file.path !== "/" && file.path !== "/blog" && typeof file.blocks?.[0]?.type === "string" && textFieldsOf(file.blocks[0].type as string).some(([, f]) => f.required !== false));
 if (!otherFile) throw new Error("The specs need a second live page with a section that has words, besides Home.");
 export const OTHER_PAGE = { file: `src/content/pages/${otherFile.file}`, path: otherFile.path as string, name: otherFile.menu?.label ?? otherFile.title ?? (otherFile.path as string), text: firstTextOf(otherFile.blocks?.[0]?.type as string) };
-/** The address pattern of that page, as a RegExp that allows a trailing slash. */
-export const otherPageUrl = (suffix = ""): RegExp => new RegExp(`${OTHER_PAGE.path.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}/?${suffix}$`);
-
 /** Whether any of this site's pages holds a picture under /images/ (the template's pages hold none), so "Change a photo" is among its jobs. */
-export const HAS_PHOTOS: boolean = readdirSync("src/content/pages").some((name) => name.endsWith(".json") && /"src":\s*"\/images\//.test(readFileSync(`src/content/pages/${name}`, "utf8")));
+export const HAS_PHOTOS: boolean = /"(?:src|image)":\s*"\/images\//.test(pagesText);
 
 /**
  * A job that adds to a list on a page: a question where a live page has a list of questions (the template's /services), else a
  * service. `page` matches the address of the page with that list; `from` is a live page without it, to start on.
  */
 export const ADD_JOB: { id: string; page: RegExp; from: string; button: RegExp } = (() => {
-  const serves = (need: "faq" | "services") => (type: unknown) => type === need || registry.find((d) => d.type === type)?.serves?.includes(need) === true;
-  // Home first: it is the first page the editor looks on.
-  const pages = [...liveFiles].sort((a, b) => Number(b.path === "/") - Number(a.path === "/"));
-  const need = pages.some((file) => file.blocks?.some((block) => serves("faq")(block.type))) ? "faq" : "services";
-  const has = (file: PageFile): boolean => file.blocks?.some((block) => serves(need)(block.type)) === true;
-  const on = pages.find(has);
-  const without = pages.find((file) => !has(file));
-  if (!on || !without) throw new Error("The specs need a list of questions or services on a live page, and a live page without it.");
-  const at = on.path === "/" ? "/" : `${(on.path as string).replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}/?`;
-  return { id: need === "faq" ? "question-answer" : "services", page: new RegExp(`^https?://[^/]+${at}(?:[?#].*)?$`), from: without.path as string, button: need === "faq" ? /^Add a question/ : /^Add a service/ };
+  const { need, on, from } = addJobPages(liveFiles, (type, wanted) => type === wanted || registry.find((d) => d.type === type)?.serves?.includes(wanted) === true);
+  const at = on === "/" ? "/" : `${asText(on)}/?`;
+  return { id: need === "faq" ? "question-answer" : "services", page: new RegExp(`^https?://[^/]+${at}(?:[?#].*)?$`), from, button: need === "faq" ? /^Add a question/ : /^Add a service/ };
 })();
+/** The address pattern of OTHER_PAGE, as a RegExp that allows a trailing slash. */
+export const otherPageUrl = (suffix = ""): RegExp => new RegExp(`${OTHER_PAGE.path.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}/?${suffix}$`);
 
 /** A live page other than Home that both the header's menu and the footer's link to; null on a site with none, or whose menu is code. */
 const menuFile = SITE.fixedMenu ? undefined : liveFiles.find((file) => file.path !== "/" && ["header", "footer"].every((place) => file.menu?.places?.includes(place)));
@@ -324,17 +356,27 @@ export const MENU_PAGE: { path: string; label: string } | null = menuFile ? { pa
 export const BLOG_BUILT = existsSync("out/blog/example.html");
 
 /**
- * The site's own brand colors as the Style screen offers them: the live brand color and another of the approved ones to change to,
- * read from src/content/brand.json (a fixed-brand site has none and never reaches a color pick: it shows the refusal instead).
+ * The brand colors as the Style screen offers them: the live one, and another to change to. The demo ("site") reads this site's
+ * brand.json, whose colors are its owner's to change; the signed-in owner's editor in these specs ("owner") reads the test rig's
+ * (worker/editor/fixtures). A fixed-brand site has none and never reaches a color pick: it shows the refusal instead.
  */
-export function brandColors(): { current: string; other: string; currentName: RegExp; otherName: RegExp } {
-  const brand = JSON.parse(readFileSync("src/content/brand.json", "utf8")) as { colors: { green: string }; approved?: { brand?: string[] } };
+export function brandColors(from: "site" | "owner" = "site"): { current: string; other: string; currentName: RegExp; otherName: RegExp; otherApproved: boolean } {
+  const file = `${from === "owner" ? "worker/editor/fixtures/" : ""}src/content/brand.json`;
+  const brand = JSON.parse(readFileSync(file, "utf8")) as { colors: { green: string }; approved?: { brand?: string[] } };
   const current = brand.colors.green.toLowerCase();
-  const other = (brand.approved?.brand ?? []).map((c) => c.toLowerCase()).find((c) => c !== current);
-  if (!other) throw new Error("src/content/brand.json needs a second approved brand color for the specs to pick.");
-  const named = (hex: string): RegExp => new RegExp(`^Brand color: .*\\(${hex}\\), approved$`);
-  return { current, other, currentName: named(current), otherName: named(other) };
+  const approvedOther = (brand.approved?.brand ?? []).map((c) => c.toLowerCase()).find((c) => c !== current);
+  // With nothing else approved, the Style screen still offers its other swatches; slate reads well on every site, and picking it warns.
+  const other = approvedOther ?? "#334155";
+  if (other === current) throw new Error("The Style screen offers no other brand color for the specs to pick.");
+  const named = (hex: string, end: string): RegExp => new RegExp(`^Brand color: .*\\(${hex}\\)${end}$`);
+  return { current, other, currentName: named(current, "(, approved)?"), otherName: named(other, approvedOther ? ", approved" : ""), otherApproved: approvedOther !== undefined };
 }
+
+/** A headings font to change to in the demo: never the one the site has now, which its owner may change. */
+export const OTHER_FONT: string = (JSON.parse(readFileSync("src/content/brand.json", "utf8")) as { fonts: { display: string } }).fonts.display === "manrope" ? "Sora" : "Manrope";
+
+/** The business name the built pages show, as a pattern: its owner may change it, so no spec writes it out. */
+export const SITE_NAME: string = asText((JSON.parse(readFileSync("src/content/business.json", "utf8")) as { name: string }).name);
 
 /** The first section of a page the editor makes (a block placed "first" in the registry) and its headline. */
 const newPageFirst = registry.find((d) => d.placement.position === "first");
@@ -342,11 +384,10 @@ export const NEW_PAGE_HEADLINE: TappableText = firstTextOf(newPageFirst ? newPag
 
 /** The Home page's first section is the first thing on the page: the headline the specs tap, wherever the site puts it. */
 export const headline = (page: Page): Locator => page.locator(HEADLINE.selector).first();
-/** The headline of a demo page (a page the specs make, whose top section is the showcase's own hero, whatever this site's Home page opens with). */
 /** A class that tells this site's two button looks apart: its filled Button has `button` and not `link`; its Text link has `link` and not `button` (the template's are bg-ink and text-green; this site's are src/components/hl/Button.tsx and TextLink.tsx). */
 export const LOOK = { button: "bg-amber", link: "text-snow" };
-export const DEMO_HEADLINE: TappableText = firstTextOf("hero");
-export const demoHeadline = (page: Page): Locator => page.locator(DEMO_HEADLINE.selector).first();
+/** The headline of a page the specs make, or of the sample page: their top section is the library's hero, whatever this site's Home opens with. */
+export const demoHeadline = (page: Page): Locator => page.locator(firstTextOf("hero").selector).first();
 
 /**
  * The demo's "Make this headline shorter" sample: a placeholder headline gets the prepared words; real words are cut at a word to
@@ -758,7 +799,7 @@ export async function comesIntoSight(page: Page, things: Locator, edge: Locator,
 }
 /** A page of the demo or the rig with one part made taller than the screen, scrolled so that its top is well above it. */
 export async function midwayDownATallPart(page: Page): Promise<void> {
-  await page.locator("[data-hl-page] > [data-hl-b]").nth(1).evaluate((n) => {
+  await page.locator("[data-hl-page] > [data-hl-b]:not([data-hl-gone])").nth(1).evaluate((n) => {
     (n as HTMLElement).style.minHeight = "2000px";
     window.scrollBy({ top: n.getBoundingClientRect().top + 700, behavior: "instant" });
   });

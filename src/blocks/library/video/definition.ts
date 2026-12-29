@@ -5,12 +5,14 @@ export const videoDefinition = defineBlock({
   title: "Video",
   description: "One video from YouTube or Vimeo, with a title and a short caption. It plays on the page when a visitor presses play.",
   source: "library",
+  noRegion: true,
   fields: {
     url: { kind: "video", label: "Video address", help: "A YouTube or Vimeo address." },
     title: { kind: "text", label: "Title", word: "Title", max: 80 },
     caption: { kind: "text", label: "Caption", max: 200, required: false },
     poster: { kind: "image", shape: "16:9", label: "Cover picture", required: false, help: "Shown before play. Without one the video shows a plain dark panel." },
   },
+  buttons: "row",
   variants: [
     { name: "wide", description: "As wide as the page column." },
     { name: "inset", description: "Narrower and centered, the width of a reading column." },

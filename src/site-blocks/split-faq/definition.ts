@@ -6,6 +6,7 @@ export const splitFaqDefinition = defineBlock({
   title: "Questions beside a heading",
   description: "A heading in a narrow left column with questions that open to show their answers beside it.",
   source: "site",
+  buttons: "row",
   serves: ["faq"],
   fields: {
     heading: { kind: "text", label: "Heading", max: 60 },

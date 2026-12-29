@@ -36,6 +36,12 @@ type-only imports, type declarations, and `const` values built from literals, ar
 `fetch`, `require`, `.constructor`, computed or `dangerouslySetInnerHTML`/`__proto__` keys, `using` declarations, syntax errors and any
 other statement make it tier 3. A NUL byte does too.
 
+**A build has its own fence.** A branch named `build/...` is a section built for an owner ("Build it for me", docs/EDITING.md). The tiers do not judge it: `npm run check:scope -- --big-ask` does (and `--ci` by itself on such a branch). It passes only one new folder
+under `src/site-blocks/`, its lines in the two lists there, page files, new pictures and the generated docs, all plain files, with nothing
+removed or moved; it also reads what the section's files import and use, checks that the generated docs are what the registry makes, and runs
+the content and image checks. The list is `BIG_ASK_FENCE` in `worker/editor/edit-mode/ask/big-fence.ts`, which the site's editor checks as
+well; the code is `scripts/big-ask-scope.mjs`. The job `big-ask-scope` is only a proposal (`docs/proposals/big-ask-files/`).
+
 A new page is a new JSON file, so there is no page code to judge. The plain-data parser still checks the `.ts` content modules.
 
 A page file (`src/content/pages/<name>.json`, or `<a>--<b>.json` for a page at `/<a>/<b>`; `services--a--b.json` is not a page file) is tier 1 when it passes the content check at the head commit, whether it is new or edited. Deleting or renaming a page file is tier 3: pages are archived, not deleted (set `"status": "archived"`).
@@ -135,6 +141,11 @@ accepts only these two shapes:
 { src: "/images/team/sam.jpg", alt: "Sam at the front desk" }    // in a content file: any key may hold the path, the key must be alt
 ```
 
+Two kinds of copy are never written in a file themselves, so each counts as used when its photo is, with real alt text: a
+catalog card (`<name>-card.webp`) and an upload's phone copy (`public/images/uploads/<id>-small.webp`, beside `<id>.webp`).
+Every other rule for images (type, 500 KB, no hidden data) holds for them too. If you replace `<id>.webp` by hand, replace
+or delete its `<id>-small.webp` too.
+
 In a page file (`src/content/pages/<name>.json`) the same use is written with JSON keys: `{ "src": "/images/team/sam.jpg", "alt": "Sam at the front desk" }`. Uses in `.ts`, `.tsx` and page files all count.
 
 It fails when the image is used nowhere, when a use has no `alt`, when the alt text is empty, a `[[placeholder]]`, a file
@@ -220,6 +231,16 @@ In the change report, a piece maps to the catalog page (its gallery) and to its 
 map to the catalog page and to the first three live pieces in gallery order (`CATALOG_SAMPLE` in
 `scripts/change-report.mjs`). `quote.json` maps to the catalog page and to the first piece. Only pages that hold a catalog
 block are photographed.
+
+## What the owner can write, and the tests
+
+`src/settings/owner-writable.ts` is the one list of what the site editor can write: page files, item files, form files (not
+the contact form's), the settings files, the generated palette, fonts and form registry, and uploads. The editor's commit
+allow-list ends there. No test may expect a value in one of them, or an owner's change could fail a required check.
+`src/content/no-content-pins.test.ts` reads every test's source and fails on a new read or import of them: a test brings its
+own fixture (`worker/editor/fixtures`), or is added to that file's short list with why it asks no more than that the files
+are valid or agree with each other. `scripts/owner-edits.test.mjs` is the other half: it edits a copy of the site as an owner
+would and runs the tests that read live content on it.
 
 ## Running it
 

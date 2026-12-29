@@ -4,6 +4,7 @@
 // GET /owner/edit sets the hl_edit cookie (and refuses a cross-site request), and GET /owner/edit/state and /status may
 // tidy the owner's own draft (a published change that has finished is dropped from it).
 import { quickCardJobs } from "../../src/edit-mode/capabilities.ts";
+import type { RequestNotify } from "./request-email.ts";
 import type { EditorConfig } from "../config.ts";
 import { BASE_HEADERS, jsonResponse } from "../http.ts";
 import { readBody } from "../read-body.ts";
@@ -69,6 +70,8 @@ export interface OwnerContext {
   assets?: AssetsLike;
   /** EDITOR_KV, for Edit mode's daily count of requests to Huston Logic. */
   kv?: KVNamespace;
+  /** Emails a request to Huston Logic and a copy to the owner (request-email.ts). */
+  notify?: RequestNotify;
   /** What the Connections page reads: settings only. Absent means every row is off. */
   connections?: ConnectionsConfig;
   /** The names (never values) of the Worker secrets that exist and are not empty. */
@@ -149,7 +152,7 @@ export async function handleOwner(request: Request, ctx: OwnerContext): Promise<
 
   const url = new URL(request.url);
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;
-  const edit = await handleEditMode(request, path, { editor, config, theme: ctx.theme, ...(ctx.ask ? { ask: ctx.ask } : {}), ...(ctx.assets ? { assets: ctx.assets } : {}), ...(ctx.kv ? { kv: ctx.kv } : {}), ...(ctx.now ? { now: ctx.now } : {}), ...(ctx.fetch ? { fetch: ctx.fetch } : {}) }, owner, {
+  const edit = await handleEditMode(request, path, { editor, config, theme: ctx.theme, ...(ctx.ask ? { ask: ctx.ask } : {}), ...(ctx.assets ? { assets: ctx.assets } : {}), ...(ctx.kv ? { kv: ctx.kv } : {}), ...(ctx.notify ? { notify: ctx.notify } : {}), ...(ctx.now ? { now: ctx.now } : {}), ...(ctx.fetch ? { fetch: ctx.fetch } : {}) }, owner, {
     notFound: () => message("Page not found", "There is nothing at this address.", 404),
     crossSite: (to, job) => {
       const query = [to === null ? "" : `to=${encodeURIComponent(to)}`, job].filter((part) => part !== "").join("&");
@@ -201,9 +204,11 @@ export async function handleOwner(request: Request, ctx: OwnerContext): Promise<
       ...(uploaded.isError && uploaded.text.startsWith("Uploads aren't set up") ? { notSetUp: true } : {}),
       ...(results ? { results } : {}),
     };
+    // Whether a change someone closed is in this owner's own changes again; read only when there is one to say it about.
+    const held = config.editMode && !recent.isError && recent.data.some((change) => change.state === "stopped" && change.closedByOther === true) ? await editor.editHeld(owner) : null;
     const ask = config.editMode && config.ask.enabled && ctx.ask ? { usage: await ctx.ask.usage(), monthlyCredits: config.ask.monthlyCredits } : undefined;
     return html(
-      renderOwnerHome({ ...base, editMode: config.editMode, jobs, ...(ask ? { ask } : {}), ...(asked?.data ? { nudges: asked.data.nudges } : {}), ...(asked?.data && asked.data.waiting > 0 && results === undefined && url.searchParams.get("saved") === "draft" ? { saved: true } : {}), ...(nudges && results === undefined ? saidFor(url.searchParams.get("saved")) : {}), proposals: waiting.isError ? null : waiting.data, changes: recent.isError ? null : recent.data, uploads }),
+      renderOwnerHome({ ...base, editMode: config.editMode, jobs, ...(ask ? { ask } : {}), ...(asked?.data ? { nudges: asked.data.nudges } : {}), ...(asked?.data && asked.data.waiting > 0 && results === undefined && url.searchParams.get("saved") === "draft" ? { saved: true } : {}), ...(nudges && results === undefined ? saidFor(url.searchParams.get("saved")) : {}), proposals: waiting.isError ? null : waiting.data, changes: recent.isError ? null : recent.data, held, uploads }),
       status,
       pageHeaders(undefined, HOME_CSP),
     );
@@ -303,7 +308,7 @@ function nudgeTarget(reply: NudgeReply, answer: string): string {
 }
 
 const NOT_READY = {
-  guide: { title: "Your guide isn't ready yet", body: "Your guide is made when your site is built. Check back after your next update, or ask Huston Logic." },
+  guide: { title: "Your guide isn't ready yet", body: "Your guide is made when your site is built. Check back after your next update. Huston Logic can help if it isn't here then." },
   notes: { title: "No notes yet", body: "Your first monthly note will show up here. Notes are written once a month." },
 } as const;
 

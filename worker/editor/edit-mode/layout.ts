@@ -2,9 +2,10 @@
 // A draft keeps, per page, the page's blocks in draft order. Each entry is a block that already exists (`from`, its index in the page
 // file) or a new one (`id`). A removed block keeps its place so Take back restores it there. This file turns that into the
 // editor's own operations (in the fixed order of S5), judges the owner's actions up front and names each section's limits.
+import { sectionContent, type Resolved } from "./ask/new-words.ts";
 import { partHeading } from "../../../src/edit-mode/owner-words.ts";
 import { PAGE_PATH_RE, type AnyBlockDefinition } from "../../../src/blocks/schema.ts";
-import { mustKeep, moveLimits, pickable } from "../../../src/edit-mode/sections.ts";
+import { addLimit, mustKeep, moveLimits, pickable } from "../../../src/edit-mode/sections.ts";
 import { isObject } from "../json.ts";
 
 export interface ExistingEntry {
@@ -356,7 +357,8 @@ export function entryViews(entries: readonly LayoutEntry[], ctx: LayoutContext):
 }
 
 export type LayoutAction =
-  | { action: "add"; after: string | null; type: string; variant?: string }
+  /** `words`: an ask's own words for the new section, in place of the design's example. */
+  | { action: "add"; after: string | null; type: string; variant?: string; words?: Resolved[] }
   | { action: "move"; block: string; direction: "up" | "down" }
   | { action: "move"; block: string; to: number }
   | { action: "remove"; block: string }
@@ -383,9 +385,14 @@ export function applyLayoutAction(entries: readonly LayoutEntry[], input: Layout
       if (found === -1) return no(NOT_THERE);
       at = found + 1;
     }
-    const entry: NewEntry = { id: newId(), type: def.type, variant, content: structuredClone(def.example) };
+    const before = list.slice(0, at).filter((item) => item.removed !== true).length;
+    const why = addLimit(list.filter((item) => item.removed !== true).map((item) => typeOf(item, ctx)), before, def.type, ctx.registry);
+    if (why !== null) return no(why);
+    const made = input.words === undefined ? { ok: true as const, content: structuredClone(def.example) as Record<string, unknown> } : sectionContent(def, input.words);
+    if (!made.ok) return no(`${made.problem.charAt(0).toUpperCase()}${made.problem.slice(1)}.`);
+    const entry: NewEntry = { id: newId(), type: def.type, variant, content: made.content };
     list.splice(at, 0, entry);
-    return { ok: true, entries: list, id: `@${entry.id}`, position: list.slice(0, at + 1).filter((item) => item.removed !== true).length, total: list.filter((item) => item.removed !== true).length };
+    return { ok: true, entries: list, id: `@${entry.id}`, position: before + 1, total: list.filter((item) => item.removed !== true).length };
   }
 
   const at = indexOfKey(input.block);
@@ -394,6 +401,9 @@ export function applyLayoutAction(entries: readonly LayoutEntry[], input: Layout
 
   if (input.action === "restore") {
     if (entry.removed !== true) return no("That section is already on the page.");
+    // A closing section was added in the meantime, or other sections were put after its place.
+    const why = addLimit(list.filter((item) => item.removed !== true).map((item) => typeOf(item, ctx)), list.slice(0, at).filter((item) => item.removed !== true).length, typeOf(entry, ctx), ctx.registry);
+    if (why !== null) return no(why);
     list[at] = isNewEntry(entry) ? { id: entry.id, type: entry.type, ...(entry.variant === undefined ? {} : { variant: entry.variant }), content: entry.content } : { from: entry.from };
     return { ok: true, entries: list };
   }

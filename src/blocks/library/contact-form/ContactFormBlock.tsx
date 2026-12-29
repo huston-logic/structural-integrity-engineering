@@ -1,6 +1,7 @@
 import { Button } from "@/components/hl/Button";
 import { Container } from "@/components/hl/Container";
 import { ContactForm } from "@/components/hl/on-demand";
+import { RichText } from "@/components/ui/RichText";
 import { Text } from "@/components/ui/Text";
 import { siteConfig } from "@/content/site";
 import { directContact } from "@/lib/direct-contact";
@@ -10,17 +11,17 @@ import type { ContentOf } from "@/blocks/schema";
 import type { contactFormDefinition } from "./definition";
 
 /** The booking column (the scheduler, or a note until one is set) beside the note form. */
-export function ContactFormBlock({ content, anchor, headingId }: BlockProps<ContentOf<typeof contactFormDefinition.fields>>) {
+export function ContactFormBlock({ content, anchor, headingId, labelId }: BlockProps<ContentOf<typeof contactFormDefinition.fields>>) {
   return (
-    <section aria-labelledby={headingId}>
+    <section aria-labelledby={labelId}>
       <Container className="grid items-start gap-12 split:grid-cols-[5fr_7fr] split:gap-12">
         <div id={anchor} className="scroll-mt-24">
           <h2 id={headingId} className="font-ui text-card-title font-bold" {...field("/heading")}>
             <Text>{content.heading}</Text>
           </h2>
-          <p className="mt-4 max-w-narrow text-body" {...field("/body")}>
-            <Text>{content.body}</Text>
-          </p>
+          <RichText as="p" className="mt-4 max-w-narrow text-body" mark={field("/body")}>
+            {content.body}
+          </RichText>
           <div className="mt-6">
             {siteConfig.schedulerUrl ? (
               <Button href={siteConfig.schedulerUrl} fullWidthOnMobile mark={field("/buttonLabel")}>

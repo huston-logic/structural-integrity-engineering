@@ -12,6 +12,8 @@ import { editorActive, isEditorPath, missingBindings } from "./editor/gate.ts";
 import { plainText } from "./http.ts";
 import { handleMcp } from "./editor/mcp.ts";
 import { handleOwner } from "./editor/owner-routes.ts";
+import { scheduledTick } from "./editor/watch.ts";
+import { requestNotifier } from "./editor/request-email.ts";
 import { comesDownOnItsOwn } from "./timed.ts";
 
 type ProviderEnv = EditorEnv & { OAUTH_PROVIDER?: OAuthHelpers };
@@ -67,6 +69,7 @@ function createProvider(origin: string): OAuthProvider<ProviderEnv> {
           ...(ask ? { ask } : {}),
           ...(env.ASSETS ? { assets: env.ASSETS } : {}),
           ...(env.EDITOR_KV ? { kv: env.EDITOR_KV } : {}),
+          notify: requestNotifier(workerConfig, env),
           connections: workerConfig,
           secrets: presentSecretNames(env),
           timedAuto: comesDownOnItsOwn(workerConfig, env),
@@ -116,7 +119,7 @@ export { TryItMeter } from "./try-it/meter-object.ts";
 
 export default {
   async scheduled(controller: ScheduledController, env: ProviderEnv): Promise<void> {
-    await contactWorker.scheduled(controller, env);
+    await scheduledTick(controller, env, workerConfig, () => contactWorker.scheduled(controller, env));
   },
   async fetch(request: Request, env: ProviderEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);

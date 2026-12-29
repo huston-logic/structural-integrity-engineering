@@ -14,6 +14,7 @@ import {
 } from "../catalog/schema.ts";
 import type { CatalogSettings, PricingTable } from "../catalog/schema.ts";
 import { BLOG_PATH } from "../lib/blog.ts";
+import { markProblems, plainText } from "../lib/marks.ts";
 import { COLLECTION_KINDS, SLUG_RE } from "../collections/schema.ts";
 import { CONTACT_FORM_ID, SHOWCASE_FORM_ID } from "../forms/schema.ts";
 import type { FormStatus } from "../forms/schema.ts";
@@ -37,8 +38,11 @@ import {
   VAGUE_LINK_TEXT,
   fileForPath,
   pathForFile,
+  presetMarks,
+  rowRoom,
+  textPreset,
 } from "./schema.ts";
-import type { AnyBlockDefinition, BodyField, Field, Fields } from "./schema.ts";
+import type { AnyBlockDefinition, BodyField, Field, Fields, TextField } from "./schema.ts";
 
 export type Repo = { imageExists(src: string): boolean; fileExists(href: string): boolean };
 /** Every page in the set, by path, with the anchors a link may point to. */
@@ -47,6 +51,8 @@ export type PageIndex = ReadonlyMap<string, { status: string; anchors: ReadonlyS
 export type Context = {
   repo: Repo;
   pages: PageIndex | null;
+  /** The page or item being checked is not live: it is not built, so a link to a section a page no longer has waits until it is live. */
+  notLive?: true;
   /** Image src to the owner's upload name: alt text equal to that name is refused. */
   uploadNames?: ReadonlyMap<string, string>;
   /** Form id to status: what a `form` field may name. Missing or null means the site has no forms. */
@@ -79,15 +85,18 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const quoted = (names: readonly string[]) => names.map((n) => `"${n}"`).join(", ");
 
-/** Why a text value is not plain text (only **bold** and [[placeholder]] are allowed), or null. */
-export function textProblem(value: string): string | null {
+/**
+ * Why a text value is not plain text (only **bold** and [[placeholder]] are allowed), or null. A block's field, whose other marks
+ * `markProblems` judges, passes `marks`: new lines are then left to that judgement too, and so is anything written like a link.
+ */
+export function textProblem(value: string, marks = false): string | null {
   const tag = /<[A-Za-z/!][^>]*>?/.exec(value);
   if (tag) return `contains an HTML tag (${tag[0].slice(0, 20)}); only **bold** and [[placeholder]] are allowed`;
   const entity = /&(?:[A-Za-z][A-Za-z0-9]*|#\d+|#[xX][0-9A-Fa-f]+);/.exec(value);
   if (entity) return `contains an HTML entity (${entity[0]}); write the character itself`;
-  const link = /\[[^\]]*\]\([^)]*\)/.exec(value);
+  const link = marks ? null : /\[[^\]]*\]\([^)]*\)/.exec(value);
   if (link) return `contains a markdown link (${link[0].slice(0, 30)}); links belong in a link field, not in text`;
-  if (/[\u0000-\u001f\u007f-\u009f]/.test(value)) return "contains a control character (a line break, tab or hidden character); keep each text to one plain line";
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(marks ? value.replace(/\n/g, "") : value)) return "contains a control character (a line break, tab or hidden character); keep each text to one plain line";
   return null;
 }
 
@@ -181,7 +190,7 @@ export function linkProblem(href: string, ctx: Context): string | null {
     const page = ctx.pages.get(path);
     if (page === undefined) return `points to ${path}, which is not a page on this site`;
     if (page.status !== "live") return `points to ${path}, which is archived; link to a live page or restore it`;
-    if (anchor !== null && !page.anchors.has(anchor)) return `points to #${anchor} on ${path}, but that page has no section with that anchor`;
+    if (anchor !== null && !page.anchors.has(anchor) && ctx.notLive !== true) return `points to #${anchor} on ${path}, but that page has no section with that anchor`;
     return null;
   }
   return `is not a link this site allows. ${LINK_HELP}`;
@@ -191,14 +200,14 @@ const articleFor = (noun: string) => `a ${noun.toLowerCase()}`;
 const isRequired = (field: Field) => field.required !== false;
 
 const IMAGE_FIELDS: Fields = {
-  src: { kind: "text", label: "Image file", max: 200 },
-  alt: { kind: "text", label: "Alt text", max: 200 },
+  src: { kind: "text", label: "Image file", max: 200, editInPlace: false },
+  alt: { kind: "text", label: "Alt text", max: 200, editInPlace: false },
   focus: { kind: "choice", label: "Focus", options: IMAGE_FOCUS, required: false },
 };
 
 function actionFields(field: Field): Fields {
   return {
-    label: { kind: "text", label: "Label", max: field.kind === "action" ? field.labelMax : 40 },
+    label: { kind: "text", label: "Label", max: field.kind === "action" ? field.labelMax : 40, format: "none" },
     href: { kind: "link", label: "Link" },
     style: { kind: "choice", label: "Style", options: ACTION_STYLES, required: false },
   };
@@ -226,24 +235,42 @@ function checkObject(value: unknown, fields: Fields, label: string, noun: string
       if (isRequired(field)) out.push(`${where}: ${childLabel(label, name)} is required.`);
       continue;
     }
-    checkField(field, value[name], childLabel(label, name), where, ctx, out);
+    checkField(field, value[name], childLabel(label, name), where, ctx, out, name);
   }
 }
 
-function checkField(field: Field, value: unknown, label: string, where: string, ctx: Context, out: string[]): void {
+/** A text field's words: plain, within the marks its preset allows, and as long as a visitor reads them. `name` is the field's key. */
+function checkText(field: TextField, name: string, value: string, label: string, where: string, ctx: Context, out: string[]): void {
+  const say = (message: string): void => {
+    out.push(`${where}: ${label} ${message}`);
+  };
+  // Text that is not words on the page takes no marks and is counted as written.
+  const words = field.editInPlace !== false;
+  const allowed = words ? presetMarks(textPreset(name, field)) : [];
+  const read = plainText(value, allowed);
+  const min = field.min ?? 1;
+  if (read.trim().length < min) return say(min <= 1 ? "is empty; it needs some text." : `is too short; it needs at least ${min} characters.`);
+  if (read.length > field.max) return say(`is ${read.length} characters; this block takes at most ${field.max}.`);
+  const bad = textProblem(value, words);
+  if (bad) return say(`${bad}.`);
+  if (!words) return;
+  const problems = markProblems(value, allowed, (href) => linkProblem(href, ctx));
+  for (const problem of problems) out.push(`${where}: ${label}: ${problem}`);
+  if (problems.length > 0) return;
+  for (const [, linkWords] of value.matchAll(/\[((?:[^\[\]\n]|\[[^\[\]\n]*\])+)\]\(/g)) {
+    const vague = vagueLinkProblem(plainText(linkWords as string), `the link text in ${label}`);
+    if (vague) out.push(`${where}: ${vague}`);
+  }
+}
+
+function checkField(field: Field, value: unknown, label: string, where: string, ctx: Context, out: string[], name = ""): void {
   const say = (message: string): void => {
     out.push(`${where}: ${label} ${message}`);
   };
   switch (field.kind) {
-    case "text": {
+    case "text":
       if (typeof value !== "string") return say("must be text.");
-      const min = field.min ?? 1;
-      if (value.trim().length < min) return say(min <= 1 ? "is empty; it needs some text." : `is too short; it needs at least ${min} characters.`);
-      if (value.length > field.max) return say(`is ${value.length} characters; this block takes at most ${field.max}.`);
-      const bad = textProblem(value);
-      if (bad) say(`${bad}.`);
-      return;
-    }
+      return checkText(field, name, value, label, where, ctx, out);
     case "link": {
       if (typeof value !== "string") return say("must be a link written as text.");
       const bad = linkProblem(value, ctx);
@@ -385,7 +412,7 @@ function checkField(field: Field, value: unknown, label: string, where: string, 
       value.forEach((item, index) => {
         const entry = `${label} entry ${index + 1}`;
         if (field.of.kind === "object") checkObject(item, field.of.fields, entry, "this entry accepts", where, ctx, out, true);
-        else checkField(field.of, item, entry, where, ctx, out);
+        else checkField(field.of, item, entry, where, ctx, out, name);
       });
       if (field.of.kind === "object" && field.together !== undefined) {
         const items = value.filter(isRecord);
@@ -416,7 +443,7 @@ function isRealDate(text: string): boolean {
 const bigNumber = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
 const LINK_FIELDS: Fields = {
-  text: { kind: "text", label: "Link text", max: 200 },
+  text: { kind: "text", label: "Link text", max: 200, editInPlace: false },
   href: { kind: "link", label: "Link" },
 };
 const PART_TYPES = ["heading", "paragraph", "list", "quote", "photo"] as const;
@@ -530,8 +557,35 @@ export function validateFields(fields: Fields, value: unknown, where: string, ct
 /** Checks one block's content against its definition. `where` names the place, such as "services.json, block 3 (faq)". */
 export function validateContent(def: AnyBlockDefinition, content: unknown, where: string, ctx: Context): string[] {
   const out: string[] = [];
-  checkObject(content, def.fields, "", "this block accepts", where, ctx, out);
+  checkObject(withoutRefusedRow(def, content, where, out), withRowRoom(def, content), "", "this block accepts", where, ctx, out);
   return out;
+}
+
+/** The section's fields with the room its row of buttons has beside this content (`rowRoom`). */
+function withRowRoom(def: AnyBlockDefinition, content: unknown): Fields {
+  const row = def.buttons === "row" ? def.fields["buttons"] : undefined;
+  return row?.kind === "list" ? { ...def.fields, buttons: { ...row, max: rowRoom(def.fields, content) } } : def.fields;
+}
+
+/** A `buttons` list on a section that takes none is refused in its own words, then left out so it is not refused twice. */
+function withoutRefusedRow(def: AnyBlockDefinition, content: unknown, where: string, out: string[]): unknown {
+  if (typeof def.buttons !== "object" || def.fields.buttons !== undefined || !isRecord(content) || !Object.hasOwn(content, "buttons")) return content;
+  out.push(`${where}: "buttons": this section takes no buttons of its own. Take the list out.`);
+  return Object.fromEntries(Object.entries(content).filter(([key]) => key !== "buttons"));
+}
+
+/** The registry's check of what a section says about a row of buttons. Only a library section must say something. */
+function buttonsProblems(def: AnyBlockDefinition, name: string): string[] {
+  const choice = def.buttons;
+  if (choice === undefined) {
+    return def.source === "library" ? [`${name}: say whether it takes a row of buttons: buttons: "row", or buttons: { none: "why not" }.`] : [];
+  }
+  if (choice === "row") {
+    const field = def.fields.buttons;
+    const isRow = field?.kind === "list" && field.of.kind === "object" && field.of.fields.action?.kind === "action";
+    return isRow ? [] : [`${name}: it already has a field called "buttons", so it cannot take the row of buttons. Rename that field.`];
+  }
+  return (choice.none ?? "").trim().length < 20 ? [`${name}: buttons { none } needs a reason of at least 20 characters.`] : [];
 }
 
 /** Image fields (at any depth) that do not name one of the allowed shapes. */
@@ -545,6 +599,23 @@ function shapeProblems(fields: Fields, owner: string, path: string): string[] {
     }
     if (inner.kind === "object") out.push(...shapeProblems(inner.fields, owner, here));
   }
+  return out;
+}
+
+/** Fields (at any depth) that ask for a phone copy and cannot have one: only an image field of a section gets one (`phoneCopy` in schema.ts). */
+export function phoneCopyProblems(fields: Fields, owner: string, inSection = true, path = ""): string[] {
+  const out: string[] = [];
+  const check = (field: Field, here: string): void => {
+    const asked = (field as { phoneCopy?: unknown }).phoneCopy;
+    if (asked !== undefined) {
+      if (!inSection) out.push(`${owner}: the field "${here}" asks for a phone copy (phoneCopy), but only a picture in a section gets one. Take it out.`);
+      else if (field.kind !== "image") out.push(`${owner}: the field "${here}" asks for a phone copy (phoneCopy), but it is not an image. Put it on an image field.`);
+      else if (asked !== true) out.push(`${owner}: phoneCopy on the image field "${here}" must be true, or be left out.`);
+    }
+    if (field.kind === "list") check(field.of, here);
+    if (field.kind === "object") out.push(...phoneCopyProblems(field.fields, owner, inSection, here));
+  };
+  for (const [key, field] of Object.entries(fields)) check(field, path === "" ? key : `${path}.${key}`);
   return out;
 }
 
@@ -589,7 +660,8 @@ export function validateRegistry(registry: readonly AnyBlockDefinition[], repo: 
     if (def.collection !== undefined && !(COLLECTION_KINDS as readonly string[]).includes(def.collection)) {
       out.push(`${name}: the collection "${def.collection}" is not one of ${COLLECTION_KINDS.join(", ")}.`);
     }
-    out.push(...shapeProblems(def.fields, name, ""), ...wordProblems(def.fields, name));
+    out.push(...buttonsProblems(def, name));
+    out.push(...shapeProblems(def.fields, name, ""), ...phoneCopyProblems(def.fields, name), ...wordProblems(def.fields, name));
     const problems = validateContent(def, def.example, `${name}, example`, { repo, pages: null, forms: new Map<string, FormStatus>([[SHOWCASE_FORM_ID, "live"]]) });
     out.push(...problems.map((line) => `${line} (the example must pass its own schema)`));
   }
@@ -598,11 +670,12 @@ export function validateRegistry(registry: readonly AnyBlockDefinition[], repo: 
 
 type Readable = { file: string; data: Record<string, unknown>; path: string };
 
+/** The spots a visitor can be sent to: a hidden section is not on the page, so a link to it leads nowhere. */
 function anchorsOf(page: Record<string, unknown>, defs: Map<string, AnyBlockDefinition>): Set<string> {
   const anchors = new Set<string>();
   if (!Array.isArray(page["blocks"])) return anchors;
   for (const block of page["blocks"]) {
-    if (!isRecord(block)) continue;
+    if (!isRecord(block) || block["hidden"] === true) continue;
     if (typeof block["anchor"] === "string") anchors.add(block["anchor"]);
     const def = typeof block["type"] === "string" ? defs.get(block["type"]) : undefined;
     if (def?.fixedAnchor !== undefined) anchors.add(def.fixedAnchor);
@@ -639,7 +712,8 @@ function checkString(data: Record<string, unknown>, key: string, min: number, ma
 
 export type SeoEntry = { file: string; title: unknown; description: unknown };
 
-const seoKey = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
+/** Compared as they are published: without marks (metadata.ts). */
+const seoKey = (text: string) => plainText(text).trim().replace(/\s+/g, " ").toLowerCase();
 
 /**
  * Titles and descriptions that repeat one from `earlier` or from an earlier entry in `entries`. The problem lands on the
@@ -859,7 +933,7 @@ export function validatePages(
       const menu = data["menu"];
       if (status === "live" && isRecord(menu) && Array.isArray(menu["places"]) && menu["places"].includes("header")) headerLinks += 1;
     }
-    if (data["blocks"] !== undefined) checkBlocks(file, path, data["blocks"], defs, ctx, out);
+    if (data["blocks"] !== undefined) checkBlocks(file, path, data["blocks"], defs, status === "archived" ? { ...ctx, notLive: true } : ctx, out);
   }
 
   out.push(...duplicateSeoProblems([], liveSeoEntries(files)));

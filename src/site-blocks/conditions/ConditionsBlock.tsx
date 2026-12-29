@@ -4,12 +4,13 @@ import { ConditionList } from "@/components/hl/ConditionList";
 import { Section } from "@/components/hl/Section";
 import { SectionIntro } from "@/components/hl/SectionIntro";
 import type { conditionsDefinition } from "./definition";
+import { buttonsUnder } from "@/components/hl/ButtonRow";
 
-export function ConditionsBlock({ content, headingId }: BlockProps<ContentOf<typeof conditionsDefinition.fields>>) {
+export function ConditionsBlock({ content, headingId, labelId }: BlockProps<ContentOf<typeof conditionsDefinition.fields>>) {
   return (
-    <Section tone="deep" labelledBy={headingId}>
+    <Section tone="deep" labelledBy={labelId}>
       <SectionIntro id={headingId} heading={content.heading} intro={content.intro} />
-      <ConditionList items={content.items} />
+      {buttonsUnder(<ConditionList items={content.items} />, content.buttons)}
     </Section>
   );
 }

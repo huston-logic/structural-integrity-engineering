@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { LoadedItem } from "../collections/schema.ts";
 import { pickItems } from "./collections.ts";
-import { readPageFiles } from "./page-files.ts";
+import { livePages, readPageFiles } from "./page-files.ts";
 import { exampleCatalog } from "../catalog/example.ts";
-import { auditRoutes, blogRoutes, catalogRoutes, exampleItemRoute, indexableRoutes, noindexRoutes, pageRoutes, postSlugs, sampleRoute, showcaseItemRoutes } from "./routes.ts";
+import { auditRoutes, blogRoutes, catalogRoutes, exampleItemRoute, indexableRoutes, noindexRoutes, pageRoutes, postSlugs, rowsShowcaseRoute, sampleRoute, showcaseItemRoutes } from "./routes.ts";
 
 const slugs = (n: number) => Array.from({ length: n }, (_, i) => `post-${i + 1}`);
 
@@ -46,6 +46,11 @@ describe("the route lists of this repo", () => {
     assert.equal(sampleRoute, "/blocks/sample");
     assert.ok(noindexRoutes.includes(sampleRoute) && !indexableRoutes.includes(sampleRoute) && !auditRoutes.includes(sampleRoute));
   });
+  it("the page of button rows and marks is scanned like the showcase, once: noindex, out of the sitemap and out of Lighthouse", () => {
+    assert.equal(rowsShowcaseRoute, "/blocks/rows");
+    assert.equal(noindexRoutes.filter((route) => route === rowsShowcaseRoute).length, 1);
+    assert.ok(!indexableRoutes.includes(rowsShowcaseRoute) && !auditRoutes.includes(rowsShowcaseRoute));
+  });
   it("a catalog item route is the catalog page's path and the slug", () => {
     assert.deepEqual(catalogRoutes("/shop", ["a", "b"], ["a", "b", "c"]), { live: ["/shop/a", "/shop/b"], drafts: ["/shop/c"] });
     assert.deepEqual(catalogRoutes(null, ["a"], ["a"]), { live: [], drafts: [] });
@@ -54,6 +59,11 @@ describe("the route lists of this repo", () => {
     for (const route of auditRoutes) assert.ok(indexableRoutes.includes(route), route);
     for (const route of noindexRoutes) assert.ok(!indexableRoutes.includes(route), route);
   });
+  it("every live page file is a page route", () => {
+    // The blog page among them, while the owner keeps it live.
+    for (const page of livePages()) assert.ok(pageRoutes.includes(page.path), page.path);
+  });
+
   it("the blog page is a page route only while blog.json is live (it is archived on this site, D12)", () => {
     const blog = readPageFiles().find(({ data }) => (data as { path?: string }).path === "/blog");
     const live = (blog?.data as { status?: string } | undefined)?.status === "live";

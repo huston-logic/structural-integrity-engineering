@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { activate, axeClean, comesBack, expectNoWrites, isTouch, sheet, watch, webkitHeaders, ADD_JOB, SITE } from "./edit-sheet-support";
+import { activate, ADD_JOB, axeClean, comesBack, expectNoWrites, isTouch, sheet, SITE, watch, webkitHeaders } from "./edit-sheet-support";
 
 // Edit mode build 12, PR 3, in try-it mode: Quick changes on the sample business page. Nothing is sent, and no job is a dead end.
 const TITLE = "What do you want to do?";
@@ -47,7 +47,7 @@ test("every job on the sample page goes somewhere, and none sends anything", asy
     await expect(list(page)).toBeHidden();
     /* This one opens the phone's own chooser and nothing of ours. */
     if (id === "gallery-photos") continue;
-    const pointing = page.getByText(/^Tap the .* you want to (change|hide)\.$/);
+    const pointing = page.getByText(/^Tap the .* (you want to (change|hide)|that needs a button)\.$/);
     await expect(sheet(page).or(pointing).first()).toBeVisible();
     if ((await page.locator("dialog[open]").count()) > 0) {
       await page.keyboard.press("Escape");
@@ -146,12 +146,21 @@ test("a typed sentence the demo cannot run offers the job it names, or says plai
   await open(page, "/blocks/sample?try-it");
   await openList(page, touch);
   const box = list(page).getByRole("textbox", { name: "Say it in a sentence", exact: true });
-  const send = list(page).getByRole("button", { name: "Send", exact: true });
+  const send = list(page).getByRole("button", { name: "Ask AI", exact: true });
   // Nothing matches: no samples are on this screen, so none are promised.
   await box.fill("make everything feel like spring");
   await activate(page, send, touch);
   await expect(list(page).locator("#hl-line-status")).toHaveText("On your own site, this asks the AI.");
   await expect(list(page).locator('[data-act="own-job"]')).toHaveCount(0);
+  await expect(list(page).getByRole("button", { name: "See sample asks", exact: true })).toBeVisible();
+  // Nothing typed: the samples are one tap away, and Back comes to the list.
+  await box.fill("");
+  await activate(page, send, touch);
+  await expect(list(page).locator("#hl-line-status")).toHaveText("Type what you would like to change first.");
+  await activate(page, list(page).getByRole("button", { name: "See sample asks", exact: true }), touch);
+  await expect(sheet(page, "Ask").locator("[data-sample]").first()).toBeVisible();
+  await activate(page, sheet(page, "Ask").getByRole("button", { name: "Back", exact: true }), touch);
+  await expect(list(page)).toBeVisible();
   // The bare word "page" asks for nothing new.
   await box.fill("make the whole page friendlier");
   await activate(page, send, touch);

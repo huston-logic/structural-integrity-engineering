@@ -1,5 +1,5 @@
 import { expect, test, type Route } from "@playwright/test";
-import { axeClean, brandColors, brandFixedRefusal, changeWords, chooseFile, drawPhotoPage, expectNoWrites, fillNewItem, fromChanges, headline, isTouch, openMore, openScreen, openSheet, openTryDemo, order, OTHER_PAGE, otherPageUrl, PDF, photoPage, PNG, press, sheet, tile, watch, webkitHeaders, openThing, demoHeadline } from "./edit-sheet-support";
+import { axeClean, brandColors, brandFixedRefusal, changeWords, chooseFile, demoHeadline, drawPhotoPage, expectNoWrites, fillNewItem, fromChanges, headline, isTouch, openMore, openScreen, openSheet, openTryDemo, order, OTHER_PAGE, otherPageUrl, PDF, photoPage, PNG, press, sheet, tile, watch, webkitHeaders, openThing } from "./edit-sheet-support";
 import { registry } from "../../src/blocks/definitions";
 import { tryItPage } from "../../src/edit-mode/try-it-pages";
 
@@ -103,14 +103,14 @@ test.describe("the tile sheet in try-it mode, at 390 wide", () => {
     expectNoWrites(seen);
   });
 
-  test("a fixed image offers Send this to Huston Logic, and nothing is sent", async ({ page }, testInfo) => {
+  test("a fixed image offers Send to a person, and nothing is sent", async ({ page }, testInfo) => {
     const touch = isTouch(testInfo);
     const seen = watch(page);
     await page.goto("/?try-it");
     // The demo redraws the page's sections as it starts, so the stand-in image goes in once it is up.
     await expect(page.getByRole("region", { name: "Edit mode demo" }).getByText("No changes yet")).toBeVisible();
     await page.evaluate(() => {
-      const wrap = document.querySelectorAll("[data-hl-page] > [data-hl-b]")[1]!;
+      const wrap = document.querySelectorAll("[data-hl-page] > [data-hl-b]:not([data-hl-gone])")[1]!;
       const img = document.createElement("img");
       img.id = "fixed-test-img";
       img.src = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
@@ -123,11 +123,10 @@ test.describe("the tile sheet in try-it mode, at 390 wide", () => {
     const img = page.locator("#fixed-test-img");
     await img.scrollIntoViewIfNeeded();
     await press(img, touch);
-    const send = await openScreen(page, sheet(page, "Part of the design"), "Send this to Huston Logic", touch);
+    const send = await openScreen(page, sheet(page, "Part of the design"), "Send to a person", touch);
     await expect(send.getByText("On your own site, this sends your request to Huston Logic.")).toBeVisible();
-    await send.getByLabel("What would you like Huston Logic to do?").fill("Change this picture, please.");
-    await send.getByRole("button", { name: "Send this to Huston Logic" }).click();
-    await send.getByRole("button", { name: "Skip", exact: true }).click();
+    await send.getByLabel("What do you need? Say it in your own words.").fill("Change this picture, please.");
+    await send.getByRole("button", { name: "Send to a person" }).click();
     await expect(send.getByRole("status")).toContainText("On your own site");
     await axeClean(page);
     expectNoWrites(seen);

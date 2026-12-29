@@ -93,7 +93,7 @@ test.describe("the try-it walk, no sign-in, at 390 wide", () => {
 
     // A fixed image: the sheet says why it cannot be changed. The template's sections draw no photo of their own, so one is put in.
     await page.evaluate(() => {
-      const wrap = document.querySelectorAll("[data-hl-page] > [data-hl-b]")[1]!;
+      const wrap = document.querySelectorAll("[data-hl-page] > [data-hl-b]:not([data-hl-gone])")[1]!;
       const img = document.createElement("img");
       img.id = "fixed-test-img";
       img.src = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
@@ -110,7 +110,7 @@ test.describe("the try-it walk, no sign-in, at 390 wide", () => {
     await expect(why).toBeVisible();
     await expect(why.getByText("This photo is part of the section's design, so it can't be changed here.")).toBeVisible();
     await expect(tile(why, "Choose a photo")).toHaveCount(0);
-    await expect(why.getByRole("button", { name: "Send this to Huston Logic" })).toBeVisible();
+    await expect(why.getByRole("button", { name: "Send to a person" })).toBeVisible();
     await axeClean(page);
     await page.keyboard.press("Escape");
     await expect(why).toBeHidden();

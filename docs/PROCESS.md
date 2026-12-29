@@ -120,7 +120,7 @@ what enforces it. `npm run check:process` fails if a rule has no "Why" or this f
 
 ### 16. A new block passes the block gate
 
-- **What:** A block joins the library (or this site's own `src/site-blocks/`) only with: its registry entry (the definition: description, fields with their limits, variants, placement and motion); an example that passes the content check; a place in the showcase (`/blocks`, added automatically from the registry); passing `npm run check:design` (tokens and motion) and `npm run check:content`; and a design critique from screenshots of the showcase at 1440 and 390 pixels wide.
+- **What:** A block joins the library (or this site's own `src/site-blocks/`) only with: its registry entry (the definition: description, fields with their limits, variants, placement and motion); an example that passes the content check; a place in the showcase (`/blocks`, added automatically from the registry); passing `npm run check:design` (tokens and motion) and `npm run check:content`; and a design critique from screenshots of the showcase at 1440 and 390 pixels wide. A section whose design changes passes the same gate again.
 - **Why:** A client builds pages from these blocks by chatting, and nobody reviews each client page. So every block must look designed on its own, at both widths, with any content inside its limits.
 - **Decided:** Grant, 2026-11-25
 - **Enforced by:** `npm run check:content` (registry, example, catalog), `npm run check:design` (tokens and motion), the `a11y` and `lighthouse` jobs (they cover the showcase), and the design critique (convention, no automatic check).
@@ -152,6 +152,13 @@ what enforces it. `npm run check:process` fails if a rule has no "Why" or this f
 - **Why:** The monthly note lists what Huston Logic did for the owner (`plainWords` in `scripts/owner-note/sources.mjs`). Without the line it falls back to the PR title, which reads as developer shorthand and can mislead.
 - **Decided:** Grant, 2026-12-14
 - **Enforced by:** The pull request template (the line is there to fill in); `scripts/owner-note/sources.mjs` trims the line, drops markdown and treats `none` as upkeep (tests in `scripts/owner-note-sources.test.mjs`); otherwise convention.
+
+### 21. An owner's change never fails a check
+
+- **What:** Whatever an owner taps in Edit mode, the editor either says no at once or publishes something every required check passes. Three things keep it so. (a) No test of the code depends on what the site says today: it brings its own content (`worker/editor/fixtures/`, a literal). (b) The browser specs are in two groups (`tests/a11y/groups.ts`): site specs scan whatever pages there are, and every other spec runs, on a client site, on a snapshot of the content (`tests/site-snapshot/`). A developer who changes content, or ports, runs `npm run snapshot:site` and commits it; while the editor is off, `npm run check:snapshot` (part of `check:fast`, and on GitHub inside `test:worker`, so in the required `check`) fails until they have. (c) The busy owner (`npm run check:busy`) plays two owners' sessions through the editor and runs the real checks on the two sites they leave. On a branch that starts with `change/` its slow stages do not run: that prefix is for content, and it is safe because the ordinary required checks and the busy owner's quick stage still run there, on the very content being published. A new way to change something goes on the list `src/edit-mode/abilities.ts` with the recipe the busy owner proves it by, or the reason it has none. When the busy owner breaks a check, the fault is in the code: fix the cause, never the check and never the recipe.
+- **Why:** On 26 December 2026 an owner put up an announcement and one closed day, and it never went live: one unit test wanted the site's announcement empty, and the browser specs opened the site's own Home. Nobody had written anything wrong.
+- **Decided:** Grant, 2026-12-27
+- **Enforced by:** The required `check` job (`src/content/no-content-pins.test.ts`, `worker/editor/tap-keys.test.ts`, `scripts/owner-edits.test.mjs` and `worker/editor/busy-owner.test.ts`, whose slow stage runs there on every pull request but a `change/` one), the required `a11y` job, whose first two shards each scan one of the busy owner's copies (`scripts/test-a11y.mjs`), and the required `lighthouse` job (`scripts/test-lighthouse.mjs`).
 
 ## What still stops for Grant
 
