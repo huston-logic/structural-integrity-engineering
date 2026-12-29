@@ -328,6 +328,8 @@ export const DESIGNED: { text: TappableText; now: string; others: string[] } | n
 
 /** Another live page of this site: the first page file that is not Home or the blog (the editor's rig leaves the blog out) and has a section with words. `name` is what the editor calls it (its menu name, else its title). */
 const liveFiles = ownPages(readdirSync("src/content/pages").filter((file) => file.endsWith(".json")).map((file) => ({ ...(JSON.parse(readFileSync(`src/content/pages/${file}`, "utf8")) as PageFile), file })));
+/** The name the contact page goes by where pages are listed: with its menu in code, a page file has no menu entry, so its title. */
+export const CONTACT_NAME: string = (SITE.fixedMenu && (liveFiles.find((file) => file.path === CONTACT_PATH) as { title?: string } | undefined)?.title) || "Contact";
 const otherFile = liveFiles.find((file) => file.path !== "/" && file.path !== "/blog" && typeof file.blocks?.[0]?.type === "string" && textFieldsOf(file.blocks[0].type as string).some(([, f]) => f.required !== false));
 if (!otherFile) throw new Error("The specs need a second live page with a section that has words, besides Home.");
 export const OTHER_PAGE = { file: `src/content/pages/${otherFile.file}`, path: otherFile.path as string, name: otherFile.menu?.label ?? otherFile.title ?? (otherFile.path as string), text: firstTextOf(otherFile.blocks?.[0]?.type as string) };

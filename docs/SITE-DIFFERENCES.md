@@ -411,3 +411,7 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
 - **`CLAUDE.md` is this site's own.** The template's new lines under its "Commands" were not taken.
 - **Re-apply on a port:** `second-voice.ts`, `bigAsks`, the `buttons` lines and `buttonsUnder` calls, the three `phoneCopy`
   flags with the home hero's `uploadedCopy`, the two optional actions, and the adapted tests.
+- **The offer section's two buttons stay stacked** beside its words at every width from 900 px (`OfferBlock.tsx`; the template
+  sets them side by side from 1280). In this typeface that left the words under 360 px. No page here uses the section.
+- **Browser specs adapted:** where pages are listed, this site's contact page goes by its title (`CONTACT_NAME`), and the
+  sample's "Your menu" says the menu is set by Huston Logic (`try-it-first-owners.spec.ts`).
