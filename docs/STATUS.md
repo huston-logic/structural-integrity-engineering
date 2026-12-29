@@ -143,5 +143,5 @@ Autonomous, in the cloud, on pull request #46. One three-way merge of the templa
 |---|---|
 | Wall-clock time | about 3 hours |
 | Commits | see the pull request |
-| Time in checks | TIMECHECKS |
+| Time in checks | about 1.5 hours of machine time, mostly browser tests |
 | Time waiting on CI | not waited on; the pull request merges by itself when its checks pass |

@@ -415,3 +415,5 @@ links only to `/`, which must always be live, so `src/lib/pages.ts`, `src/lib/si
   sets them side by side from 1280). In this typeface that left the words under 360 px. No page here uses the section.
 - **Browser specs adapted:** where pages are listed, this site's contact page goes by its title (`CONTACT_NAME`), and the
   sample's "Your menu" says the menu is set by Huston Logic (`try-it-first-owners.spec.ts`).
+- **A headline allows one mark here** (no second voice), so its card shows **Bold** itself and no **Format** button;
+  `first-owners-cases.ts` presses that one.

@@ -1,3 +1,4 @@
+import { HAS_SECOND_VOICE } from "../../src/brand/second-voice";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { activate, axeClean, headline, HEADLINE, isTouch, openAsk, openMore, sheet } from "./edit-sheet-support";
 
@@ -162,7 +163,8 @@ export function firstOwnerCases(mode: FirstOwners): void {
     const card = page.getByRole("dialog");
     const box = card.getByRole("textbox");
     const line = card.locator(".pickline");
-    await button(card, "Format").tap();
+    // With no second voice a headline allows one mark, which stands beside Done by itself and starts the picking.
+    await button(card, HAS_SECOND_VOICE ? "Format" : "Bold").tap();
     await expect(line).toHaveText("Tap a word. For more than one, tap the first, then the last.");
     await axeClean(page);
     // Nothing is picked and nobody placed the caret: the button changes nothing, and says what to do.
